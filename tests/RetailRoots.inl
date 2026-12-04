@@ -132,7 +132,7 @@
                 native::CMapObj_CreateRefs(&root, &one, &def, &defGroup);
             }
             TallyShaders(root, g, side);
-            if (bind::PolySize(&g) == bind::kWidePolySize)
+            if (bind::PolySize(&g) == wxl::formats::wmo::kWidePolySize)
                 CheckWide(root, i, g_opened);
             CheckLiquid(root, i, g_opened);
             // Rays through the group's box on each axis: Wow.exe's BSP ray query over what the natives filled.

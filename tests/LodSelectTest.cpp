@@ -3,7 +3,6 @@
 // placement the camera is in, files missing at a level, interiors, and corrected thresholds.
 
 #include "Check.hpp"
-#include "lod/Blend.hpp"
 #include "lod/Fade.hpp"
 #include "lod/Select.hpp"
 
@@ -15,9 +14,6 @@ namespace
 {
     using namespace wxl_modern_wmo::lod;
     using test::Check;
-#define CHECK(cond) Check((cond), #cond)
-#include "LodBlendWalks.inl"
-#undef CHECK
 
     /// The first defaults (300 / 600 / 1200 yards, 12 / 24 / 48 radii): the rule's cases below are worked on them.
     Thresholds Classic()
@@ -240,6 +236,5 @@ int main()
     Corrected();
     Lead();
     Fades();
-    blend_walks::All();
     return test::Result();
 }

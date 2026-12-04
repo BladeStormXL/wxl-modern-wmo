@@ -9,7 +9,6 @@
 #include "PolyQueries.hpp"
 
 #include "bind/Counts.hpp"
-#include "format/Tables.hpp"
 #include "bind/FileCheck.hpp"
 #include "bind/GroupChunks.hpp"
 #include "bind/Liquids.hpp"
@@ -31,6 +30,7 @@
 #include "wxl/offsets/free/H.hpp"
 #include "wxl/offsets/free/S.hpp"
 #include "wxl/formats/FileDataIds.hpp"
+#include "wxl/formats/WmoFormat.hpp"
 
 #include "wxl/corpus/Corpus.hpp"
 
@@ -225,10 +225,10 @@ int main(int argc, char** argv)
             return false;
         }, [](const wxl::corpus::File&) {});
         wxl::corpus::Walk(g_root, [](const std::string& path) {
-            wxl_modern_wmo::format::FileKind kind;
+            wxl::formats::wmo::FileKind kind;
             const size_t slash = path.find_last_of('/');
-            return wxl_modern_wmo::format::KindOf(path.substr(slash == std::string::npos ? 0 : slash + 1).c_str(), kind) &&
-                   kind == wxl_modern_wmo::format::FileKind::Root;
+            return wxl::formats::wmo::KindOf(path.substr(slash == std::string::npos ? 0 : slash + 1), kind) &&
+                   kind == wxl::formats::wmo::FileKind::Root;
         }, [&](const wxl::corpus::File& f) {
             if (f.bytes.size() < 16 || *reinterpret_cast<const uint32_t*>(f.bytes.data() + 12) != wxl::formats::Tag("MOHD"))
                 return;

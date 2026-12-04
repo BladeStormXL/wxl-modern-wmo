@@ -1,29 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A map object file chunk's handler: which file and scope it lives in, its layout, and what takes its data.
+// A map object file chunk's handler: the SDK's layout of the chunk (wxl/formats/WmoFormat.hpp) and what takes its data.
 
 #pragma once
 
+#include "wxl/formats/WmoFormat.hpp"
+
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 
 namespace wxl_modern_wmo::format
 {
-    /// The files of a map object.
-    enum class FileKind : uint8_t
-    {
-        Root,  ///< name.wmo: materials, groups, portals, doodads, lights, fogs
-        Group, ///< name_NNN.wmo: one group's geometry, batches, BSP, liquid
-        Lod,   ///< name_NNN_lodN.wmo: a group's distance geometry (never asked by the client)
-        Count,
-    };
-
-    /// A chunk at the top of its file, or inside a group file's MOGP after its header.
-    enum class Scope : uint8_t
-    {
-        Top,
-        Mogp,
-    };
-
     /// What the chunk's data goes to.
     enum class Destination : uint8_t
     {
@@ -31,28 +19,26 @@ namespace wxl_modern_wmo::format
         Extension, ///< a system this extension adds (new lights, ambient volumes, distance groups...)
     };
 
-    /// One chunk id of one file kind and version: its layout and its destination.
-    struct Handler
+    /// One chunk id of one file kind and version: its layout (the SDK's row) and its destination.
+    struct Handler : wxl::formats::wmo::ChunkInfo
     {
-        FileKind kind;
-        Scope scope;
-        uint32_t tag;
-        uint32_t version;
-        uint32_t recordSize; ///< a chunk is whole records of this size (0: no records)
-        uint32_t fixedSize;  ///< a chunk is exactly this size (0: any)
         Destination destination;
-        const char* name;    ///< the handler's name, as the coverage report and /wxl show it
     };
 
-    /// Why a chunk does not match its handler's layout, or null.
-    inline const char* LayoutProblem(const Handler& h, size_t size)
+    /// The handlers of an SDK table: a row whose tag is in `extension` goes to the extension (every row when
+    /// `allExtension`), the others to the client.
+    template <size_t N>
+    constexpr std::array<Handler, N> Assign(const std::array<wxl::formats::wmo::ChunkInfo, N>& rows,
+                                            std::span<const uint32_t> extension, bool allExtension = false)
     {
-        if (h.fixedSize && size != h.fixedSize)
-            return "size is not the fixed size";
-        if (h.recordSize && size % h.recordSize != 0)
-            return "size is not whole records";
-        return nullptr;
+        std::array<Handler, N> out{};
+        for (size_t i = 0; i < N; ++i)
+        {
+            bool takes = allExtension;
+            for (const uint32_t tag : extension)
+                takes = takes || tag == rows[i].tag;
+            out[i] = Handler{rows[i], takes ? Destination::Extension : Destination::Client};
+        }
+        return out;
     }
-
-    const char* KindName(FileKind kind);
 }

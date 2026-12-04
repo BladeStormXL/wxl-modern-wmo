@@ -6,23 +6,26 @@
 #include "bind/GroupChunks.hpp"
 
 #include "wxl/formats/Chunks.hpp"
+#include "wxl/formats/WmoFormat.hpp"
 
 #include <cstring>
 
 namespace wxl_modern_wmo::bind
 {
+    namespace wmo = ::wxl::formats::wmo;
+
     uint32_t PolySize(const gen::CMapObjGroup* group)
     {
         const auto* faces = reinterpret_cast<const uint8_t*>(group ? group->m_polyList : nullptr);
         if (!faces || faces == EmptySlot() || !group->m_filePtr)
-            return kPolySize;
+            return wmo::kPolySize;
         // The chunk header sits right before the data the poly list points at, inside the group's file.
         const auto* file = static_cast<const uint8_t*>(group->m_filePtr);
         if (faces < file + 8 || faces > file + group->m_fileSize)
-            return kPolySize;
+            return wmo::kPolySize;
         uint32_t tag;
         std::memcpy(&tag, faces - 8, sizeof tag);
-        return tag == wxl::formats::Tag("MPY2") ? kWidePolySize : kPolySize;
+        return tag == wxl::formats::Tag("MPY2") ? wmo::kWidePolySize : wmo::kPolySize;
     }
 
     PolyScope::PolyScope(const gen::CMapObjGroup* group) : m_saved(g_polyQuery)
@@ -33,10 +36,10 @@ namespace wxl_modern_wmo::bind
 
     bool QueryGroundType(const gen::CMapObjGroup* group, uint32_t face, int32_t& groundType)
     {
-        if (PolySize(group) != kWidePolySize || face >= static_cast<uint32_t>(group->m_polyListSize))
+        if (PolySize(group) != wmo::kWidePolySize || face >= static_cast<uint32_t>(group->m_polyListSize))
             return false;
-        const auto* p = reinterpret_cast<const uint8_t*>(group->m_polyList) + face * kWidePolySize;
-        if (!((p[0] | p[1] << 8) & kQueryGroundType))
+        const auto* p = reinterpret_cast<const uint8_t*>(group->m_polyList) + face * wmo::kWidePolySize;
+        if (!((p[0] | p[1] << 8) & wmo::kWidePolyFlagQueryGroundType))
             return false;
         uint8_t* begin;
         uint8_t* end;

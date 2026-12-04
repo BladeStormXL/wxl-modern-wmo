@@ -25,7 +25,7 @@
         root.m_isGroupLoaded = 1;
         const uint32_t made = bind::GetCounts().widePolyGroups;
         native::CMapObjGroup_Create(&group, nullptr);
-        Check((group.m_unkLoadedFlag & 1) && group.m_polyListSize == 12 && bind::PolySize(&group) == bind::kWidePolySize &&
+        Check((group.m_unkLoadedFlag & 1) && group.m_polyListSize == 12 && bind::PolySize(&group) == wxl::formats::wmo::kWidePolySize &&
                   group.m_batchListCount == 2 && bind::GetCounts().widePolyGroups == made + 1,
               "a group with MPY2 faces: made, its 12 faces read at 4 bytes");
 

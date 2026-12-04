@@ -33,7 +33,7 @@ namespace wxl_modern_wmo::lod
         Thresholds thresholds;
         uint32_t memoryMb = 256;
         float fadeSeconds = 0.6f;   ///< a level's pace at most (0: swap at once, no band)
-        float bandYards = 40.0f, bandShare = 0.1f;   ///< the band below each start a level comes in across (lod/Blend.hpp)
+        float bandYards = 40.0f, bandShare = 0.1f;   ///< the band below each start a level comes in across (wxl/lod/Blend.hpp)
         float orbitFall = 8.33f, orbitRise = 8.33f, orbitMax = 50.0f;
         float preloadYards = 60.0f;   ///< a level asked for this far before its band
         float snapUnseen = 0.3f;    ///< unseen this long: the level taken at once

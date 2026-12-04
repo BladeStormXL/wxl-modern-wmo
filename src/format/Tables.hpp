@@ -14,8 +14,9 @@ namespace wxl_modern_wmo::format
         std::span<const Handler> LodHandlers();
     }
 
-    /// The handler of a chunk id in a file kind, scope and version, or null (the chunk has none).
-    const Handler* Find(FileKind kind, Scope scope, uint32_t tag, uint32_t version);
+    /// The handler of a chunk id in a file kind, scope and version, or null (the chunk has none): the
+    /// SDK's row of it with its destination.
+    const Handler* FindHandler(wxl::formats::wmo::FileKind kind, wxl::formats::wmo::Scope scope, uint32_t tag, uint32_t version);
 
     /// Calls fn(const Handler&) for every handler of every table.
     template <class Fn>
@@ -25,12 +26,4 @@ namespace wxl_modern_wmo::format
             for (const Handler& h : table)
                 fn(h);
     }
-
-    /// The kind a name gives: name_NNN_lodN.wmo a distance group, name_NNN.wmo a group, another .wmo a root;
-    /// false for another file.
-    bool KindOf(const char* name, FileKind& kind);
-
-    /// The kind a file's chunks say it is: the chunk after MVER is MOHD in a root, MOGP in a group (a named
-    /// distance group stays one). The named kind when the file says neither (empty or cut short).
-    FileKind Sniff(FileKind named, std::span<const uint8_t> bytes);
 }

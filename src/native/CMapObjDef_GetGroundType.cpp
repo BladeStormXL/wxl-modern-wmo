@@ -35,7 +35,7 @@ namespace wxl_modern_wmo::native
             }
 
             const uint32_t size = bind::PolySize(group);
-            if (size == bind::kWidePolySize) {
+            if (size == wxl::formats::wmo::kWidePolySize) {
                 const uint32_t material = bind::FaceMaterial(group->m_polyList, faceIndex, size,
                                                              static_cast<uint32_t>(self->m_owner->m_materialsCount));
                 return bind::NoMaterial(material, size) ? -1 : self->m_owner->m_materialList[material].m_groundType;

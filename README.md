@@ -206,8 +206,8 @@ The tests, declared in `tests/CMakeLists.txt`:
   placement's scale through Wow.exe's own code;
 - `wxl-modern-wmo-retail-corpus` (`WXL_CORPUS_DIR`, `WXL_LISTFILE`) loads every root and its groups through the native
   functions and runs Wow.exe's BSP ray query over each group made;
-- `wxl-modern-wmo-lod-select` the LOD level rule and the level shown over made-up walks (`lod/Blend.hpp`,
-  `tests/LodBlendWalks.inl`, the same file as wxl-modern-m2's); `wxl-modern-wmo-horizon-service` the horizon service between two
+- `wxl-modern-wmo-lod-select` the LOD level rule (the level shown, `wxl/lod/Blend.hpp`, is
+  checked by the SDK's `wxl-lod-blend-check`); `wxl-modern-wmo-horizon-service` the horizon service between two
   extensions in a fake core (`WXL_ADT_DLL`: the terrain extension's DLL);
 - `wxl-modern-wmo-occlusion-decide` which groups the occlusion may leave undrawn: the verdict over every state of a
   group, the misses kept drawn and forgotten, a group's world box under a placement, the client's camera.

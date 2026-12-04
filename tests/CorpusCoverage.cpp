@@ -13,8 +13,9 @@
 namespace
 {
     using namespace wxl_modern_wmo::format;
+    namespace wmo = wxl::formats::wmo;
 
-    constexpr size_t kKinds = static_cast<size_t>(FileKind::Count);
+    constexpr size_t kKinds = static_cast<size_t>(wmo::FileKind::Count);
     constexpr int kSkipped = 77;
 
     struct Totals
@@ -29,7 +30,7 @@ namespace
         return path.substr(slash == std::string::npos ? 0 : slash + 1);
     }
 
-    void Read(const wxl::corpus::File& file, FileKind kind, wxl::corpus::Census& census, Totals& t)
+    void Read(const wxl::corpus::File& file, wmo::FileKind kind, wxl::corpus::Census& census, Totals& t)
     {
         ++t.files;
         t.bytes += file.bytes.size();
@@ -38,9 +39,9 @@ namespace
             ++t.empty;      // an archive's empty entry: no chunks to read
             return;
         }
-        const std::string top = KindName(kind), inner = top + "/MOGP";
+        const std::string top = wmo::KindName(kind), inner = top + "/MOGP";
         const WalkResult r = Walk(kind, file.bytes, [&](const Visit& v) {
-            const std::string& where = v.scope == Scope::Top ? top : inner;
+            const std::string& where = v.scope == wmo::Scope::Top ? top : inner;
             census.Count(where, v.chunk.tag, v.chunk.Size());
             if (v.handler)
                 census.Handled(where, v.chunk.tag, v.handler->name);
@@ -62,7 +63,7 @@ namespace
                     static_cast<double>(t.bytes) / 1e9, static_cast<unsigned long long>(t.empty));
         for (size_t k = 0; k < kKinds; ++k)
             if (t.kindFiles[k])
-                std::printf("  %-5s %7llu files, average %8.1f KB, largest %8.1f KB\n", KindName(static_cast<FileKind>(k)),
+                std::printf("  %-5s %7llu files, average %8.1f KB, largest %8.1f KB\n", wmo::KindName(static_cast<wmo::FileKind>(k)),
                             static_cast<unsigned long long>(t.kindFiles[k]),
                             static_cast<double>(t.kindBytes[k]) / static_cast<double>(t.kindFiles[k]) / 1024.0,
                             static_cast<double>(t.kindMax[k]) / 1024.0);
@@ -88,11 +89,11 @@ int main(int argc, char** argv)
         if (root.empty())
             continue;
         const long read = wxl::corpus::Walk(
-            root, [](const std::string& path) { FileKind k; return KindOf(Base(path).c_str(), k); },
+            root, [](const std::string& path) { wmo::FileKind k; return wmo::KindOf(Base(path), k); },
             [&](const wxl::corpus::File& file) {
-                FileKind kind;
-                KindOf(Base(file.path).c_str(), kind);
-                Read(file, Sniff(kind, file.bytes), census, totals);
+                wmo::FileKind kind;
+                wmo::KindOf(Base(file.path), kind);
+                Read(file, wmo::Sniff(kind, file.bytes), census, totals);
             });
         if (read < 0)
         {

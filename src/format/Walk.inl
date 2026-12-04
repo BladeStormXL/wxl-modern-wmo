@@ -8,8 +8,9 @@
 namespace wxl_modern_wmo::format
 {
     template <class Fn>
-    WalkResult Walk(FileKind kind, std::span<const uint8_t> bytes, Fn&& fn)
+    WalkResult Walk(wxl::formats::wmo::FileKind kind, std::span<const uint8_t> bytes, Fn&& fn)
     {
+        namespace wmo = wxl::formats::wmo;
         using wxl::formats::Chunk;
         using wxl::formats::Tag;
         WalkResult result;
@@ -17,21 +18,21 @@ namespace wxl_modern_wmo::format
         Chunk version;
         if (top.Find(Tag("MVER"), version) && version.As<uint32_t>())
             result.version = *version.As<uint32_t>();
-        auto visit = [&](Scope scope, const Chunk& chunk) {
-            const Handler* h = Find(kind, scope, chunk.tag, result.version);
-            fn(Visit{scope, chunk, h, h ? LayoutProblem(*h, chunk.Size()) : nullptr});
+        auto visit = [&](wmo::Scope scope, const Chunk& chunk) {
+            const Handler* h = FindHandler(kind, scope, chunk.tag, result.version);
+            fn(Visit{scope, chunk, h, h ? wmo::LayoutProblem(*h, chunk.Size()) : nullptr});
             ++result.chunks;
         };
         for (const Chunk& chunk : top)
         {
-            visit(Scope::Top, chunk);
-            if (kind == FileKind::Root || chunk.tag != Tag("MOGP"))
+            visit(wmo::Scope::Top, chunk);
+            if (kind == wmo::FileKind::Root || chunk.tag != Tag("MOGP"))
                 continue;
-            if (chunk.Size() < kGroupHeader)
+            if (chunk.Size() < wmo::kMogpHeaderSize)
                 return result.error = "MOGP is shorter than its header", result;
-            const wxl::formats::Chunks inside = wxl::formats::Inside(chunk, kGroupHeader);
+            const wxl::formats::Chunks inside = wxl::formats::Inside(chunk, wmo::kMogpHeaderSize);
             for (const Chunk& sub : inside)
-                visit(Scope::Mogp, sub);
+                visit(wmo::Scope::Mogp, sub);
             if (inside.Error() != wxl::formats::ChunkError::None)
                 result.error = "a sub-chunk runs past MOGP";
         }

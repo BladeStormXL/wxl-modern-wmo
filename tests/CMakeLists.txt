@@ -5,8 +5,7 @@
 wxl_add_unit_test(wxl-modern-wmo-readers SOURCES FormatTest.cpp LINK wxl-modern-wmo-format)
 # The LOD level rule, device-free.
 wxl_add_unit_test(wxl-modern-wmo-lod-select SOURCES LodSelectTest.cpp "${PROJECT_SOURCE_DIR}/src/lod/Select.cpp"
-                  "${PROJECT_SOURCE_DIR}/src/lod/Fade.cpp" "${PROJECT_SOURCE_DIR}/src/lod/Blend.cpp"
-                  INCLUDE "${PROJECT_SOURCE_DIR}/src")
+                  "${PROJECT_SOURCE_DIR}/src/lod/Fade.cpp" INCLUDE "${PROJECT_SOURCE_DIR}/src")
 # Which groups the occlusion may leave undrawn, device-free: the verdict, the misses, the boxes, the client's camera.
 # The shadow pass's runs of batches drawn as one, device-free.
 wxl_add_unit_test(wxl-modern-wmo-shadow-merge SOURCES ShadowMergeTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src")
@@ -18,7 +17,7 @@ wxl_add_unit_test(wxl-modern-wmo-occlusion-decide SOURCES OcclusionDecideTest.cp
                   INCLUDE "${PROJECT_SOURCE_DIR}/src")
 # Split groups (a parent and children without portals), on Floodgate's dam: the families and the viewer's starts.
 wxl_add_unit_test(wxl-modern-wmo-split-groups SOURCES SplitGroupsTest.cpp "${PROJECT_SOURCE_DIR}/src/bind/SplitGroups.cpp"
-                  INCLUDE "${PROJECT_SOURCE_DIR}/src")
+                  INCLUDE "${PROJECT_SOURCE_DIR}/src" LINK WarcraftXL::sdk)
 
 add_executable(wxl-modern-wmo-corpus CorpusCoverage.cpp)
 set_target_properties(wxl-modern-wmo-corpus PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON

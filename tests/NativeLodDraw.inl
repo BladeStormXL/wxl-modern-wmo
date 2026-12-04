@@ -123,8 +123,8 @@
         g_slotsRestored = true;
         ViewAtOrigin();
         // The client without shaders (CShaderEffect::s_enableShaders 0): no cross-fade, a level swapped at once and
-        // kept down to the hysteresis below its start (lod/Blend.hpp Target, a level of no band); the fade's own steps are
-        // LodBlendWalks.inl's.
+        // kept down to the hysteresis below its start (wxl/lod/Blend.hpp Target, a level of no band); the fade's own steps are
+        // the SDK's lod blend check's.
         auto& shaders = *reinterpret_cast<int32_t*>(off::CShaderEffect::s_enableShaders);
         const int32_t shadersBefore = shaders;
         shaders = 0;

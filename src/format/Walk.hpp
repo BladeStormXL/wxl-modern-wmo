@@ -6,16 +6,14 @@
 #include "format/Chunk.hpp"
 
 #include "wxl/formats/Chunks.hpp"
+#include "wxl/formats/WmoFormat.hpp"
 
 namespace wxl_modern_wmo::format
 {
-    /// The fixed header of a group file's MOGP, before its sub-chunks.
-    inline constexpr size_t kGroupHeader = 0x44;
-
     /// What a walk met: each chunk with its handler (null when it has none) and its layout problem (null).
     struct Visit
     {
-        Scope scope;
+        wxl::formats::wmo::Scope scope;
         const wxl::formats::Chunk& chunk;
         const Handler* handler;
         const char* problem;
@@ -31,7 +29,7 @@ namespace wxl_modern_wmo::format
 
     /// Walks a file of a kind: fn(const Visit&) for every top chunk and every MOGP sub-chunk.
     template <class Fn>
-    WalkResult Walk(FileKind kind, std::span<const uint8_t> bytes, Fn&& fn);
+    WalkResult Walk(wxl::formats::wmo::FileKind kind, std::span<const uint8_t> bytes, Fn&& fn);
 }
 
 #include "format/Walk.inl"

@@ -50,7 +50,7 @@ namespace wxl_modern_wmo::lod
         c.thresholds.hysteresis = kHysteresis;
         c.thresholds.scale = ScaleOf(s);
         FogOf(s, c.thresholds, false);
-        c.thresholds.lead = 0.0f;   // the band is lod/Blend.hpp's now: a level comes in across it, not chosen earlier
+        c.thresholds.lead = 0.0f;   // the band is wxl/lod/Blend.hpp's now: a level comes in across it, not chosen earlier
         c.fadeSeconds = kFadeSeconds;
         c.bandYards = kFadeBandYards, c.bandShare = kFadeBandShare;
         c.orbitFall = kOrbitFall, c.orbitRise = kOrbitRise, c.orbitMax = kOrbitMax;

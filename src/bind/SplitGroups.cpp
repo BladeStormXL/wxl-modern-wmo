@@ -2,6 +2,8 @@
 
 #include "bind/SplitGroups.hpp"
 
+#include "wxl/formats/WmoFormat.hpp"
+
 #include <algorithm>
 
 namespace wxl_modern_wmo::bind::split
@@ -32,7 +34,8 @@ namespace wxl_modern_wmo::bind::split
 
     uint16_t ParentPlus1(uint32_t flags2, uint32_t splitIndices, uint32_t count)
     {
-        if (!(flags2 & kChildFlag) || (flags2 & kParentFlag)) return 0;
+        namespace wmo = ::wxl::formats::wmo;
+        if (!(flags2 & wmo::kGroupFlags2SplitChild) || (flags2 & wmo::kGroupFlags2SplitParent)) return 0;
         const int16_t parent = static_cast<int16_t>(splitIndices & 0xFFFF);
         if (parent < 0 || static_cast<uint32_t>(parent) >= count || count > 0xFFFF) return 0;
         return static_cast<uint16_t>(parent + 1);

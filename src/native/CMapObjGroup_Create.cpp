@@ -218,7 +218,7 @@ namespace wxl_modern_wmo::native
         CMapObjGroup_CreateDataPointers(self, nullptr, reinterpret_cast<SIffChunk*>(header + 1));
 
         if (side) {
-            bind::GetCounts().widePolyGroups += bind::PolySize(self) == bind::kWidePolySize;
+            bind::GetCounts().widePolyGroups += bind::PolySize(self) == wxl::formats::wmo::kWidePolySize;
             // Unreachable (0x80): built and queried as the client queries such a group, its batches not drawn.
             if ((self->m_flags & 0x80) && self->m_batchListCount) {
                 ++bind::GetCounts().unreachableUndrawn;
@@ -248,7 +248,7 @@ namespace wxl_modern_wmo::native
         if (side) {
             uint32_t past = 0;
             for (uint32_t i = 0; i < static_cast<uint32_t>(self->m_batchListCount); i++) {
-                const bool wide = (self->m_batchList[i].m_flags & bind::kWideMaterial) != 0;
+                const bool wide = (self->m_batchList[i].m_flags & wxl::formats::wmo::kBatchFlagWideMaterial) != 0;
                 bind::GetCounts().wideBatches += wide;
                 past += wide && bind::MaterialOf(self->m_batchList[i]) >= static_cast<uint32_t>(mapObj->m_materialsCount);
             }

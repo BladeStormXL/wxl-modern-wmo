@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A group file's MOGP sub-chunks by tag, wherever the file keeps them: what the client's data pointers take.
+// A group file's MOGP sub-chunks by tag (the SDK's index, wxl/formats/WmoFormat.hpp), as the writable slots the client's
+// data pointers take.
 
 #pragma once
 
 #include "gen/Types.gen.hpp"
 
-#include "wxl/formats/Chunks.hpp"
+#include "wxl/formats/WmoFormat.hpp"
 
 #include <cstdint>
 
@@ -30,7 +31,7 @@ namespace wxl_modern_wmo::bind
         bool cut = false; ///< a sub-chunk runs past MOGP: the slots before it only
     };
 
-    /// The span of a group file's MOGP data after its 0x44-byte header, or false (no MOGP, or one too short).
+    /// The span of a group file's MOGP data after its header, or false (no MOGP, or one too short).
     bool MogpData(uint8_t* file, uint32_t size, uint8_t*& begin, uint8_t*& end);
 
     /// Indexes the sub-chunks of [begin, end).

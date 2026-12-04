@@ -34,7 +34,7 @@ namespace wxl_modern_wmo::native
     /// first), else the client's byte.
     inline uint32_t BatchMaterial(const gen::SMOBatch& batch, const gen::CMapObj* root)
     {
-        if (!g_switches.wideMaterials || !(batch.m_flags & bind::kWideMaterial))
+        if (!g_switches.wideMaterials || !(batch.m_flags & wxl::formats::wmo::kBatchFlagWideMaterial))
             return batch.m_texture;
         const uint32_t material = bind::MaterialOf(batch);
         return material < static_cast<uint32_t>(root->m_materialsCount) ? material : 0;

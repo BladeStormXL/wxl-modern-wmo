@@ -99,7 +99,7 @@ namespace wxl_modern_wmo::lod
         // Cross-fades: started, run to their end, turned round, replaced by another level change, cut (the level going out
         // not drawable), and level changes made at once because the client draws without shaders; picks drawn at both levels.
         uint64_t fadesStarted = 0, fadesEnded = 0, fadesReversed = 0, fadesReplaced = 0, fadesCut = 0, fadesRefusedNoShaders = 0;
-        // The steps of the levels shown (lod/Blend.hpp): taken at once on coming into view, held back by the fade's pace or
+        // The steps of the levels shown (wxl/lod/Blend.hpp): taken at once on coming into view, held back by the fade's pace or
         // by a level not ready; groups whose level moved, those of them with the player still and the camera alone moving;
         // groups drawn at two levels with their level at rest (in a band, standing); frames.
         uint64_t snapped = 0, timed = 0, held = 0, moved = 0, movedCameraOnly = 0, resting = 0, frames = 0;

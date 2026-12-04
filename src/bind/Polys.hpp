@@ -6,21 +6,16 @@
 
 #include "gen/Types.gen.hpp"
 
+#include "wxl/formats/WmoFormat.hpp"
+
 #include <cstdint>
 
 namespace wxl_modern_wmo::bind
 {
-    /// A face record: MOPY's size and MPY2's.
-    constexpr uint32_t kPolySize = 2, kWidePolySize = 4;
-    /// The material a face without one gives: MOPY's byte, MPY2's u16 (the client's tests take MOPY's).
-    constexpr uint32_t kNoMaterial = 0xFF, kNoWideMaterial = 0xFFFF;
-    /// MPY2's flag: the face's ground type is MOQG's, at its index past MOGX's first face.
-    constexpr uint32_t kQueryGroundType = 0x100;
-
     /// The face records a client query walks: their size and the material count of their root.
     struct PolyQuery
     {
-        uint32_t size = kPolySize;
+        uint32_t size = wxl::formats::wmo::kPolySize;
         uint32_t materials = 0;
     };
     inline PolyQuery g_polyQuery;
@@ -52,24 +47,26 @@ namespace wxl_modern_wmo::bind
     inline uint16_t FaceBits(const gen::SMOPoly* faces, uint32_t face, uint32_t size)
     {
         const auto* p = reinterpret_cast<const uint8_t*>(faces) + face * size;
-        return size == kPolySize ? static_cast<uint16_t>(p[0] | p[1] << 8) : p[0];
+        return size == wxl::formats::wmo::kPolySize ? static_cast<uint16_t>(p[0] | p[1] << 8) : p[0];
     }
 
-    /// A face's material: MOPY's byte as the client reads it; MPY2's u16, kNoWideMaterial for none or past the
+    /// A face's material: MOPY's byte as the client reads it; MPY2's u16, the SDK's kWidePolyNoMaterial for none or past the
     /// root's materials.
     inline uint32_t FaceMaterial(const gen::SMOPoly* faces, uint32_t face, uint32_t size, uint32_t materials)
     {
+        namespace wmo = ::wxl::formats::wmo;
         const auto* p = reinterpret_cast<const uint8_t*>(faces) + face * size;
-        if (size == kPolySize)
+        if (size == wmo::kPolySize)
             return p[1];
         const uint32_t m = static_cast<uint32_t>(p[2] | p[3] << 8);
-        return m < materials ? m : kNoWideMaterial;
+        return m < materials ? m : wmo::kWidePolyNoMaterial;
     }
 
     /// Whether a face's material is none, by its record size.
     inline bool NoMaterial(uint32_t material, uint32_t size)
     {
-        return material == (size == kPolySize ? kNoMaterial : kNoWideMaterial);
+        namespace wmo = ::wxl::formats::wmo;
+        return material == (size == wmo::kPolySize ? wmo::kPolyNoMaterial : wmo::kWidePolyNoMaterial);
     }
 
     /// The record after `face`.

@@ -4,12 +4,12 @@
 #include "lod/Draw.hpp"
 
 #include "bind/RootSide.hpp"
-#include "lod/Blend.hpp"
 #include "lod/Config.hpp"
 #include "lod/Levels.hpp"
 #include "lod/Select.hpp"
 #include "lod/Store.hpp"
 
+#include "wxl/lod/Blend.hpp"
 #include "wxl/offsets/CMapObj.hpp"
 #include "wxl/offsets/CMapObjDef.hpp"
 #include "wxl/offsets/CShaderEffect.hpp"
@@ -32,6 +32,7 @@ namespace wxl_modern_wmo::lod
     namespace
     {
         namespace off = ::wxl::offsets;
+        namespace blend = ::wxl::lod::blend;
 
         // The def's matrix RenderGroup is given: the platform's field offset, held to the generated layout.
         constexpr uintptr_t kInvMatAt = off::CMapObjDef::fields::m_invMat;
@@ -42,7 +43,7 @@ namespace wxl_modern_wmo::lod
         constexpr float kForgetSeconds = 1.0f;
         constexpr float kRetrySeconds = 1.0f;   // a level the memory cap refused, asked again after
 
-        /// A def group's level: the level shown with its fraction (lod/Blend.hpp), and the level groups it holds (those it
+        /// A def group's level: the level shown with its fraction (wxl/lod/Blend.hpp), and the level groups it holds (those it
         /// draws or passes through next, by their file's level: a level without a file draws the one below's).
         struct State
         {
