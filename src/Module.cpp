@@ -1,53 +1,40 @@
-// wxl-modern-wmo: native modern-WMO reader (tag-driven chunk walkers, material/shader remap, outdoor gate,
-// composite/layered shader fixes), as an out-of-core extension. Entry point.
-// Copyright (C) 2026 WarcraftXL
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// wxl-modern-wmo: map object files of newer clients read natively by the client. Entry point.
 
-#include "ExtensionApi.hpp"
+#include "ModernWmo.hpp"
+#include "ModernWmoSettings.settings.hpp"
+#include "api/Fdid.hpp"
+#include "bind/Names.hpp"
+#include "format/Tables.hpp"
+#include "native/Install.hpp"
 
-const WXL_PluginInfo* __cdecl WXL_Query(void)
+using namespace wxl;
+
+namespace
 {
-    static const WXL_PluginInfo info = {
-        sizeof(WXL_PluginInfo),
-        WXL_API_VERSION,
-        "wxl-modern-wmo",
-        1,
-        WXL_CLIENT_BUILD,
-    };
-    return &info;
-}
+    Service<Fdid> g_fdid;
 
-int __cdecl WXL_Load(const WXL_Api* api)
-{
-    if (!api || api->apiVersion != WXL_API_VERSION) return 0;
-
-    wxl_modern_wmo::g_api = api;
-
-    // wmo-spawn and wmo-group-parse are unconditional (publish OnWmoRootLoad/OnWmoGroupLoad regardless
-    // of kEnabled -- always were, even back when these were core WXL_REGISTER_FEATURE("...", true, ...)).
-    wxl_modern_wmo::InstallWmoSpawn();
-    wxl_modern_wmo::InstallWmoGroupParse();
-
-    if constexpr (wxl_modern_wmo::kEnabled)
+    /// The names service's path for an id; null while nothing publishes it (the fallback names then).
+    const char* NameFromService(uint32_t fileDataId)
     {
-        wxl_modern_wmo::InstallWmoNative();
-        wxl_modern_wmo::InstallWmoAsync();
-        wxl_modern_wmo::InstallOutdoorGate();
-        wxl_modern_wmo::InstallCompositeShader();
+        const Fdid* fdid = g_fdid.Get();
+        return fdid ? fdid->Name(fileDataId) : nullptr;
     }
-
-    api->Log(WXL_LOG_INFO, "wxl-modern-wmo", "native modern-WMO reader active");
-    return 1;
 }
+
+class ModernWmo : public Extension
+{
+    Settings<ModernWmoSettings> m_settings;
+
+    void OnStart() override
+    {
+        m_settings.Start();
+        size_t handlers = 0;
+        wxl_modern_wmo::format::EachHandler([&](const wxl_modern_wmo::format::Handler&) { ++handlers; });
+        Log::Info("map object readers: {} chunk handlers", handlers);
+        g_fdid.OnReady([](Fdid&) { wxl_modern_wmo::bind::SetNameSource(&NameFromService); });
+        wxl_modern_wmo::InstallNative(m_settings.Values());
+    }
+};
+
+Export<ModernWmo> extension;

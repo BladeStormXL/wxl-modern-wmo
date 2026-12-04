@@ -1,40 +1,15 @@
 {
   "manifest": 1,
 
+  "permissions": { "low_level": true },
+
   "extension": {
     "id": "wxl-modern-wmo",
-    "version": "1.0.0",
-    "abi": "1.1",
+    "version": "1.2.0",
+    "abi": "1.2",
     "entry": "wxl-modern-wmo.dll",
-    "assets": [],
     "requires": {},
-    "conflicts": [],
-
-    "hooks": [
-      { "target": "Wmo.RootWalk" },
-      { "target": "Wmo.GroupWalk" },
-      { "target": "Wmo.RootComplete" },
-      { "target": "Wmo.GroupComplete" },
-      { "target": "Wmo.GroupParse" },
-      { "target": "Wmo.SpawnFromModf" },
-      { "target": "Wmo.WaitLoad" },
-      { "target": "Wmo.WaitLoadGroup" },
-      { "target": "Wmo.FreeMapObj" },
-      { "target": "Wmo.FreeMapObjGroup" },
-      { "target": "Wmo.UpdateMaterials" },
-      { "target": "Wmo.CreateMaterial" },
-      { "target": "Wmo.CullBatch" },
-      { "target": "Wmo.CullSortTable" },
-      { "target": "Wmo.LocateViewerMapObjs" },
-      { "target": "Wmo.PortalTraverse" },
-      { "target": "Wmo.HorizonAabbTest" },
-      { "target": "Wmo.ExtRender" },
-      { "target": "Wmo.IntRender" },
-      { "target": "Wmo.CreateOccluders" },
-      { "target": "Wmo.AllocOccluder" },
-      { "target": "Wmo.AddOccluderEdge" },
-      { "target": "Wmo.CompositeEffectBind" }
-    ]
+    "conflicts": []
   },
 
   "deploy": {
@@ -52,6 +27,5 @@
     "accent": "#8a6d4f"
   },
 
-  "license": "GPL-3.0-or-later",
-  "signature": null
+  "license": "GPL-3.0-or-later"
 }

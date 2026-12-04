@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# ctest: the readers on made-up files, over a corpus of real ones (WXL_CORPUS_DIR, skipped without), and the
+# generated baselines against Wow.exe's own (WXL_WOW_EXE, skipped without; WXL_STOCK_WMO adds every stock file).
+
+wxl_add_unit_test(wxl-modern-wmo-readers SOURCES FormatTest.cpp LINK wxl-modern-wmo-format)
+# The LOD level rule, device-free.
+wxl_add_unit_test(wxl-modern-wmo-lod-select SOURCES LodSelectTest.cpp "${PROJECT_SOURCE_DIR}/src/lod/Select.cpp"
+                  "${PROJECT_SOURCE_DIR}/src/lod/Fade.cpp" "${PROJECT_SOURCE_DIR}/src/lod/Blend.cpp"
+                  INCLUDE "${PROJECT_SOURCE_DIR}/src")
+# Which groups the occlusion may leave undrawn, device-free: the verdict, the misses, the boxes, the client's camera.
+# The shadow pass's runs of batches drawn as one, device-free.
+wxl_add_unit_test(wxl-modern-wmo-shadow-merge SOURCES ShadowMergeTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src")
+# A batch's own box from the vertices it draws (newer batches carry none), device-free.
+wxl_add_unit_test(wxl-modern-wmo-batch-box SOURCES BatchBoxTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src")
+# A group's blended batches drawn after its others, device-free.
+wxl_add_unit_test(wxl-modern-wmo-blend-order SOURCES BlendOrderTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src")
+wxl_add_unit_test(wxl-modern-wmo-occlusion-decide SOURCES OcclusionDecideTest.cpp "${PROJECT_SOURCE_DIR}/src/occlusion/Decide.cpp"
+                  INCLUDE "${PROJECT_SOURCE_DIR}/src")
+# Split groups (a parent and children without portals), on Floodgate's dam: the families and the viewer's starts.
+wxl_add_unit_test(wxl-modern-wmo-split-groups SOURCES SplitGroupsTest.cpp "${PROJECT_SOURCE_DIR}/src/bind/SplitGroups.cpp"
+                  INCLUDE "${PROJECT_SOURCE_DIR}/src")
+
+add_executable(wxl-modern-wmo-corpus CorpusCoverage.cpp)
+set_target_properties(wxl-modern-wmo-corpus PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON
+    MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+target_compile_definitions(wxl-modern-wmo-corpus PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+target_link_libraries(wxl-modern-wmo-corpus PRIVATE wxl-modern-wmo-format)
+set(WXL_CORPUS_DIR "$ENV{WXL_CORPUS_DIR}" CACHE STRING "Folders of map object files (';' between them) for the corpus test")
+add_test(NAME wxl-modern-wmo-corpus COMMAND wxl-modern-wmo-corpus "${WXL_CORPUS_DIR}")
+set_tests_properties(wxl-modern-wmo-corpus PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus)
+
+file(GLOB WXL_MODERN_WMO_GEN CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/gen/*.gen.cpp")
+wxl_add_stock_test(wxl-modern-wmo-stock SOURCES StockLoadTest.cpp ${WXL_MODERN_WMO_GEN}
+                   LINK WarcraftXL::sdk)
+target_include_directories(wxl-modern-wmo-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set(WXL_STOCK_WMO "$ENV{WXL_STOCK_WMO}" CACHE PATH "A folder of the client's own map object files for the stock test")
+set_tests_properties(wxl-modern-wmo-stock PROPERTIES ENVIRONMENT "WXL_STOCK_WMO=${WXL_STOCK_WMO}")
+
+# The native functions beside Wow.exe's own, and Wow.exe's BSP ray query over what they fill (skipped without
+# $WXL_WOW_EXE; WXL_STOCK_WMO adds every stock file).
+file(GLOB WXL_MODERN_WMO_NATIVE CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/native/*.cpp" "${PROJECT_SOURCE_DIR}/src/bind/*.cpp"
+     "${PROJECT_SOURCE_DIR}/src/draw/*.cpp" "${PROJECT_SOURCE_DIR}/src/lod/*.cpp")
+list(FILTER WXL_MODERN_WMO_NATIVE EXCLUDE REGEX "/Install.cpp$")
+wxl_add_stock_test(wxl-modern-wmo-native SOURCES NativeStockTest.cpp ${WXL_MODERN_WMO_NATIVE}
+                   LINK WarcraftXL::sdk)
+target_include_directories(wxl-modern-wmo-native PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-modern-wmo-native PROPERTIES ENVIRONMENT "WXL_STOCK_WMO=${WXL_STOCK_WMO}")
+# Every root of a corpus and its groups through the native load and Wow.exe's BSP ray query (WXL_CORPUS_DIR, and
+# WXL_LISTFILE for names by FileDataID; skipped without).
+wxl_add_stock_test(wxl-modern-wmo-retail-corpus SOURCES RetailCorpus.cpp ${WXL_MODERN_WMO_NATIVE}
+                   LINK WarcraftXL::sdk wxl-modern-wmo-format)
+target_include_directories(wxl-modern-wmo-retail-corpus PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set(WXL_LISTFILE "$ENV{WXL_LISTFILE}" CACHE FILEPATH "A listfile (id;path) naming the corpus' files by FileDataID")
+set(WXL_CORPUS_FILES "$ENV{WXL_CORPUS_FILES}" CACHE STRING "Folders whose files the client also sees (textures, models), ';' between them")
+# A list of folders keeps its ';' inside the one variable (ENVIRONMENT splits on unescaped ones).
+string(REPLACE ";" "\\;" WXL_CORPUS_DIRS "${WXL_CORPUS_DIR}")
+string(REPLACE ";" "\\;" WXL_CORPUS_FILE_DIRS "${WXL_CORPUS_FILES}")
+set_tests_properties(wxl-modern-wmo-retail-corpus PROPERTIES LABELS corpus
+                     ENVIRONMENT "WXL_CORPUS_DIR=${WXL_CORPUS_DIRS};WXL_LISTFILE=${WXL_LISTFILE};WXL_CORPUS_FILES=${WXL_CORPUS_FILE_DIRS}")
+
+# The classic path's interior draw and the unified draw beside Wow.exe's own, a newer root's batches drawn through the
+# client's stock families, and the outdoor gate's rule over stock groups (skipped without $WXL_WOW_EXE; WXL_STOCK_WMO
+# adds every stock group).
+wxl_add_stock_test(wxl-modern-wmo-draw SOURCES DrawTest.cpp ${WXL_MODERN_WMO_NATIVE}
+                   LINK WarcraftXL::sdk)
+target_include_directories(wxl-modern-wmo-draw PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_tests_properties(wxl-modern-wmo-draw PROPERTIES ENVIRONMENT "WXL_STOCK_WMO=${WXL_STOCK_WMO}")
+
+# A placement's scale on its instance through Wow.exe's own matrix, ray, prepare and doodad code (skipped without
+# $WXL_WOW_EXE).
+wxl_add_stock_test(wxl-modern-wmo-placement-scale SOURCES PlacementScaleTest.cpp "${PROJECT_SOURCE_DIR}/src/bind/Placement.cpp"
+                   LINK WarcraftXL::sdk)
+target_include_directories(wxl-modern-wmo-placement-scale PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+# The horizon service published by this extension in a fake core, and the terrain extension beside it
+# (WXL_ADT_DLL: its built DLL; skipped without).
+wxl_add_unit_test(wxl-modern-wmo-horizon-service SOURCES HorizonServiceTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${_WXL_FAKE_HOST_DIR}"
+                  ARGS "$<TARGET_FILE:wxl-modern-wmo>")
+add_dependencies(wxl-modern-wmo-horizon-service wxl-modern-wmo)
+set(WXL_ADT_DLL "$ENV{WXL_ADT_DLL}" CACHE FILEPATH "The terrain extension's DLL for the horizon service pair")
+set_tests_properties(wxl-modern-wmo-horizon-service PROPERTIES ENVIRONMENT "WXL_ADT_DLL=${WXL_ADT_DLL}")
+
+# Real level groups (_lodN.wmo) of an exported folder with their roots: materials, textures named by the FileDataID table,
+# lighting inputs (WXL_DEPLOYMENT_DIR: the folder holding world\wmo; WXL_TEXTURE_FILE_PATH: TextureFilePath.db2; skipped without).
+add_executable(wxl-modern-wmo-lod-deployment LodDeployment.cpp)
+set_target_properties(wxl-modern-wmo-lod-deployment PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON
+    MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+target_compile_definitions(wxl-modern-wmo-lod-deployment PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+target_link_libraries(wxl-modern-wmo-lod-deployment PRIVATE WarcraftXL::sdk)
+set(WXL_DEPLOYMENT_DIR "$ENV{WXL_DEPLOYMENT_DIR}" CACHE PATH "An exported content folder (holding world/wmo) for the level group test")
+set(WXL_TEXTURE_FILE_PATH "$ENV{WXL_TEXTURE_FILE_PATH}" CACHE FILEPATH "TextureFilePath.db2 of that content")
+add_test(NAME wxl-modern-wmo-lod-deployment COMMAND wxl-modern-wmo-lod-deployment "${WXL_DEPLOYMENT_DIR}" "${WXL_TEXTURE_FILE_PATH}")
+set_tests_properties(wxl-modern-wmo-lod-deployment PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus)
+
+# The materials of an exported folder's roots: every shader id has a draw path, every texture slot they set resolves
+# (unresolved ones are listed; WXL_STRICT_TEXTURES=ON makes them fail: an export defect). Needs Python.
+find_program(WXL_PYTHON NAMES python python3)
+if(WXL_PYTHON AND WXL_DEPLOYMENT_DIR AND WXL_TEXTURE_FILE_PATH)
+    set(WXL_STRICT_TEXTURES OFF CACHE BOOL "Fail the inventory test on textures the export left unresolved")
+    add_test(NAME wxl-modern-wmo-inventory
+             COMMAND "${WXL_PYTHON}" -I "${PROJECT_SOURCE_DIR}/tools/audit/textures.py" "${WXL_DEPLOYMENT_DIR}" "${WXL_TEXTURE_FILE_PATH}"
+                     $<IF:$<BOOL:${WXL_STRICT_TEXTURES}>,strict,lenient>)
+    set_tests_properties(wxl-modern-wmo-inventory PROPERTIES LABELS corpus)
+endif()
+
+# A level group lit like the base groups it replaces: the mean colour of a Terremine root's level 1 against its base
+# groups', for the same scene light, with the form 21 constants of programs/MapObjCommon.hlsl (needs Python and the blp
+# decoder, WXL_BLP_TOOL: the folder holding it; skipped without the content).
+set(WXL_BLP_TOOL "$ENV{WXL_BLP_TOOL}" CACHE PATH "The folder of the blp decoder for the level light test")
+if(WXL_PYTHON AND WXL_DEPLOYMENT_DIR AND WXL_BLP_TOOL)
+    add_test(NAME wxl-modern-wmo-lod-light
+             COMMAND "${WXL_PYTHON}" -I "${CMAKE_CURRENT_SOURCE_DIR}/lod_light_check.py" "${WXL_DEPLOYMENT_DIR}"
+                     "${PROJECT_SOURCE_DIR}/programs")
+    set_tests_properties(wxl-modern-wmo-lod-light PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus
+                         ENVIRONMENT "WXL_BLP_TOOL=${WXL_BLP_TOOL}")
+endif()
+
+# The z-fighting decals of a warehouse floor are blended batches the decal depth bias covers (needs Python; skipped without the
+# content).
+if(WXL_PYTHON AND WXL_DEPLOYMENT_DIR)
+    add_test(NAME wxl-modern-wmo-decal-bias
+             COMMAND "${WXL_PYTHON}" -I "${CMAKE_CURRENT_SOURCE_DIR}/decal_check.py" "${WXL_DEPLOYMENT_DIR}")
+    set_tests_properties(wxl-modern-wmo-decal-bias PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus)
+endif()
+
+# The batches drawn with a depth bias (draw/Decals.hpp): made-up geometry, and the warehouse's groups of a content folder (the
+# bias must reach no batch that does not lie on another's surface; skipped on the made-up part alone passing without the folder).
+wxl_add_unit_test(wxl-modern-wmo-decals SOURCES DecalTest.cpp "${PROJECT_SOURCE_DIR}/src/draw/Decals.cpp"
+                  INCLUDE "${PROJECT_SOURCE_DIR}/src" ARGS "${WXL_DEPLOYMENT_DIR}")
+set_tests_properties(wxl-modern-wmo-decals PROPERTIES SKIP_RETURN_CODE 77)
+
+# The four-layer shader's layers whose coordinate hardly moves (the blocky pale door frames): found in the goblin buildings
+# (needs Python; skipped without the content).
+if(WXL_PYTHON AND WXL_DEPLOYMENT_DIR)
+    add_test(NAME wxl-modern-wmo-layer-uv
+             COMMAND "${WXL_PYTHON}" -I "${CMAKE_CURRENT_SOURCE_DIR}/layer_uv_check.py" "${WXL_DEPLOYMENT_DIR}")
+    set_tests_properties(wxl-modern-wmo-layer-uv PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus)
+endif()
