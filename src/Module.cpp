@@ -2,7 +2,6 @@
 // wxl-modern-wmo: map object files of newer clients read natively by the client. Entry point.
 
 #include "ModernWmo.hpp"
-#include "api/Fdid.hpp"
 #include "bind/Names.hpp"
 #include "draw/DiagnosticsSettings.settings.hpp"
 #include "draw/DrawSettings.settings.hpp"
@@ -12,6 +11,8 @@
 #include "native/Install.hpp"
 #include "native/NativeSettings.settings.hpp"
 #include "occlusion/OcclusionSettings.settings.hpp"
+
+#include <wxl/Fdid.hpp>
 
 using namespace wxl;
 

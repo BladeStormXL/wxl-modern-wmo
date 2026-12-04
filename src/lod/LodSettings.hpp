@@ -12,8 +12,8 @@ struct WXL_SETTINGS("ModernWmo") ModernWmoLodSettings
     /// detailed levels nearer the camera, with fewer draws; the fade across each level's band stays as it is. 0.5: level 1
     /// from 275 yards (the extension's first default, 300, near), level 2 from 450, level 3 from 600. Followed at once.
     WXL_SETTING(range(0.1, 2), step = 0.05) float LodDistanceScale = 0.5f;
-    /// 1: the levels follow the end of the view's fog (wxl-modern-adt's ramp, RetailViewFogStart x the far clip in use,
-    /// read from its settings and from World::s_farClip): each level's near term is LodFog1 to LodFog3 x where that
+    /// 1: the levels follow the end of the view's fog (where the scene's fog state, wxl.scene.fog, starts it; without it,
+    /// the far clip in use x 0.7): each level's near term is LodFog1 to LodFog3 x where that
     /// fog starts, in place of lod::kMinimum x LodDistanceScale (the radii's term stays), and no level starts past
     /// it: the coarsest is reached at the latest where the fog begins. 0: the fixed yards. The fade across each level's
     /// band stays as it is. Followed at once; the log gives the levels' starts each time the fog's start moves by 10 yards.

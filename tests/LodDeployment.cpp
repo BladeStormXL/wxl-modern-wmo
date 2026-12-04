@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Real level groups (`<group>_lodN.wmo`) of an exported content folder, read with their root: every batch's material
-// exists in the root, its first texture is named by a FileDataID the TextureFilePath table lists and the folder holds
+// exists in the root, its first texture is named by a FileDataID the listfile lists and the folder holds
 // the file of, and the group's lighting inputs are not zero (a normal list that is not all zero, vertex colours or an
 // exterior group the client lights), and both baked textures of its material (texture_1, texture_2) resolve to a file the
 // folder holds whose BLP carries its mip chain: the client reads a level the file lacks as black, so a far level whose
 // baked texture has only its top level draws black (every `_lodN.blp` of the first export did).
 //
-//   wxl-modern-wmo-lod-deployment <exported folder (the one holding world\wmo)> [<TextureFilePath.db2>]   (77: no folder)
+//   wxl-modern-wmo-lod-deployment <exported folder (the one holding world\wmo)> [<listfile: id;path lines>]   (77: no folder)
+
+#include "wxl/formats/FileDataIds.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -16,6 +18,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -51,26 +54,13 @@ namespace
         return out;
     }
 
-    /// The path a FileDataID has in TextureFilePath.db2 (WDC1: records of an id and a string offset, the strings after the
-    /// records; empty when the table does not give it).
-    std::string PathOf(const Bytes& table, uint32_t id)
+    /// The path a FileDataID has in the listfile, with '/' separators; empty when the listfile does not name it.
+    std::string PathOf(const wxl::formats::FdidIndex& index, uint32_t id)
     {
-        if (table.size() < 0x54 || std::memcmp(table.data(), "WDC1", 4) != 0)
-            return {};
-        const size_t records = U32(table, 4), size = U32(table, 12), fields = U32(table, 8);
-        const size_t strings = 0x54 + fields * 4 + records * size;
-        for (size_t r = 0; r < records; ++r) {
-            const size_t at = 0x54 + fields * 4 + r * size;
-            if (at + 8 > table.size() || U32(table, at) != id)
-                continue;
-            const size_t s = strings + U32(table, at + 4);
-            if (s >= table.size())
-                return {};
-            std::string path(reinterpret_cast<const char*>(&table[s]));
-            std::replace(path.begin(), path.end(), '\\', '/');
-            return path;
-        }
-        return {};
+        const char* name = index.Name(id);
+        std::string path = name ? name : "";
+        std::replace(path.begin(), path.end(), '\\', '/');
+        return path;
     }
 
     int g_failures = 0, g_checks = 0;
@@ -92,9 +82,16 @@ int main(int argc, char** argv)
         return 77;
     }
     const fs::path folder = argv[1];
-    Bytes table;
-    if (argc > 2 && fs::exists(argv[2]))
-        table = Read(argv[2]);
+    // The FileDataID names: the SDK's index over a listfile (empty without one: the texture checks are then left out).
+    Bytes indexBytes;
+    wxl::formats::FdidIndex names;
+    if (argc > 2 && fs::exists(argv[2])) {
+        const Bytes csv = Read(argv[2]);
+        indexBytes = wxl::formats::BuildFdidIndex(std::string_view(reinterpret_cast<const char*>(csv.data()), csv.size()), 0);
+        if (!names.Open(indexBytes))
+            std::printf("the listfile gave no index: the texture checks are left out\n");
+    }
+    const bool named = names.Count() > 0;
 
     size_t groups = 0, roots = 0;
     uint32_t sampleBatches = 0;
@@ -156,17 +153,14 @@ int main(int argc, char** argv)
                 continue;
             const uint32_t texture = firstTexture[material];
             Check(texture != 0, who + ": material " + std::to_string(material) + " names no texture");
-            if (!table.empty() && texture) {
-                const uint32_t id = texture;
-                const auto at = std::search(table.begin(), table.end(), reinterpret_cast<const uint8_t*>(&id), reinterpret_cast<const uint8_t*>(&id) + 4);
-                Check(at != table.end(), who + ": texture " + std::to_string(texture) + " is not in the TextureFilePath table");
-            }
+            if (named && texture)
+                Check(names.Name(texture) != nullptr, who + ": texture " + std::to_string(texture) + " is not in the listfile");
             // Both baked textures (the level's colour and its light map) exist and keep their mip chain.
             for (const uint32_t id : {texture, secondTexture[material]}) {
-                if (!id || table.empty())
+                if (!id || !named)
                     continue;
-                const std::string path = PathOf(table, id);
-                Check(!path.empty(), who + ": texture " + std::to_string(id) + " has no path in the table");
+                const std::string path = PathOf(names, id);
+                Check(!path.empty(), who + ": texture " + std::to_string(id) + " has no path in the listfile");
                 if (path.empty())
                     continue;
                 const fs::path file = folder / path;

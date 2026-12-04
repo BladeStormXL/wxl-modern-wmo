@@ -229,10 +229,6 @@ namespace wxl_modern_wmo::gen
 
     struct HOBJECT__;
 
-    struct IDatabase_LiquidMaterialRec;
-
-    struct IDatabase_LiquidTypeRec;
-
     struct IOMpqUnit;
 
     struct LightRec;
@@ -241,10 +237,6 @@ namespace wxl_modern_wmo::gen
     {
         struct CInstance;
     }
-
-    struct LiquidMaterialRec;
-
-    struct LiquidTypeRec;
 
     struct SArchive;
 
@@ -571,16 +563,6 @@ namespace wxl_modern_wmo::gen
     {
         struct TriData_Batch;
     }
-
-    struct WowClientDB_LiquidMaterialRec;
-
-    struct WowClientDB_LiquidTypeRec;
-
-    struct WowClientDB_Base;
-
-    struct WowClientDB_Common_LiquidMaterialRec;
-
-    struct WowClientDB_Common_LiquidTypeRec;
 
     enum C3Vector_EAxis
     {
@@ -2731,46 +2713,6 @@ namespace wxl_modern_wmo::gen
         int32_t m_unused; // 0x000
     };
 
-    struct IDatabase_LiquidMaterialRec
-    {
-        void* const* vftable; // 0x000
-    };
-
-    struct IDatabase_LiquidTypeRec
-    {
-        void* const* vftable; // 0x000
-    };
-
-    struct LiquidMaterialRec
-    {
-        int32_t m_id; // 0x000
-        int32_t m_lvf; // 0x004
-        int32_t m_flags; // 0x008
-    };
-
-    struct LiquidTypeRec
-    {
-        int32_t m_id; // 0x000
-        const char * m_name; // 0x004
-        int32_t m_flags; // 0x008
-        int32_t m_soundBank; // 0x00C
-        int32_t m_soundID; // 0x010
-        int32_t m_spellID; // 0x014
-        float m_maxDarkenDepth; // 0x018
-        float m_fogDarkenIntensity; // 0x01C
-        float m_ambDarkenIntensity; // 0x020
-        float m_dirDarkenIntensity; // 0x024
-        int32_t m_lightID; // 0x028
-        float m_particleScale; // 0x02C
-        int32_t m_particleMovement; // 0x030
-        int32_t m_particleTexSlots; // 0x034
-        int32_t m_materialID; // 0x038
-        const char * m_texture[6]; // 0x03C
-        int32_t m_color[2]; // 0x054
-        float m_float[18]; // 0x05C
-        int32_t m_int[4]; // 0x0A4
-    };
-
     struct SFileImpl
     {
         uint32_t m_type; // 0x000
@@ -3090,36 +3032,6 @@ namespace wxl_modern_wmo::gen
             CMapObjDef * m_def; // 0x020
         };
     }
-
-    struct WowClientDB_Base
-    {
-        void* const* vftable; // 0x000
-        int32_t m_loaded; // 0x004
-        int32_t m_numRecords; // 0x008
-        int32_t m_maxID; // 0x00C
-        int32_t m_minID; // 0x010
-        const char * m_strings; // 0x014
-    };
-
-    struct WowClientDB_Common_LiquidMaterialRec : WowClientDB_Base
-    {
-    };
-
-    struct WowClientDB_LiquidMaterialRec : WowClientDB_Common_LiquidMaterialRec, IDatabase_LiquidMaterialRec
-    {
-        LiquidMaterialRec * m_records; // 0x01C
-        LiquidMaterialRec ** m_recordsById; // 0x020
-    };
-
-    struct WowClientDB_Common_LiquidTypeRec : WowClientDB_Base
-    {
-    };
-
-    struct WowClientDB_LiquidTypeRec : WowClientDB_Common_LiquidTypeRec, IDatabase_LiquidTypeRec
-    {
-        LiquidTypeRec * m_records; // 0x01C
-        LiquidTypeRec ** m_recordsById; // 0x020
-    };
 
     static_assert(offsetof(BspQuery, m_overflowFlags) == 0x0);
     static_assert(offsetof(BspQuery, m_faces) == 0x4);
@@ -4294,34 +4206,6 @@ namespace wxl_modern_wmo::gen
     static_assert(sizeof(DayNight::DNInfo) == 0x214);
     static_assert(offsetof(HOBJECT__, m_unused) == 0x0);
     static_assert(sizeof(HOBJECT__) == 0x4);
-    static_assert(offsetof(IDatabase_LiquidMaterialRec, vftable) == 0x0);
-    static_assert(sizeof(IDatabase_LiquidMaterialRec) == 0x4);
-    static_assert(offsetof(IDatabase_LiquidTypeRec, vftable) == 0x0);
-    static_assert(sizeof(IDatabase_LiquidTypeRec) == 0x4);
-    static_assert(offsetof(LiquidMaterialRec, m_id) == 0x0);
-    static_assert(offsetof(LiquidMaterialRec, m_lvf) == 0x4);
-    static_assert(offsetof(LiquidMaterialRec, m_flags) == 0x8);
-    static_assert(sizeof(LiquidMaterialRec) == 0xC);
-    static_assert(offsetof(LiquidTypeRec, m_id) == 0x0);
-    static_assert(offsetof(LiquidTypeRec, m_name) == 0x4);
-    static_assert(offsetof(LiquidTypeRec, m_flags) == 0x8);
-    static_assert(offsetof(LiquidTypeRec, m_soundBank) == 0xC);
-    static_assert(offsetof(LiquidTypeRec, m_soundID) == 0x10);
-    static_assert(offsetof(LiquidTypeRec, m_spellID) == 0x14);
-    static_assert(offsetof(LiquidTypeRec, m_maxDarkenDepth) == 0x18);
-    static_assert(offsetof(LiquidTypeRec, m_fogDarkenIntensity) == 0x1C);
-    static_assert(offsetof(LiquidTypeRec, m_ambDarkenIntensity) == 0x20);
-    static_assert(offsetof(LiquidTypeRec, m_dirDarkenIntensity) == 0x24);
-    static_assert(offsetof(LiquidTypeRec, m_lightID) == 0x28);
-    static_assert(offsetof(LiquidTypeRec, m_particleScale) == 0x2C);
-    static_assert(offsetof(LiquidTypeRec, m_particleMovement) == 0x30);
-    static_assert(offsetof(LiquidTypeRec, m_particleTexSlots) == 0x34);
-    static_assert(offsetof(LiquidTypeRec, m_materialID) == 0x38);
-    static_assert(offsetof(LiquidTypeRec, m_texture) == 0x3C);
-    static_assert(offsetof(LiquidTypeRec, m_color) == 0x54);
-    static_assert(offsetof(LiquidTypeRec, m_float) == 0x5C);
-    static_assert(offsetof(LiquidTypeRec, m_int) == 0xA4);
-    static_assert(sizeof(LiquidTypeRec) == 0xB4);
     static_assert(offsetof(SFileImpl, m_type) == 0x0);
     static_assert(offsetof(SFileImpl, m_stream) == 0x4);
     static_assert(offsetof(SFileImpl, m_archive) == 0x8);
@@ -4520,21 +4404,6 @@ namespace wxl_modern_wmo::gen
     static_assert(offsetof(World::TriData_Batch, m_maxVertexIndex) == 0x1E);
     static_assert(offsetof(World::TriData_Batch, m_def) == 0x20);
     static_assert(sizeof(World::TriData_Batch) == 0x24);
-    static_assert(offsetof(WowClientDB_Base, vftable) == 0x0);
-    static_assert(offsetof(WowClientDB_Base, m_loaded) == 0x4);
-    static_assert(offsetof(WowClientDB_Base, m_numRecords) == 0x8);
-    static_assert(offsetof(WowClientDB_Base, m_maxID) == 0xC);
-    static_assert(offsetof(WowClientDB_Base, m_minID) == 0x10);
-    static_assert(offsetof(WowClientDB_Base, m_strings) == 0x14);
-    static_assert(sizeof(WowClientDB_Base) == 0x18);
-    static_assert(sizeof(WowClientDB_Common_LiquidMaterialRec) == 0x18);
-    static_assert(offsetof(WowClientDB_LiquidMaterialRec, m_records) == 0x1C);
-    static_assert(offsetof(WowClientDB_LiquidMaterialRec, m_recordsById) == 0x20);
-    static_assert(sizeof(WowClientDB_LiquidMaterialRec) == 0x24);
-    static_assert(sizeof(WowClientDB_Common_LiquidTypeRec) == 0x18);
-    static_assert(offsetof(WowClientDB_LiquidTypeRec, m_records) == 0x1C);
-    static_assert(offsetof(WowClientDB_LiquidTypeRec, m_recordsById) == 0x20);
-    static_assert(sizeof(WowClientDB_LiquidTypeRec) == 0x24);
 
     /// The address of a temporary, alive to the end of the full expression (a call on a value).
     template <class T>

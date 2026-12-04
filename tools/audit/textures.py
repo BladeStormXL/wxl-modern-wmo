@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # The textures the root map objects of an exported folder name (MOMT texture_1/2/3 FileDataIDs): each must be named by
-# TextureFilePath.db2 and the file must be in the folder.
+# the listfile (`id;path` lines) and the file must be in the folder.
 #
-#   python -I textures.py <exported folder> <TextureFilePath.db2> [strict]
+#   python -I textures.py <exported folder> <listfile> [strict]
 #
 # Also the inventory of the materials: by shader id its count, blend modes, flags and the slots it sets, and whether a draw path
 # exists (the ids 0 to 23 do: the client's own shaders 0 to 6, and for 7 to 23 the stock family each is mapped to).
@@ -21,15 +21,12 @@ inv = collections.defaultdict(lambda: [0, collections.Counter(), collections.Cou
 
 
 def load(p):
-    d = open(p, 'rb').read()
-    rc, fc, rs, ss = struct.unpack('<4I', d[4:20])
-    rec0 = 84 + 8               # WDC1: the header and two field descriptions, then the records
-    st = rec0 + rc * rs
     out = {}
-    for i in range(rc):
-        a, b = struct.unpack('<II', d[rec0 + i * 8:rec0 + i * 8 + 8])
-        pos = (rec0 + i * 8 + 4) + b - st if False else b
-        out[a] = d[st + pos: d.index(b'\0', st + pos)].decode('latin1') if 0 <= pos < ss else None
+    with open(p, encoding='latin1') as f:
+        for line in f:
+            ident, sep, path = line.rstrip('\r\n').partition(';')
+            if sep and ident.isdigit() and path and int(ident) not in out:
+                out[int(ident)] = path
     return out
 
 
@@ -68,7 +65,7 @@ for dp, _, fs in os.walk(os.path.join(stg, 'world')):
 unnamed = sorted(i for i in users if not t.get(i))
 missing = sorted((i, t[i]) for i in users if t.get(i) and not os.path.exists(os.path.join(stg, t[i].replace(BS, '/'))))
 print('texture ids named by the roots:', len(users))
-print('not named by TextureFilePath:', len(unnamed))
+print('not named by the listfile:', len(unnamed))
 for i in unnamed[:20]:
     print('  ', i, sorted(users[i])[:2])
 print('named, file not in the folder:', len(missing))

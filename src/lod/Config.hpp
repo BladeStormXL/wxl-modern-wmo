@@ -48,7 +48,7 @@ namespace wxl_modern_wmo::lod
     void Follow(const ModernWmoLodSettings* settings);
     const ModernWmoLodSettings* Live();
     /// A frame begins (main thread, before the level choices): LodDistanceScale, LodDistanceMode and the shares read
-    /// from the followed settings, where the view's fog starts from the client and wxl-modern-adt (lod/ViewFog.hpp).
+    /// from the followed settings, where the view's fog starts from the scene's fog state (lod/ViewFog.hpp).
     void Refresh();
     /// LOD off (before its frame pass is installed, or its draw hook refused).
     void Disable();

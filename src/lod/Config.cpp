@@ -27,7 +27,7 @@ namespace wxl_modern_wmo::lod
         int g_toldMode = -1;
 
         /// The fog's rule (LodDistanceMode 1): its shares, made safe as Sanitize would, and where the fog starts (read from
-        /// the client in a frame only: at start, the fixed rule until the first frame).
+        /// the scene's fog state in a frame only: at start, the fixed rule until the first frame).
         void FogOf(const ModernWmoLodSettings& s, Thresholds& t, bool frame)
         {
             const bool fog = s.LodDistanceMode == 1;
@@ -92,11 +92,11 @@ namespace wxl_modern_wmo::lod
         if (mode != g_toldMode || t.scale != g_toldScale || (mode && std::fabs(t.fog - g_toldFog) >= 10.0f)) {
             g_toldMode = mode, g_toldFog = t.fog, g_toldScale = t.scale;
             const viewfog::Reading r = viewfog::Read();
-            wxl::Log::Info("map object LOD: levels by {} (LodDistanceMode {}; far clip {:.0f} yd, the view's fog from {:.2f} of it{}, "
+            wxl::Log::Info("map object LOD: levels by {} (LodDistanceMode {}; far clip {:.0f} yd, the view's fog from {:.0f} yd{}, "
                            "LodDistanceScale {}): level 1 from {:.0f} yd, level 2 from {:.0f}, level 3 from {:.0f} (a small group's; "
                            "the scaled radii if larger{})",
-                           mode ? "the view's fog" : "fixed yards", g_live->LodDistanceMode, r.farClip, r.share,
-                           r.fromAdt ? ", wxl-modern-adt's RetailViewFogStart" : ", guessed: wxl-modern-adt's not read", t.scale,
+                           mode ? "the view's fog" : "fixed yards", g_live->LodDistanceMode, r.farClip, r.start,
+                           r.fromScene ? ", from wxl.scene.fog" : ", far clip x 0.7: wxl.scene.fog gives none", t.scale,
                            Start(t, 1, 0.0f), Start(t, 2, 0.0f), Start(t, 3, 0.0f), mode ? ", none past the fog's start" : "");
         }
     }

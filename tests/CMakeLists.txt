@@ -91,25 +91,25 @@ add_dependencies(wxl-modern-wmo-horizon-service wxl-modern-wmo)
 set(WXL_ADT_DLL "$ENV{WXL_ADT_DLL}" CACHE FILEPATH "The terrain extension's DLL for the horizon service pair")
 set_tests_properties(wxl-modern-wmo-horizon-service PROPERTIES ENVIRONMENT "WXL_ADT_DLL=${WXL_ADT_DLL}")
 
-# Real level groups (_lodN.wmo) of an exported folder with their roots: materials, textures named by the FileDataID table,
-# lighting inputs (WXL_DEPLOYMENT_DIR: the folder holding world\wmo; WXL_TEXTURE_FILE_PATH: TextureFilePath.db2; skipped without).
+# Real level groups (_lodN.wmo) of an exported folder with their roots: materials, textures named by the listfile through the
+# SDK's FileDataID index, lighting inputs (WXL_DEPLOYMENT_DIR: the folder holding world\wmo; WXL_LISTFILE: the listfile of that
+# content; skipped without the folder, the texture checks left out without the listfile).
 add_executable(wxl-modern-wmo-lod-deployment LodDeployment.cpp)
 set_target_properties(wxl-modern-wmo-lod-deployment PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 target_compile_definitions(wxl-modern-wmo-lod-deployment PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
 target_link_libraries(wxl-modern-wmo-lod-deployment PRIVATE WarcraftXL::sdk)
 set(WXL_DEPLOYMENT_DIR "$ENV{WXL_DEPLOYMENT_DIR}" CACHE PATH "An exported content folder (holding world/wmo) for the level group test")
-set(WXL_TEXTURE_FILE_PATH "$ENV{WXL_TEXTURE_FILE_PATH}" CACHE FILEPATH "TextureFilePath.db2 of that content")
-add_test(NAME wxl-modern-wmo-lod-deployment COMMAND wxl-modern-wmo-lod-deployment "${WXL_DEPLOYMENT_DIR}" "${WXL_TEXTURE_FILE_PATH}")
+add_test(NAME wxl-modern-wmo-lod-deployment COMMAND wxl-modern-wmo-lod-deployment "${WXL_DEPLOYMENT_DIR}" "${WXL_LISTFILE}")
 set_tests_properties(wxl-modern-wmo-lod-deployment PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus)
 
 # The materials of an exported folder's roots: every shader id has a draw path, every texture slot they set resolves
 # (unresolved ones are listed; WXL_STRICT_TEXTURES=ON makes them fail: an export defect). Needs Python.
 find_program(WXL_PYTHON NAMES python python3)
-if(WXL_PYTHON AND WXL_DEPLOYMENT_DIR AND WXL_TEXTURE_FILE_PATH)
+if(WXL_PYTHON AND WXL_DEPLOYMENT_DIR AND WXL_LISTFILE)
     set(WXL_STRICT_TEXTURES OFF CACHE BOOL "Fail the inventory test on textures the export left unresolved")
     add_test(NAME wxl-modern-wmo-inventory
-             COMMAND "${WXL_PYTHON}" -I "${PROJECT_SOURCE_DIR}/tools/audit/textures.py" "${WXL_DEPLOYMENT_DIR}" "${WXL_TEXTURE_FILE_PATH}"
+             COMMAND "${WXL_PYTHON}" -I "${PROJECT_SOURCE_DIR}/tools/audit/textures.py" "${WXL_DEPLOYMENT_DIR}" "${WXL_LISTFILE}"
                      $<IF:$<BOOL:${WXL_STRICT_TEXTURES}>,strict,lenient>)
     set_tests_properties(wxl-modern-wmo-inventory PROPERTIES LABELS corpus)
 endif()
@@ -129,9 +129,9 @@ wxl_add_unit_test(wxl-modern-wmo-decals SOURCES DecalTest.cpp "${PROJECT_SOURCE_
 set_tests_properties(wxl-modern-wmo-decals PROPERTIES SKIP_RETURN_CODE 77)
 
 # The four-layer shader's layers whose coordinate hardly moves (the blocky pale door frames): found in the goblin buildings
-# (needs Python; skipped without the content).
-if(WXL_PYTHON AND WXL_DEPLOYMENT_DIR)
+# (needs Python; skipped without the content and its listfile).
+if(WXL_PYTHON AND WXL_DEPLOYMENT_DIR AND WXL_LISTFILE)
     add_test(NAME wxl-modern-wmo-layer-uv
-             COMMAND "${WXL_PYTHON}" -I "${CMAKE_CURRENT_SOURCE_DIR}/layer_uv_check.py" "${WXL_DEPLOYMENT_DIR}")
+             COMMAND "${WXL_PYTHON}" -I "${CMAKE_CURRENT_SOURCE_DIR}/layer_uv_check.py" "${WXL_DEPLOYMENT_DIR}" "${WXL_LISTFILE}")
     set_tests_properties(wxl-modern-wmo-layer-uv PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus)
 endif()

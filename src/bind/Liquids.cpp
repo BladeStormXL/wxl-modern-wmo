@@ -3,26 +3,38 @@
 
 #include "bind/Liquids.hpp"
 
-#include "gen/Types.gen.hpp"
-
+#include "wxl/offsets/LiquidMaterialRec.hpp"
+#include "wxl/offsets/LiquidTypeRec.hpp"
+#include "wxl/offsets/WowClientDB.hpp"
 #include "wxl/offsets/free/G.hpp"
+
+#include <cstdint>
 
 namespace wxl_modern_wmo::bind
 {
-    using namespace gen;
-
     namespace
     {
         namespace off = wxl::offsets;
 
+        // The members every client table (WowClientDB<T>) keeps ahead of its records.
+        namespace table = off::WowClientDB_T::fields;
+
         LiquidCheck g_check = nullptr;
 
-        template <class Rec, class Db>
-        const Rec* Record(const Db& db, int32_t id)
+        template <class T>
+        T Member(uintptr_t address, size_t offset)
         {
-            if (!db.m_recordsById || id < db.m_minID || id > db.m_maxID)
+            return *reinterpret_cast<const T*>(address + offset);
+        }
+
+        /// The record of `id` in the client table at `address`, null when the id is outside the table or has no row.
+        template <class Rec>
+        const Rec* Record(uintptr_t address, int32_t id)
+        {
+            const auto* const* byId = Member<const Rec* const*>(address, table::m_recordsById);
+            if (!byId || id < Member<int32_t>(address, table::m_minID) || id > Member<int32_t>(address, table::m_maxID))
                 return nullptr;
-            return db.m_recordsById[id - db.m_minID];
+            return byId[id - Member<int32_t>(address, table::m_minID)];
         }
     }
 
@@ -32,9 +44,7 @@ namespace wxl_modern_wmo::bind
     {
         if (g_check)
             return g_check(type);
-        const auto& types = *reinterpret_cast<const WowClientDB_LiquidTypeRec*>(off::g_liquidTypeDB);
-        const auto& materials = *reinterpret_cast<const WowClientDB_LiquidMaterialRec*>(off::g_liquidMaterialDB);
-        const LiquidTypeRec* rec = Record<LiquidTypeRec>(types, static_cast<int32_t>(type));
-        return rec && Record<LiquidMaterialRec>(materials, rec->m_materialID);
+        const auto* rec = Record<off::layout::LiquidTypeRec>(off::g_liquidTypeDB, static_cast<int32_t>(type));
+        return rec && Record<off::layout::LiquidMaterialRec>(off::g_liquidMaterialDB, rec->m_materialID);
     }
 }

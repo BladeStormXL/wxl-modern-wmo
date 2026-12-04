@@ -9,7 +9,7 @@ instead where a layer's coordinate moves under 3 % of the first layer's. This li
 over 0.1 whose coordinates span under 3 % of the first layer's) and checks that the frame material is among them. Stdlib
 only. Exit 77: no data.
 
-  python -I layer_uv_check.py <content folder holding world/ and dbfilesclient/>
+  python -I layer_uv_check.py <content folder holding world/> <listfile: id;path lines>
 """
 import glob
 import os
@@ -26,22 +26,21 @@ def chunks(b, at=0, end=None):
 
 
 def main():
-    if len(sys.argv) < 2:
-        print("no content folder given: skipped")
+    if len(sys.argv) < 3:
+        print("no content folder or listfile given: skipped")
         return 77
     stg = sys.argv[1]
     folder = os.path.join(stg, "world", "wmo", "expansion10", "goblin")
-    table_path = os.path.join(stg, "dbfilesclient", "texturefilepath.db2")
-    if not (os.path.isdir(folder) and os.path.exists(table_path)):
-        print("goblin folder or TextureFilePath.db2 missing: skipped")
+    listfile = sys.argv[2]
+    if not (os.path.isdir(folder) and os.path.exists(listfile)):
+        print("goblin folder or listfile missing: skipped")
         return 77
-    table = open(table_path, "rb").read()
-    rec, fld, size = struct.unpack_from("<III", table, 4)
-    strings = 0x54 + fld * 4 + rec * size
     names = {}
-    for r in range(rec):
-        ident, off = struct.unpack_from("<II", table, 0x54 + fld * 4 + r * size)
-        names[ident] = table[strings + off:table.index(bytes(1), strings + off)].decode("latin1").lower().replace(chr(92), "/").split("/")[-1]
+    with open(listfile, encoding="latin1") as f:
+        for line in f:
+            ident, sep, path = line.rstrip("\r\n").partition(";")
+            if sep and ident.isdigit() and path and int(ident) not in names:
+                names[int(ident)] = path.lower().replace(chr(92), "/").split("/")[-1]
     roots = {}
 
     def materials(root):
