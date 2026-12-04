@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include <cstdint>
 
@@ -15,16 +15,16 @@ namespace wxl_modern_wmo::draw::green
 {
     /// CreateMaterial loaded the placeholder for a material: its texture kept, to know it on the device. The first one
     /// noted is held by a reference of our own (HandleDuplicate), so that it outlives the roots that loaded it.
-    void Note(gen::CTexture* placeholder);
+    void Note(client::CTexture* placeholder);
 
     /// What the draw in progress is, for the log.
     struct Batch
     {
-        const gen::CMapObj* root = nullptr;
-        const gen::CMapObjGroup* group = nullptr;
+        const client::CMapObj* root = nullptr;
+        const client::CMapObjGroup* group = nullptr;
         uint32_t material = 0, fileShader = 0, clientShader = 0, texture1 = 0;
         bool transition = false;
-        const gen::SMOMaterial* client = nullptr;   ///< the client's material (its two textures)
+        const client::SMOMaterial* client = nullptr;   ///< the client's material (its two textures)
         bool sample = false;                   ///< a measured frame (DrawStats): the level groups' draws told once each
     };
 

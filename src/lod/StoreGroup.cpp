@@ -31,7 +31,7 @@
 
 namespace wxl_modern_wmo::lod::store
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {
@@ -289,7 +289,7 @@ namespace wxl_modern_wmo::lod::store
 
 namespace wxl_modern_wmo::lod
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     bool TexturesLoaded(const CMapObj* root, const CMapObjGroup* group, const char** missing)
     {

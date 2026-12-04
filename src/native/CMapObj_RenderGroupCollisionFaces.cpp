@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CMapObj::RenderGroupCollisionFaces: the faces walked at their group's record size (MOPY or MPY2).
 
-// baseline: gen/CMapObj_RenderGroupCollisionFaces.gen.cpp 0x36d100813c3ab425
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/Polys.hpp"
 
 #include <new>
@@ -14,7 +13,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

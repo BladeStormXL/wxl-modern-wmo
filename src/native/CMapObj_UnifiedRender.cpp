@@ -2,9 +2,8 @@
 // CMapObj::UnifiedRender: a batch's material by its wide id where a newer file keeps it there, the batches of a newer
 // shader drawn by its stock family (CreateMaterial).
 
-// baseline: gen/CMapObj_UnifiedRender.gen.cpp 0x21803e42ed85d5b4
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 #include "native/UnifiedRenderBatch.hpp"
 #include "native/UnifiedRenderStock.hpp"
@@ -26,7 +25,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
     using namespace unified;
 
     // CMapObj::UnifiedRender (wxl::offsets::CMapObj::UnifiedRender, thiscall).

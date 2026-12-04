@@ -10,8 +10,8 @@
 #include <cstdio>
 
 using namespace wxl_modern_wmo::occlusion;
-using wxl_modern_wmo::gen::C44Matrix;
-using wxl_modern_wmo::gen::CAaBox;
+using wxl_modern_wmo::client::C44Matrix;
+using wxl_modern_wmo::client::CAaBox;
 
 namespace
 {

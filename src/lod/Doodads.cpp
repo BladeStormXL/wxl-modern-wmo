@@ -16,7 +16,7 @@
 
 namespace wxl_modern_wmo::lod::doodads
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

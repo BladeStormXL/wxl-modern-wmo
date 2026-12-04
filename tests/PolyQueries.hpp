@@ -30,7 +30,7 @@
 namespace polyq
 {
     namespace off = wxl::offsets;
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     /// The face readers every BSP query of a group runs, and their native copies.
     struct Reader

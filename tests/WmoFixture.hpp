@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include "wxl/formats/Chunks.hpp"
 
@@ -14,7 +14,7 @@
 
 namespace fixture
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
     using wxl::formats::Tag;
     using Bytes = std::vector<uint8_t>;
 

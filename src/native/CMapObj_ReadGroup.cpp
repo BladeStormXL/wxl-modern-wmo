@@ -2,9 +2,8 @@
 // CMapObj::ReadGroup: a newer root's group by its GFID name (else the client's own pattern); a group left out, or
 // not in the archives, is not read again but kept loaded and empty (counted once, the first few logged).
 
-// baseline: gen/CMapObj_ReadGroup.gen.cpp 0x6c643d57715e4593
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/EmptyGroup.hpp"
 #include "bind/Counts.hpp"
 #include "bind/FileCheck.hpp"
@@ -27,7 +26,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include <cstdint>
 
@@ -15,8 +15,8 @@ namespace wxl_modern_wmo::bind
     /// an empty BSP tree (one leaf without faces, which every query of the client walks safely), its MOGI box and
     /// flags without the chunk flags and with 0x80 (unreachable: no collision, ray or link query enters it). Linked to
     /// its root's groups as a made group is. A group already loaded is left as it is.
-    void MakeEmptyGroup(gen::CMapObjGroup* group, gen::CMapObj* parent, uint32_t index);
+    void MakeEmptyGroup(client::CMapObjGroup* group, client::CMapObj* parent, uint32_t index);
 
     /// A BSP of one leaf without faces over the group's box: every query of it answers nothing (a LOD level group).
-    void GiveEmptyBsp(gen::CMapObjGroup* group);
+    void GiveEmptyBsp(client::CMapObjGroup* group);
 }

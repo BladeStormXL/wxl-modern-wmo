@@ -13,14 +13,14 @@ namespace wxl_modern_wmo::bind
         bool Unscaled(float s) { return std::fabs(s - 1.0f) <= 1e-4f; }
     }
 
-    float MatrixScale(const gen::C44Matrix& m)
+    float MatrixScale(const client::C44Matrix& m)
     {
         return std::sqrt(m.a0 * m.a0 + m.a1 * m.a1 + m.a2 * m.a2);
     }
 
-    bool NeedsNormalize(const gen::C44Matrix& m) { return std::fabs(MatrixScale(m) - 1.0f) > 0.001f; }
+    bool NeedsNormalize(const client::C44Matrix& m) { return std::fabs(MatrixScale(m) - 1.0f) > 0.001f; }
 
-    void ScaleBounds(gen::CMapObjDef* def)
+    void ScaleBounds(client::CMapObjDef* def)
     {
         const float s = MatrixScale(def->m_mat);
         if (Unscaled(s))
@@ -30,11 +30,11 @@ namespace wxl_modern_wmo::bind
         const bool dynamic = groups.m_count == 0xFFFFFFFFu;
         const uint32_t count = dynamic ? groups.m_dynamic.m_count : groups.m_count;
         for (uint32_t i = 0; i < count; ++i)
-            if (gen::CMapObjDefGroup* group = dynamic ? groups.m_dynamic.m_data[i] : groups.m_inline[i])
+            if (client::CMapObjDefGroup* group = dynamic ? groups.m_dynamic.m_data[i] : groups.m_inline[i])
                 group->m_sphere.r *= s;
     }
 
-    void ScaleDoodad(gen::CMapDoodadDef* doodad, float ownScale, const gen::C44Matrix& parent)
+    void ScaleDoodad(client::CMapDoodadDef* doodad, float ownScale, const client::C44Matrix& parent)
     {
         const float s = MatrixScale(parent);
         if (!doodad || Unscaled(s) || doodad->m_scale != ownScale)

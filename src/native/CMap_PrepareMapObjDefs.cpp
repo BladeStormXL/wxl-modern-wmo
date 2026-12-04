@@ -2,9 +2,8 @@
 // CMap::PrepareMapObjDefs: a group whose every placement is drawn at a level (LodBases) is not read; its slot holds
 // its level-1 group, which the walk adds to the scene as the client adds a loaded group.
 
-// baseline: gen/CMap_PrepareMapObjDefs.gen.cpp 0x776a666d00e22275
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "lod/Bases.hpp"
 #include "lod/Doodads.hpp"
 
@@ -23,7 +22,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace gen;
+    using namespace client;
 
     namespace
     {

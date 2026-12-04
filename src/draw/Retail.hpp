@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include <cstdint>
 
@@ -41,7 +41,7 @@ namespace wxl_modern_wmo::draw
     /// group before; it is then not set again, and a batch that binds it sets the flag. The caller puts the client's
     /// format back (CMapObjGroup::SetVertexVB) before a batch that does not read it and at the group's end. Null: our
     /// stream bound for this batch alone, Unbind putting the client's format back.
-    Bound BindRetail(const gen::CMapObj* root, gen::CMapObjGroup* group, const gen::SMOMaterial& material, uint32_t index,
+    Bound BindRetail(const client::CMapObj* root, client::CMapObjGroup* group, const client::SMOMaterial& material, uint32_t index,
                      uint32_t stockShader, bool* streamsOn = nullptr);
 
     /// The pixel register of the cross-fade row.
@@ -58,13 +58,13 @@ namespace wxl_modern_wmo::draw
 
     /// A material our programs draw with a second colour or coordinates: its groups carry the client's two-layer
     /// vertices (as for its composite). False when its programs are not made.
-    bool ReadsTwoLayers(const gen::CMapObj* root, uint32_t material);
+    bool ReadsTwoLayers(const client::CMapObj* root, uint32_t material);
 
     /// A group's draw begins: the constants of ours are set again at its first batch (another extension may have written them).
     void NewGroup();
 
     /// After the batch's draw: our samplers emptied and, unless `streamsKept`, the client's vertex format back (see BindRetail).
-    void Unbind(gen::CMapObjGroup* group, const Bound& bound, bool streamsKept = false);
+    void Unbind(client::CMapObjGroup* group, const Bound& bound, bool streamsKept = false);
 
     /// The sampler of a material slot in our programs (s4-s7 are the client's shadow maps).
     inline constexpr uint32_t kSlotSampler[9] = {0, 1, 2, 3, 8, 9, 10, 11, 12};

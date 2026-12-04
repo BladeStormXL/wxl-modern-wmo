@@ -2,9 +2,8 @@
 // CMapDoodadDef::SelectLights: an interior doodad lit along its own direction (its MOLT light or its group's centre,
 // bind/DoodadLight), else along the client's interior direction.
 
-// baseline: gen/CMapDoodadDef_SelectLights.gen.cpp 0x196e9e09d5b4b8d3
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/DoodadLight.hpp"
 
 #include <new>
@@ -16,7 +15,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace gen;
+    using namespace client;
 
     namespace
     {

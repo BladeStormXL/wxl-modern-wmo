@@ -28,7 +28,7 @@ namespace wxl_modern_wmo::occlusion
             it = static_cast<int32_t>(it->second - frame) > 0 ? std::next(it) : m_until.erase(it);
     }
 
-    Box WorldBox(const gen::CAaBox& local, const gen::C44Matrix& m)
+    Box WorldBox(const client::CAaBox& local, const client::C44Matrix& m)
     {
         Box out;
         for (int k = 0; k < 3; ++k) out.min[k] = 3.4e38f, out.max[k] = -3.4e38f;
@@ -44,7 +44,7 @@ namespace wxl_modern_wmo::occlusion
         return out;
     }
 
-    Box FromAaBox(const gen::CAaBox& box)
+    Box FromAaBox(const client::CAaBox& box)
     {
         Box out;
         out.min[0] = box.b.x, out.min[1] = box.b.y, out.min[2] = box.b.z;

@@ -9,7 +9,7 @@
 
 namespace wxl_modern_wmo::bind
 {
-    void ApplyGlobalAmbient(gen::CMapObj* root)
+    void ApplyGlobalAmbient(client::CMapObj* root)
     {
         const RootSide* side = SideOf(root);
         if (!side || !side->globalAmbient || !side->globalAmbientCount)

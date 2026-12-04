@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include <cstdint>
 
@@ -32,7 +32,7 @@ namespace wxl_modern_wmo::lod::bases
     /// `box` is the def group's: inside the client's group area (±150 yd of the player, where it waits for reads) or on
     /// the loading screen, a needed base is given back at once for the client's own read; elsewhere it is read into
     /// its kept object while the stand-in keeps drawing, and swapped back once made (never a hole).
-    Way Prepare(gen::CMapObj* root, uint32_t index, const gen::CAaBox& box);
+    Way Prepare(client::CMapObj* root, uint32_t index, const client::CAaBox& box);
 
     /// Where a placement stops needing its base: past hysteresis x level 1's start + the margin, from the nearer of the
     /// player and the camera (squared yards).
@@ -46,9 +46,9 @@ namespace wxl_modern_wmo::lod::bases
     void Age(float seconds);
 
     /// The slot of a group index given its base object back (its level released).
-    void Restore(gen::CMapObj* root, uint32_t index);
+    void Restore(client::CMapObj* root, uint32_t index);
     /// The root goes: every slot of it given its base object back first.
-    void ForgetRoot(const gen::CMapObj* root);
+    void ForgetRoot(const client::CMapObj* root);
     void Forget();
 
     struct Counters

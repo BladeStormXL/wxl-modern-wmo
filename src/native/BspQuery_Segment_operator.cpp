@@ -2,9 +2,8 @@
 // BspQuery_Segment::operator(): a face's flags and material read at the record size of the faces walked (MOPY or MPY2),
 // the faces tested and hit in our arrays.
 
-// baseline: gen/BspQuery_Segment_operator.gen.cpp 0x11acf059b255e648
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/QueryFaces.hpp"
 #include "bind/Polys.hpp"
 
@@ -15,7 +14,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

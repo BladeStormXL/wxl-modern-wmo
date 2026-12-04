@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CMapObj::InteriorRender: a batch's material by its wide id, SetLighting(group, 0) made as Wow.exe folds it.
 
-// baseline: gen/CMapObj_InteriorRender.gen.cpp 0x0357db65a1e7591a
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 #include "bind/Batches.hpp"
 
@@ -27,7 +26,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

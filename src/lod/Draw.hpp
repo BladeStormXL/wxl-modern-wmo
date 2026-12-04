@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "lod/Fade.hpp"
 
 #include <cstdint>
@@ -18,11 +18,11 @@ namespace wxl_modern_wmo::lod
     struct Pick
     {
         enum Kind : uint8_t { kBase, kLevel, kSkip } kind = kBase;
-        gen::CMapObjGroup* group = nullptr;   ///< the level group (kLevel)
+        client::CMapObjGroup* group = nullptr;   ///< the level group (kLevel)
         uint32_t level = 0;                   ///< the level drawn
         // A cross-fade in progress: this pick is the level coming in, `leaving` the one going out (a base: null group).
         bool fading = false;
-        gen::CMapObjGroup* leaving = nullptr;
+        client::CMapObjGroup* leaving = nullptr;
         uint32_t leavingLevel = 0;            ///< the level going out (0: the base)
         float mix = 1.0f;                     ///< the share of the level coming in
         bool mirrored = false;                ///< the fade was turned round (lod/Fade.hpp)
@@ -35,7 +35,7 @@ namespace wxl_modern_wmo::lod
     /// a debug render mode, for the placement the camera is in, for a root without levels or a def group not found; a
     /// level once its group is ready (the nearest ready lower one, else the base, while it loads); nothing for an
     /// interior group with no file at its level. The def group's level and holds follow.
-    Pick Choose(gen::CMapObj* root, uint32_t index, const gen::C44Matrix* invMat);
+    Pick Choose(client::CMapObj* root, uint32_t index, const client::C44Matrix* invMat);
 
     /// The level of the group being drawn by DrawPicked (0: the base), for the logs.
     inline uint32_t g_drawLevel = 0;
@@ -44,26 +44,26 @@ namespace wxl_modern_wmo::lod
     class Slot
     {
     public:
-        Slot(gen::CMapObj* root, uint32_t index, gen::CMapObjGroup* group);
+        Slot(client::CMapObj* root, uint32_t index, client::CMapObjGroup* group);
         ~Slot();
         Slot(const Slot&) = delete;
         Slot& operator=(const Slot&) = delete;
 
     private:
-        gen::CMapObj* m_root = nullptr;
+        client::CMapObj* m_root = nullptr;
         uint32_t m_index = 0;
-        gen::CMapObjGroup* m_saved = nullptr;
+        client::CMapObjGroup* m_saved = nullptr;
     };
 
     /// Whether the root draws on the client's unified path (its header's flag), the one our programs are bound on.
-    bool Unified(const gen::CMapObj* root);
+    bool Unified(const client::CMapObj* root);
 
     /// The client's draw of a group (`draw`) under its pick: not made for a group skipped, nor for one `hidden` says
     /// is hidden (it is asked with the pick: a group in a cross-fade is drawn as the fade wants), else made with the
     /// level group in the slot and the base back after, whatever way the draw returns. A cross-fade draws both levels
     /// where our pixel programs are ready (each keeps its share of the pixels), else the level holding most of them.
     template <class Hidden, class Draw>
-    void DrawPicked(gen::CMapObj* root, uint32_t index, const gen::C44Matrix* invMat, Hidden&& hidden, Draw&& draw)
+    void DrawPicked(client::CMapObj* root, uint32_t index, const client::C44Matrix* invMat, Hidden&& hidden, Draw&& draw)
     {
         const Pick pick = Choose(root, index, invMat);
         // A skipped group is shown to `hidden` too (it may note why it is not drawn); it is not drawn whatever it answers.
@@ -80,7 +80,7 @@ namespace wxl_modern_wmo::lod
         // pixels (the entering one those whose screen-door threshold is below the mix, the leaving one the others), so
         // every pixel is drawn once and none twice. A draw that cannot keep any pixel is not made.
         if (fade::ProgramsReady() && Unified(root)) {
-            const auto level = [&](fade::Role role, bool empty, gen::CMapObjGroup* group, uint32_t file) {
+            const auto level = [&](fade::Role role, bool empty, client::CMapObjGroup* group, uint32_t file) {
                 if (empty || !fade::Draws(role, pick.mix))
                     return;
                 const fade::Scope scope(role, pick.mix, pick.mirrored, true);
@@ -108,9 +108,9 @@ namespace wxl_modern_wmo::lod
     /// A frame passed: the def groups not drawn for a second give their holds back and are forgotten.
     void TickStates(float seconds);
     /// The def group is freed: its holds given back, its state forgotten.
-    void ForgetDefGroup(const gen::CMapObjDefGroup* group);
+    void ForgetDefGroup(const client::CMapObjDefGroup* group);
     /// The root goes: its def groups' states forgotten (its level groups are freed by the store).
-    void ForgetRoot(const gen::CMapObj* root);
+    void ForgetRoot(const client::CMapObj* root);
     void ForgetStates();
 
     /// The picks counted: by level (the base is 0, levels 1 to 7), the interior groups not drawn at their level, the roots

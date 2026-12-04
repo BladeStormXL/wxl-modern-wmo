@@ -58,7 +58,7 @@ namespace
     namespace bind = wxl_modern_wmo::bind;
     namespace limits = wxl_modern_wmo::limits;
     namespace lod = wxl_modern_wmo::lod;
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
     using test::Check;
 
     using Bytes = std::vector<uint8_t>;

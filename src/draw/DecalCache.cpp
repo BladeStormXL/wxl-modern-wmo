@@ -25,7 +25,7 @@ namespace wxl_modern_wmo::draw
             uint32_t vertices = 0, indices = 0, batches = 0;   // what the entry was made from: a group made again at the address differs
             std::vector<uint8_t> flags;
         };
-        std::unordered_map<const gen::CMapObjGroup*, Entry> g_entries;
+        std::unordered_map<const client::CMapObjGroup*, Entry> g_entries;
         uint32_t g_lookedThisFrame = 0;
         uint64_t g_frameAt = 0;   // when the count was last set back
         int g_toldLimit = -1;
@@ -55,7 +55,7 @@ namespace wxl_modern_wmo::draw
         g_frameAt = GetTickCount64();
     }
 
-    const uint8_t* DecalFlags(const gen::CMapObj* root, const gen::CMapObjGroup* group)
+    const uint8_t* DecalFlags(const client::CMapObj* root, const client::CMapObjGroup* group)
     {
         if (!group->m_vertexList || !group->m_indices || !group->m_batchList || group->m_batchListCount < 2)
             return nullptr;
@@ -79,7 +79,7 @@ namespace wxl_modern_wmo::draw
         const trace::Scope timed(trace::Part::kDecals);
         std::vector<decals::Batch> list(batches);
         for (uint32_t b = 0; b < batches; ++b) {
-            const gen::SMOBatch& batch = group->m_batchList[b];
+            const client::SMOBatch& batch = group->m_batchList[b];
             const uint32_t material = bind::BatchMaterial(batch, root);
             list[b] = {batch.m_indexStart, batch.m_indexCount,
                        material < static_cast<uint32_t>(root->m_materialsCount) && root->m_materialList[material].m_blendMode != 0};
@@ -89,5 +89,5 @@ namespace wxl_modern_wmo::draw
         return e.flags.data();
     }
 
-    void ForgetDecals(const gen::CMapObjGroup* group) { g_entries.erase(group); }
+    void ForgetDecals(const client::CMapObjGroup* group) { g_entries.erase(group); }
 }

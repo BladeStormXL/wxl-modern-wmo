@@ -2,9 +2,8 @@
 // BspQuery_Volume<CAaBox>::GetFaceIndicesUsingCache: a face's flags read at the record size of the faces walked,
 // the faces tested and hit in our arrays.
 
-// baseline: gen/BspQuery_Volume_GetFaceIndicesUsingCache.gen.cpp 0x0a05062916f2ceda
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/QueryFaces.hpp"
 #include "bind/Polys.hpp"
 
@@ -16,7 +15,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

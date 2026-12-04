@@ -2,16 +2,15 @@
 // CMapObjGroup::CreateDataPointers by tag: the polys (MOPY, else MPY2), indices, vertices, normals, texture
 // coordinates and batches wherever the file keeps them, a chunk the group lacks an empty slot.
 
-// baseline: gen/CMapObjGroup_CreateDataPointers.gen.cpp 0x7ba125ad5d9c29c4
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/GroupChunks.hpp"
 #include "native/Natives.hpp"
 #include "bind/Features.hpp"
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

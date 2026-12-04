@@ -23,15 +23,15 @@ namespace wxl_modern_wmo::install
     {
         // A group's faces at their record size (MOPY or MPY2): each BSP query of the client runs inside a scope that
         // gives the faces' size to the face readers (observed, then passed on); the readers replaced whole.
-        uint32_t __fastcall GroupIntersect(gen::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
+        uint32_t __fastcall GroupIntersect(client::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
                                            uint32_t a4, uint32_t a5);
-        uint32_t __fastcall GroupTrisSegment(gen::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
+        uint32_t __fastcall GroupTrisSegment(client::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
                                              uint32_t a4, uint32_t a5, uint32_t a6);
-        uint32_t __fastcall GroupTrisFrustum(gen::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
+        uint32_t __fastcall GroupTrisFrustum(client::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
                                              uint32_t a4, uint32_t a5);
-        uint32_t __fastcall GroupTrisBox(gen::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
+        uint32_t __fastcall GroupTrisBox(client::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
                                          uint32_t a4, uint32_t a5);
-        uint32_t __fastcall GroupFacesForLinking(gen::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
+        uint32_t __fastcall GroupFacesForLinking(client::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
                                                  uint32_t a4, uint32_t a5);
 
         wxl::Hook<decltype(&GroupIntersect)> g_groupIntersect;
@@ -40,35 +40,35 @@ namespace wxl_modern_wmo::install
         wxl::Hook<decltype(&GroupTrisBox)> g_groupTrisBox;
         wxl::Hook<decltype(&GroupFacesForLinking)> g_groupFacesForLinking;
 
-        uint32_t __fastcall GroupIntersect(gen::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
+        uint32_t __fastcall GroupIntersect(client::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
                                            uint32_t a4, uint32_t a5)
         {
             bind::PolyScope scope(group);
             return g_groupIntersect(group, edx, a1, a2, a3, a4, a5);
         }
 
-        uint32_t __fastcall GroupTrisSegment(gen::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
+        uint32_t __fastcall GroupTrisSegment(client::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
                                              uint32_t a4, uint32_t a5, uint32_t a6)
         {
             bind::PolyScope scope(group);
             return g_groupTrisSegment(group, edx, a1, a2, a3, a4, a5, a6);
         }
 
-        uint32_t __fastcall GroupTrisFrustum(gen::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
+        uint32_t __fastcall GroupTrisFrustum(client::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
                                              uint32_t a4, uint32_t a5)
         {
             bind::PolyScope scope(group);
             return g_groupTrisFrustum(group, edx, a1, a2, a3, a4, a5);
         }
 
-        uint32_t __fastcall GroupTrisBox(gen::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
+        uint32_t __fastcall GroupTrisBox(client::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
                                          uint32_t a4, uint32_t a5)
         {
             bind::PolyScope scope(group);
             return g_groupTrisBox(group, edx, a1, a2, a3, a4, a5);
         }
 
-        uint32_t __fastcall GroupFacesForLinking(gen::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
+        uint32_t __fastcall GroupFacesForLinking(client::CMapObjGroup* group, void* edx, uint32_t a1, uint32_t a2, uint32_t a3,
                                                  uint32_t a4, uint32_t a5)
         {
             bind::PolyScope scope(group);

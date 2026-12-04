@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include "wxl/offsets/CGxDevice.hpp"
 #include "wxl/offsets/CMap.hpp"
@@ -22,7 +22,7 @@
 
 namespace wxl_modern_wmo::native::unified
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace stock
     {

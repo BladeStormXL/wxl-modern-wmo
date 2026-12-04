@@ -11,7 +11,7 @@ namespace lodenv
     class Native final : public wxl_modern_wmo::lod::Environment
     {
     public:
-        void CreateGroup(wxl_modern_wmo::gen::CMapObjGroup* group) override { wxl_modern_wmo::native::CMapObjGroup_Create(group, nullptr); }
+        void CreateGroup(wxl_modern_wmo::client::CMapObjGroup* group) override { wxl_modern_wmo::native::CMapObjGroup_Create(group, nullptr); }
     };
 
     inline void Install()

@@ -2,9 +2,8 @@
 // BspQuery_Volume<CWFrustum>::operator(): a face's flags read at the record size of the faces walked,
 // the faces tested and hit in our arrays.
 
-// baseline: gen/BspQuery_Volume_operator_007C7660.gen.cpp 0x4fa7c9a7c08fb681
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/QueryFaces.hpp"
 #include "bind/Polys.hpp"
 
@@ -15,7 +14,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

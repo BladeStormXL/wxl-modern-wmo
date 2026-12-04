@@ -14,7 +14,7 @@
 
 namespace wxl_modern_wmo::draw::streams
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

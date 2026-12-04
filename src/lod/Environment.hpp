@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include <cstdint>
 
@@ -16,7 +16,7 @@ namespace wxl_modern_wmo::lod
         virtual ~Environment() = default;
 
         /// The read file of a level group made into the group: the client's Create in its render-only mode.
-        virtual void CreateGroup(gen::CMapObjGroup* group) = 0;
+        virtual void CreateGroup(client::CMapObjGroup* group) = 0;
 
         /// A level file's open begins; the value returned goes to OpenEnd (0: not timed).
         virtual uint64_t OpenBegin() { return 0; }

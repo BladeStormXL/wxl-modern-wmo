@@ -5,9 +5,8 @@
 // a LOD level's group made render only (bind/LevelBuild), out of the root's lists; a group read by our programs of a
 // newer shader carries the client's two-layer vertices.
 
-// baseline: gen/CMapObjGroup_Create.gen.cpp 0xeaae801f6094b187
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/Counts.hpp"
 #include "bind/EmptyGroup.hpp"
 #include "bind/Polys.hpp"
@@ -37,7 +36,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

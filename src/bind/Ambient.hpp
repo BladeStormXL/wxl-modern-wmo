@@ -3,11 +3,11 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 namespace wxl_modern_wmo::bind
 {
     /// After the client has set the root's ambient colour from its header: the MAVG entry of the default doodad set
     /// (else the first) gives it instead. Nothing for a root without MAVG.
-    void ApplyGlobalAmbient(gen::CMapObj* root);
+    void ApplyGlobalAmbient(client::CMapObj* root);
 }

@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include <cstdint>
 #include <unordered_map>
@@ -71,8 +71,8 @@ namespace wxl_modern_wmo::occlusion
 
     /// The world box of a group's local box under a placement's matrix (row vectors: p' = p * m): the box of its eight
     /// corners.
-    Box WorldBox(const gen::CAaBox& local, const gen::C44Matrix& m);
-    Box FromAaBox(const gen::CAaBox& box);
+    Box WorldBox(const client::CAaBox& local, const client::C44Matrix& m);
+    Box FromAaBox(const client::CAaBox& box);
     Box Union(const Box& a, const Box& b);
     Box Inflate(const Box& b, float yards);
 

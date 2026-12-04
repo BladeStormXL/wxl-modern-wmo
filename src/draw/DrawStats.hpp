@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include <cstdint>
 #include <intrin.h>
@@ -40,7 +40,7 @@ namespace wxl_modern_wmo::draw::stats
     };
 
     /// A group's draw begins (the colour pass, CMapObj::UnifiedRender), its file's batches given.
-    void GroupBegin(const gen::CMapObjGroup* group, bool fading);
+    void GroupBegin(const client::CMapObjGroup* group, bool fading);
     /// A batch makes no draw.
     void LeftOut(Left why);
     /// The time of the batch tests (the client's and BatchCull's), of one batch.

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CAaBspDigestCache::GenerateDigest: a leaf's face flags read at the record size of the faces walked.
 
-// baseline: gen/CAaBspDigestCache_GenerateDigest.gen.cpp 0xd28aa99e4aa8cf48
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/Polys.hpp"
 
 #include <new>
@@ -11,7 +10,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

@@ -14,7 +14,7 @@ namespace wxl_modern_wmo::bind
 {
     namespace wmo = ::wxl::formats::wmo;
 
-    uint32_t PolySize(const gen::CMapObjGroup* group)
+    uint32_t PolySize(const client::CMapObjGroup* group)
     {
         const auto* faces = reinterpret_cast<const uint8_t*>(group ? group->m_polyList : nullptr);
         if (!faces || faces == EmptySlot() || !group->m_filePtr)
@@ -28,13 +28,13 @@ namespace wxl_modern_wmo::bind
         return tag == wxl::formats::Tag("MPY2") ? wmo::kWidePolySize : wmo::kPolySize;
     }
 
-    PolyScope::PolyScope(const gen::CMapObjGroup* group) : m_saved(g_polyQuery)
+    PolyScope::PolyScope(const client::CMapObjGroup* group) : m_saved(g_polyQuery)
     {
         g_polyQuery.size = PolySize(group);
         g_polyQuery.materials = group && group->m_parent ? static_cast<uint32_t>(group->m_parent->m_materialsCount) : 0;
     }
 
-    bool QueryGroundType(const gen::CMapObjGroup* group, uint32_t face, int32_t& groundType)
+    bool QueryGroundType(const client::CMapObjGroup* group, uint32_t face, int32_t& groundType)
     {
         if (PolySize(group) != wmo::kWidePolySize || face >= static_cast<uint32_t>(group->m_polyListSize))
             return false;

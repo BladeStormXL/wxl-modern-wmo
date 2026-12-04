@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 struct ModernWmoMapLightSettings;
 
@@ -22,8 +22,8 @@ namespace wxl_modern_wmo::draw::maplight
     /// The group's lights written to the device's vertex constants: c40 and, when a light reaches the group, c41 on. Called
     /// once a group, before its first batch of ours (draw/Retail.cpp): the register is then written for every group whose
     /// programs read it. Without the service, or with no light reaching the group, c40 is zero.
-    void Upload(const gen::CMapObjGroup* group);
+    void Upload(const client::CMapObjGroup* group);
 
     /// A group the client frees: the lights kept for its placements forgotten.
-    void Forget(const gen::CMapObjGroup* group);
+    void Forget(const client::CMapObjGroup* group);
 }

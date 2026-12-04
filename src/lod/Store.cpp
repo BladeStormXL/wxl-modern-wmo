@@ -15,7 +15,7 @@
 
 namespace wxl_modern_wmo::lod
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
     using namespace wxl_modern_wmo::lod::store;
 
     Hold Acquire(CMapObj* root, uint32_t index, uint32_t level, bool now, bool paced)

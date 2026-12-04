@@ -6,7 +6,7 @@
 
 #include "StockImage.hpp"
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include "wxl/offsets/CMap.hpp"
 #include "wxl/offsets/CMapObjGroup.hpp"
@@ -15,7 +15,7 @@
 
 namespace groupheap
 {
-    using wxl_modern_wmo::gen::CMapObjGroup;
+    using wxl_modern_wmo::client::CMapObjGroup;
 
     inline int g_live = 0, g_made = 0;
 

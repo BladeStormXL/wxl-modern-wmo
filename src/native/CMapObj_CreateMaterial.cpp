@@ -3,11 +3,10 @@
 // own placeholder), a shader the client has no program for drawn by its stock family's, and the textures our programs of
 // that shader read past the client's.
 
-// baseline: gen/CMapObj_CreateMaterial.gen.cpp 0x2971a11966f3bc3b
 
 #include "draw/GreenWatch.hpp"
 #include "draw/Programs.hpp"
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/Counts.hpp"
 #include "bind/FileCheck.hpp"
 #include "bind/Names.hpp"
@@ -21,7 +20,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

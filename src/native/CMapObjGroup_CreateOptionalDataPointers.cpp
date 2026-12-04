@@ -3,9 +3,8 @@
 // field (as the client clears the skybox flag), its doodads named by FileDataID placed by CreateRefs, its liquid (MLIQ) read
 // in place, left out when the client's tables cannot type it or it names a material its root lacks.
 
-// baseline: gen/CMapObjGroup_CreateOptionalDataPointers.gen.cpp 0x87e16cb53876665d
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/Counts.hpp"
 #include "bind/GroupChunks.hpp"
 #include "bind/Liquids.hpp"
@@ -22,7 +21,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

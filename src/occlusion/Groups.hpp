@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "lod/Draw.hpp"
 
 #include <cstdint>
@@ -26,7 +26,7 @@ namespace wxl_modern_wmo::occlusion
 
     /// Whether the client's draw of group `index` of `root` under `invMat` (the def's m_invMat, as CMapObj::RenderGroup
     /// is given it) at `pick` may be left out. Counts every group it is asked about.
-    bool Hidden(gen::CMapObj* root, uint32_t index, const gen::C44Matrix* invMat, const lod::Pick& pick);
+    bool Hidden(client::CMapObj* root, uint32_t index, const client::C44Matrix* invMat, const lod::Pick& pick);
 
     /// A segment of an antiportal group given to the client's own occluders (CWorldView::AddOccluder), counted.
     void NoteClientOccluder();

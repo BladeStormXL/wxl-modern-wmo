@@ -11,7 +11,7 @@
 
 namespace wxl_modern_wmo::bind::doodadlight
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

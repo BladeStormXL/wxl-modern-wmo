@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CMapObj::RenderMapObjGroupsColor: a batch's material by its wide id where a newer file keeps it there.
 
-// baseline: gen/CMapObj_RenderMapObjGroupsColor.gen.cpp 0xfff39b4d731abca0
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 #include "bind/Batches.hpp"
 
@@ -16,7 +15,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

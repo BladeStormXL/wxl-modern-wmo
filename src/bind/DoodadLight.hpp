@@ -6,7 +6,7 @@
 #pragma once
 
 #include "bind/RootSide.hpp"
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include <cstdint>
 
@@ -51,9 +51,9 @@ namespace wxl_modern_wmo::bind::doodadlight
 
     /// After the client made the doodad of an interior def group of a newer root: its colours written, its direction
     /// kept (CMapDoodadDef::SelectLights reads it).
-    void Apply(const RootSide& side, gen::CMapObj* root, gen::CMapObjDef* def, gen::CMapObjDefGroup* defGroup, uint16_t ref,
-               const gen::SMODoodadDef& record, gen::CMapDoodadDef* doodad);
-    const gen::C3Vector* Direction(const gen::CMapDoodadDef* doodad);
-    void Forget(const gen::CMapDoodadDef* doodad);
+    void Apply(const RootSide& side, client::CMapObj* root, client::CMapObjDef* def, client::CMapObjDefGroup* defGroup, uint16_t ref,
+               const client::SMODoodadDef& record, client::CMapDoodadDef* doodad);
+    const client::C3Vector* Direction(const client::CMapDoodadDef* doodad);
+    void Forget(const client::CMapDoodadDef* doodad);
     void Clear();
 }

@@ -5,7 +5,7 @@
 #pragma once
 
 #include "draw/ProgramBuild.hpp"
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "limits/Shaders.hpp"
 
 #include <cstdint>
@@ -26,9 +26,9 @@ namespace wxl_modern_wmo::draw::programs
 
     /// Our vertex program of a kind, or our pixel program of a shader id, at the client's permutation; null when it
     /// cannot be had (its family not made, or refused by the device: logged once a family).
-    gen::CGxShader* Vertex(limits::Kind kind, uint32_t permutation);
+    client::CGxShader* Vertex(limits::Kind kind, uint32_t permutation);
     /// `fade`: the variant that tests the level cross-fade's row (c14), for the draws of a cross-fade; the plain one carries none of it.
-    gen::CGxShader* Pixel(uint32_t shader, uint32_t permutation, bool fade = false);
+    client::CGxShader* Pixel(uint32_t shader, uint32_t permutation, bool fade = false);
 
     /// Families made on the device and refused by it so far (the log and the tests).
     struct Counters

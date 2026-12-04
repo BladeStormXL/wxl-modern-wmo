@@ -4,22 +4,22 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include <cstdint>
 
 namespace wxl_modern_wmo::lod::horizon
 {
     /// The root draws on the horizon by its levels (LOD on and the root has some); else as the client draws it.
-    bool Leveled(const gen::CMapObj* root);
+    bool Leveled(const client::CMapObj* root);
     /// The level group (root, group index) draws on the horizon this frame: the coarsest one ready, null while it loads
     /// (or when none can be drawn). Asks for the level on first need.
-    gen::CMapObjGroup* Pick(gen::CMapObj* root, uint32_t index);
+    client::CMapObjGroup* Pick(client::CMapObj* root, uint32_t index);
 
     /// A frame passed: the groups unlisted for a second give their levels back.
     void Tick(float seconds);
     /// The root goes: its groups forgotten (the store frees their levels).
-    void ForgetRoot(const gen::CMapObj* root);
+    void ForgetRoot(const client::CMapObj* root);
     void Forget();
 
     /// The most groups the horizon drew in one frame.

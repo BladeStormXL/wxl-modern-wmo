@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ctest: the readers on made-up files, over a corpus of real ones (WXL_CORPUS_DIR, skipped without), and the
-# generated baselines against Wow.exe's own (WXL_WOW_EXE, skipped without; WXL_STOCK_WMO adds every stock file).
+# ctest: the readers on made-up files, over a corpus of real ones (WXL_CORPUS_DIR, skipped without), and the native
+# functions against Wow.exe's own (WXL_WOW_EXE, skipped without; WXL_STOCK_WMO adds every stock file).
 
 wxl_add_unit_test(wxl-modern-wmo-readers SOURCES FormatTest.cpp LINK wxl-modern-wmo-format)
 # The LOD level rule, device-free.
@@ -41,13 +41,7 @@ set(WXL_CORPUS_DIR "$ENV{WXL_CORPUS_DIR}" CACHE STRING "Folders of map object fi
 add_test(NAME wxl-modern-wmo-corpus COMMAND wxl-modern-wmo-corpus "${WXL_CORPUS_DIR}")
 set_tests_properties(wxl-modern-wmo-corpus PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus)
 
-file(GLOB WXL_MODERN_WMO_GEN CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/gen/*.gen.cpp")
-wxl_add_stock_test(wxl-modern-wmo-stock SOURCES StockLoadTest.cpp ${WXL_MODERN_WMO_GEN}
-                   LINK WarcraftXL::sdk)
-target_include_directories(wxl-modern-wmo-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set(WXL_STOCK_WMO "$ENV{WXL_STOCK_WMO}" CACHE PATH "A folder of the client's own map object files for the stock test")
-set_tests_properties(wxl-modern-wmo-stock PROPERTIES ENVIRONMENT "WXL_STOCK_WMO=${WXL_STOCK_WMO}")
-
 # The native functions beside Wow.exe's own, and Wow.exe's BSP ray query over what they fill (skipped without
 # $WXL_WOW_EXE; WXL_STOCK_WMO adds every stock file).
 file(GLOB WXL_MODERN_WMO_NATIVE CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/native/*.cpp" "${PROJECT_SOURCE_DIR}/src/bind/*.cpp"

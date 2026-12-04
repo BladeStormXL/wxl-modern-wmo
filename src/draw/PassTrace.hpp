@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include <cstdint>
 #include <intrin.h>
@@ -70,7 +70,7 @@ namespace wxl_modern_wmo::draw::trace
     uint32_t PendingTextures();
 
     /// A group's draw through our hook took `ticks` (the slowest of the pass is named).
-    void Group(const gen::CMapObj* root, uint32_t index, uint64_t ticks);
+    void Group(const client::CMapObj* root, uint32_t index, uint64_t ticks);
 
     /// The pass begins (the setting read) and ends: `ticks` its whole time. The lines are written here.
     void PassBegin();

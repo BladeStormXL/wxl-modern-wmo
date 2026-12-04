@@ -11,8 +11,8 @@ namespace wxl_modern_wmo::bind
     namespace
     {
         namespace off = wxl::offsets;
-        using SetBsp = void(__fastcall*)(gen::CAaBsp*, void*, gen::CAaBspNode*, uint32_t, uint16_t*, uint32_t, const gen::CAaBox&);
-        using LinkToTail = void(__fastcall*)(gen::TSList_CMapObjGroup_TSGetExplicitLink_CMapObjGroup*, void*, gen::CMapObjGroup*);
+        using SetBsp = void(__fastcall*)(client::CAaBsp*, void*, client::CAaBspNode*, uint32_t, uint16_t*, uint32_t, const client::CAaBox&);
+        using LinkToTail = void(__fastcall*)(client::TSList_CMapObjGroup_TSGetExplicitLink_CMapObjGroup*, void*, client::CMapObjGroup*);
 
         /// The flags that say a chunk is there: BSP, light map, vertex colours, lights, doodads, liquid, MORI/MORB, the
         /// second colours and texture coordinates, the third texture coordinates.
@@ -20,12 +20,12 @@ namespace wxl_modern_wmo::bind
         constexpr uint32_t kUnreachable = 0x80;
 
         /// One leaf without faces (flags 0x4: leaf, no children), shared by every empty group; never written.
-        gen::CAaBspNode g_emptyLeaf = {0x4, 0xFFFF, 0xFFFF, 0, 0, 0.0f};
+        client::CAaBspNode g_emptyLeaf = {0x4, 0xFFFF, 0xFFFF, 0, 0, 0.0f};
         uint16_t g_noFaces[1] = {0};
         char g_noName[1] = {0};
     }
 
-    void MakeEmptyGroup(gen::CMapObjGroup* group, gen::CMapObj* parent, uint32_t index)
+    void MakeEmptyGroup(client::CMapObjGroup* group, client::CMapObj* parent, uint32_t index)
     {
         if (!group || !parent || (group->m_unkLoadedFlag & 1))
             return;
@@ -33,7 +33,7 @@ namespace wxl_modern_wmo::bind
         uint32_t flags = kUnreachable;
         if (parent->m_groupInfo && index < static_cast<uint32_t>(parent->m_groupInfoCount))
         {
-            const gen::SMOGroupInfo& info = parent->m_groupInfo[index];
+            const client::SMOGroupInfo& info = parent->m_groupInfo[index];
             flags |= info.m_flags & ~kChunkFlags;
             group->m_bbox = info.m_boundingBox;
         }
@@ -62,7 +62,7 @@ namespace wxl_modern_wmo::bind
         group->m_unkLoadedFlag = 0x1 | 0x2 | 0x4;
     }
 
-    void GiveEmptyBsp(gen::CMapObjGroup* group)
+    void GiveEmptyBsp(client::CMapObjGroup* group)
     {
         reinterpret_cast<SetBsp>(off::CAaBsp::Set)(&group->m_cAaBspNodePtr1, nullptr, &g_emptyLeaf, 1, g_noFaces, 0, group->m_bbox);
     }

@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include "wxl/formats/WmoFormat.hpp"
 
@@ -21,13 +21,13 @@ namespace wxl_modern_wmo::bind
     inline PolyQuery g_polyQuery;
 
     /// A group's face record size: MPY2's when its poly list is that chunk's (the tag before it), else MOPY's.
-    uint32_t PolySize(const gen::CMapObjGroup* group);
+    uint32_t PolySize(const client::CMapObjGroup* group);
 
     /// One client query over a group: the face record size and its root's materials while it runs.
     class PolyScope
     {
     public:
-        explicit PolyScope(const gen::CMapObjGroup* group);
+        explicit PolyScope(const client::CMapObjGroup* group);
         ~PolyScope() { g_polyQuery = m_saved; }
         PolyScope(const PolyScope&) = delete;
         PolyScope& operator=(const PolyScope&) = delete;
@@ -37,14 +37,14 @@ namespace wxl_modern_wmo::bind
     };
 
     /// A face's flags byte (the low byte of MPY2's u16), where the client also keeps its visited mark (0x80).
-    inline uint8_t& FaceFlags(gen::SMOPoly* faces, uint32_t face, uint32_t size)
+    inline uint8_t& FaceFlags(client::SMOPoly* faces, uint32_t face, uint32_t size)
     {
         return reinterpret_cast<uint8_t*>(faces)[face * size];
     }
 
     /// The face's 16 bits the client tests ignore flags against: MOPY's flags and material bytes; MPY2's flags
     /// byte alone (its upper flag bits carry the file's own meanings, its material is no byte).
-    inline uint16_t FaceBits(const gen::SMOPoly* faces, uint32_t face, uint32_t size)
+    inline uint16_t FaceBits(const client::SMOPoly* faces, uint32_t face, uint32_t size)
     {
         const auto* p = reinterpret_cast<const uint8_t*>(faces) + face * size;
         return size == wxl::formats::wmo::kPolySize ? static_cast<uint16_t>(p[0] | p[1] << 8) : p[0];
@@ -52,7 +52,7 @@ namespace wxl_modern_wmo::bind
 
     /// A face's material: MOPY's byte as the client reads it; MPY2's u16, the SDK's kWidePolyNoMaterial for none or past the
     /// root's materials.
-    inline uint32_t FaceMaterial(const gen::SMOPoly* faces, uint32_t face, uint32_t size, uint32_t materials)
+    inline uint32_t FaceMaterial(const client::SMOPoly* faces, uint32_t face, uint32_t size, uint32_t materials)
     {
         namespace wmo = ::wxl::formats::wmo;
         const auto* p = reinterpret_cast<const uint8_t*>(faces) + face * size;
@@ -70,11 +70,11 @@ namespace wxl_modern_wmo::bind
     }
 
     /// The record after `face`.
-    inline gen::SMOPoly* NextFace(gen::SMOPoly* face, uint32_t size)
+    inline client::SMOPoly* NextFace(client::SMOPoly* face, uint32_t size)
     {
-        return reinterpret_cast<gen::SMOPoly*>(reinterpret_cast<uint8_t*>(face) + size);
+        return reinterpret_cast<client::SMOPoly*>(reinterpret_cast<uint8_t*>(face) + size);
     }
 
     /// A face's ground type from MOQG when MPY2 marks it so (0x100) and MOQG holds it; false otherwise.
-    bool QueryGroundType(const gen::CMapObjGroup* group, uint32_t face, int32_t& groundType);
+    bool QueryGroundType(const client::CMapObjGroup* group, uint32_t face, int32_t& groundType);
 }

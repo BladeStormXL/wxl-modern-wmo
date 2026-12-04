@@ -17,7 +17,7 @@
 
 namespace wxl_modern_wmo::draw::nonpow2
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

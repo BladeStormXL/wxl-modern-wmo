@@ -2,9 +2,8 @@
 // CMapObj::CreateMaterials: a newer root's runtime area, shader ids and the texture ids past the second kept beside it
 // before the client writes its handles there.
 
-// baseline: gen/CMapObj_CreateMaterials.gen.cpp 0x37d2539f3f8e9e5a
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/RootSide.hpp"
 #include "native/Natives.hpp"
 
@@ -12,7 +11,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     // SMOMaterial::Textures, inlined in Wow.exe: a function of its own here.
     static CTexture ** __cdecl SMOMaterial_Textures(SMOMaterial* self)

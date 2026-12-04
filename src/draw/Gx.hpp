@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include "wxl/offsets/CGxDevice.hpp"
 #include "wxl/offsets/CGxDeviceD3d.hpp"
@@ -15,7 +15,7 @@
 
 namespace wxl_modern_wmo::draw::gx
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
     namespace off = ::wxl::offsets;
 
     inline CGxDevice* Device() { return *reinterpret_cast<CGxDevice**>(off::g_theGxDevicePtr); }

@@ -2,9 +2,8 @@
 // CMapObj::Load by tag: every chunk wherever the file keeps it, the ones a newer file lacks as empty slots, its
 // FileDataID tables kept beside the root, its skybox by FileDataID.
 
-// baseline: gen/CMapObj_Load.gen.cpp 0xd10730f8400beb72
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/Counts.hpp"
 #include "bind/GroupChunks.hpp"
 #include "bind/RootSide.hpp"
@@ -22,7 +21,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
     using wxl::formats::Tag;
 
     namespace

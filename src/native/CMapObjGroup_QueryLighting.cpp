@@ -2,9 +2,8 @@
 // CMapObjGroup::QueryLighting: a group without vertex colours (a newer group may have none) lit by its root's
 // ambient colour, as a face outside the group is; a face's flags read at its group's record size (MOPY or MPY2).
 
-// baseline: gen/CMapObjGroup_QueryLighting.gen.cpp 0xdb3f6e7206d2788a
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/Polys.hpp"
 #include "native/Natives.hpp"
 
@@ -15,7 +14,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

@@ -2,9 +2,8 @@
 // CMapObj::CullBatch: a newer batch (its material id where the box was) is not culled by a box it lacks; its group's
 // cull still applies.
 
-// baseline: gen/CMapObj_CullBatch.gen.cpp 0xca4780c187256f88
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 
 #include <new>
@@ -13,7 +12,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

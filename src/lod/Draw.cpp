@@ -25,14 +25,14 @@
 
 namespace wxl_modern_wmo::lod
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {
         namespace off = ::wxl::offsets;
         namespace blend = ::wxl::lod::blend;
 
-        // The def's matrix RenderGroup is given: the platform's field offset, held to the generated layout.
+        // The def's matrix RenderGroup is given: the platform's field offset, held to the client's layout.
         constexpr uintptr_t kInvMatAt = off::CMapObjDef::fields::m_invMat;
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Winvalid-offsetof"

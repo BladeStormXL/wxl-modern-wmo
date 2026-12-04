@@ -2,9 +2,8 @@
 // CWorldScene::RenderHorizon: the horizon's map objects drawn as many as are listed (the client's arrays hold 256), a
 // root with LOD levels at its coarsest level (lod/Horizon), its base never read; the rest as the client draws them.
 
-// baseline: gen/CWorldScene_RenderHorizon.gen.cpp 0xb3c3cd99ffbc48c3
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "lod/Horizon.hpp"
 
 #include <windows.h>
@@ -25,7 +24,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace gen;
+    using namespace client;
 
     namespace
     {

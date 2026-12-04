@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CMapObjGroup::GetTrisFromQuery: the hits read from our arrays, up to what the collision pools hold.
 
-// baseline: gen/CMapObjGroup_GetTrisFromQuery.gen.cpp 0x18e5a17bfc277bc5
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/QueryFaces.hpp"
 
 #include <new>
@@ -17,7 +16,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

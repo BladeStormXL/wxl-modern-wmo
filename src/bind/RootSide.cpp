@@ -21,14 +21,14 @@ namespace wxl_modern_wmo::bind
         bool g_toldFull = false;
         wxl::mem::Account g_account("wmo.root.side");
 
-        uint32_t Home(const gen::CMapObj* root)
+        uint32_t Home(const client::CMapObj* root)
         {
             const auto key = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(root));
             return (key >> 3) * 2654435761u % kSlots;
         }
 
         /// The slot holding a root's side, or the free slot it would take; kSlots when the table is full.
-        uint32_t Find(const gen::CMapObj* root)
+        uint32_t Find(const client::CMapObj* root)
         {
             uint32_t at = Home(root);
             for (uint32_t n = 0; n < kSlots; ++n, at = (at + 1) % kSlots)
@@ -65,7 +65,7 @@ namespace wxl_modern_wmo::bind
         }
     }
 
-    RootSide* AttachRoot(const gen::CMapObj* root, uint32_t materials, bool skyboxName)
+    RootSide* AttachRoot(const client::CMapObj* root, uint32_t materials, bool skyboxName)
     {
         const uint32_t at = Find(root);
         if (at == kSlots)
@@ -97,7 +97,7 @@ namespace wxl_modern_wmo::bind
         return side;
     }
 
-    RootSide* SideOf(const gen::CMapObj* root)
+    RootSide* SideOf(const client::CMapObj* root)
     {
         if (!g_live)
             return nullptr;
@@ -105,21 +105,21 @@ namespace wxl_modern_wmo::bind
         return at < kSlots ? g_slots[at] : nullptr;
     }
 
-    void ReleaseTextures(const gen::CMapObj* root)
+    void ReleaseTextures(const client::CMapObj* root)
     {
         RootSide* side = SideOf(root);
         if (!side || !side->materials)
             return;
         const auto close = reinterpret_cast<void(__cdecl*)(void*)>(::wxl::offsets::HandleClose);
         for (uint32_t i = 0; i < side->materialCount; ++i)
-            for (gen::CTexture*& texture : side->materials[i].textures)
+            for (client::CTexture*& texture : side->materials[i].textures)
                 if (texture) {
                     close(texture);
                     texture = nullptr;
                 }
     }
 
-    void ReleaseRoot(const gen::CMapObj* root)
+    void ReleaseRoot(const client::CMapObj* root)
     {
         if (!g_live)
             return;

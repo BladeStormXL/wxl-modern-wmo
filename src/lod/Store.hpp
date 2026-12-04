@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include <cstdint>
 
@@ -21,13 +21,13 @@ namespace wxl_modern_wmo::lod
 
     struct Level
     {
-        gen::CMapObjGroup* group = nullptr;
+        client::CMapObjGroup* group = nullptr;
         LevelState state = LevelState::kLoading;
         uint32_t refs = 0;
         float idle = 0.0f;       ///< seconds since the last release
         uint32_t bytes = 0;      ///< its file, while resident
         const char* why = nullptr;
-        gen::CImVector* colors = nullptr;   ///< the neutral vertex colours given a group whose file has no MOCV (ours: freed with it)
+        client::CImVector* colors = nullptr;   ///< the neutral vertex colours given a group whose file has no MOCV (ours: freed with it)
         bool textured = false;   ///< every texture of its batches loaded (checked until it is)
     };
 
@@ -35,29 +35,29 @@ namespace wxl_modern_wmo::lod
     /// when the level cannot be drawn or the memory cap refused it: the base draws).
     struct Hold
     {
-        gen::CMapObjGroup* group = nullptr;
+        client::CMapObjGroup* group = nullptr;
         bool held = false;
         bool busy = false;   ///< not held because this frame's level files are all opened (LodOpensPerFrame): asked again next frame
     };
     /// One more reference on (root, group index, level >= 1), its read started at first need. `now` reads it at once
     /// (the corpus, tests). `paced`: a level not read yet is opened only while the frame has opened fewer than
     /// LodOpensPerFrame files (the draw's own asking, which asks again each frame); else `busy`.
-    Hold Acquire(gen::CMapObj* root, uint32_t index, uint32_t level, bool now = false, bool paced = false);
+    Hold Acquire(client::CMapObj* root, uint32_t index, uint32_t level, bool now = false, bool paced = false);
     /// A reference given back (one per Acquire that held).
-    void Release(const gen::CMapObj* root, uint32_t index, uint32_t level);
+    void Release(const client::CMapObj* root, uint32_t index, uint32_t level);
     /// The level's entry, null when never asked.
-    const Level* Find(const gen::CMapObj* root, uint32_t index, uint32_t level);
+    const Level* Find(const client::CMapObj* root, uint32_t index, uint32_t level);
     /// The level's group once it is made and every texture its batches read has a device texture (the client skips a
     /// batch whose texture is still loading): null until then.
     /// Whether the two textures of every batch's material of a level group are loaded now (the client draws one that is
     /// not by its default texture, green); `missing` takes the file name of the first that is not.
-    bool TexturesLoaded(const gen::CMapObj* root, const gen::CMapObjGroup* group, const char** missing = nullptr);
-    gen::CMapObjGroup* Drawable(const gen::CMapObj* root, uint32_t index, uint32_t level);
+    bool TexturesLoaded(const client::CMapObj* root, const client::CMapObjGroup* group, const char** missing = nullptr);
+    client::CMapObjGroup* Drawable(const client::CMapObj* root, uint32_t index, uint32_t level);
 
     /// A frame passed: vertex buffers of level groups unseen 5 s freed, groups released 10 s ago freed.
     void Tick(float seconds);
     /// The root goes: every level group of it freed first.
-    void ReleaseRoot(const gen::CMapObj* root);
+    void ReleaseRoot(const client::CMapObj* root);
 
     struct Counters
     {

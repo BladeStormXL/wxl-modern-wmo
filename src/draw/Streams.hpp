@@ -5,7 +5,7 @@
 #pragma once
 
 #include "bind/GroupChunks.hpp"
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include <cstdint>
 
@@ -15,15 +15,15 @@ namespace wxl_modern_wmo::draw::streams
     inline constexpr uint32_t kVertexBytes = 20;
 
     /// What a group's file gives past the client's format (kept or dropped as the client creates the group).
-    void Record(const gen::CMapObjGroup* group, const bind::GroupChunks& chunks);
-    void Drop(const gen::CMapObjGroup* group);
+    void Record(const client::CMapObjGroup* group, const bind::GroupChunks& chunks);
+    void Drop(const client::CMapObjGroup* group);
 
     /// The group's stream filled (zeros where the file lacks a set), bound beside the client's buffer for the next
     /// draws; false when it cannot be had.
-    bool Bind(gen::CMapObjGroup* group);
+    bool Bind(client::CMapObjGroup* group);
 
     /// The client freed the group's vertex buffers: ours goes with them.
-    void FreeBlock(const gen::CMapObjGroup* group);
+    void FreeBlock(const client::CMapObjGroup* group);
 
     /// Groups recorded, with each set (the tests and the log).
     struct Counters

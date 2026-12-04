@@ -29,7 +29,7 @@ namespace wxl_modern_wmo::draw
             uint32_t batchCount = 0, vertexCount = 0, indexCount = 0;
             std::vector<batchbox::Box> boxes;   // empty: no batch without a box of its own
         };
-        std::unordered_map<const gen::CMapObjGroup*, Entry> g_entries;
+        std::unordered_map<const client::CMapObjGroup*, Entry> g_entries;
 
         // The minute's counters.
         uint64_t g_groups = 0, g_tested = 0, g_culled = 0, g_drawsMade = 0, g_drawsSaved = 0, g_noBox = 0, g_logAt = 0;
@@ -63,7 +63,7 @@ namespace wxl_modern_wmo::draw
         }
     }
 
-    const batchbox::Box* BatchBoxes(const gen::CMapObjGroup* group)
+    const batchbox::Box* BatchBoxes(const client::CMapObjGroup* group)
     {
         if (!group->m_batchList || group->m_batchListCount <= 0 || !group->m_vertexList ||
             !group->m_indices || group->m_vertexListCount <= 0 || group->m_indicesCount <= 0)
@@ -91,19 +91,19 @@ namespace wxl_modern_wmo::draw
         return e.boxes.empty() ? nullptr : e.boxes.data();
     }
 
-    void ForgetBatchBoxes(const gen::CMapObjGroup* group) { g_entries.erase(group); }
+    void ForgetBatchBoxes(const client::CMapObjGroup* group) { g_entries.erase(group); }
 
-    bool CullBatch(gen::SMOBatch& batch, const batchbox::Box* boxes, uint32_t index, uint32_t draws)
+    bool CullBatch(client::SMOBatch& batch, const batchbox::Box* boxes, uint32_t index, uint32_t draws)
     {
         if (!(batch.m_flags & 0x2) || !boxes)
-            return reinterpret_cast<bool(__cdecl*)(gen::SMOBatch*)>(off::CMapObj::CullBatch)(&batch);
+            return reinterpret_cast<bool(__cdecl*)(client::SMOBatch*)>(off::CMapObj::CullBatch)(&batch);
         const batchbox::Box& b = boxes[index];
         if (!b.valid) {
             ++g_noBox;
             return false;
         }
         ++g_tested;
-        gen::CAaBox box;
+        client::CAaBox box;
         box.b.x = b.min[0], box.b.y = b.min[1], box.b.z = b.min[2];
         box.t.x = b.max[0], box.t.y = b.max[1], box.t.z = b.max[2];
         if (!reinterpret_cast<off::CWorldScene::FrustumCullFn>(off::CWorldScene::FrustumCull)(&box))

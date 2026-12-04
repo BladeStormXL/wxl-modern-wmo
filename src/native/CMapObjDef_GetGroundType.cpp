@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CMapObjDef::GetGroundType: an MPY2 face's ground type from MOQG where it carries one, else its wide material's.
 
-// baseline: gen/CMapObjDef_GetGroundType.gen.cpp 0xa7e2a1d2c47a52fb
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/Polys.hpp"
 
 #include <new>
@@ -12,7 +11,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

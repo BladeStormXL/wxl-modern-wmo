@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 
 #include <cstdint>
 
@@ -22,12 +22,12 @@ namespace wxl_modern_wmo::bind
         uint32_t shader;
         uint32_t extra[kExtraIds];       ///< the ids of the slots 2 to 8 (slot 1 is texture_2)
         uint32_t extraCount;             ///< how many of them the file holds
-        gen::CTexture* textures[9];      ///< slot k, loaded for the programs that read it (slot 0 is the client's); null: none
+        client::CTexture* textures[9];      ///< slot k, loaded for the programs that read it (slot 0 is the client's); null: none
     };
 
     struct RootSide
     {
-        const gen::CMapObj* root = nullptr;
+        const client::CMapObj* root = nullptr;
         bool textureIds = false;              ///< MOMT texture fields are FileDataIDs (no MOTX)
         bool doodadIds = false;               ///< MODD names index MODI (FileDataIDs), or the root names none
         const uint32_t* groupIds = nullptr;   ///< GFID: the base groups first, then each lod's
@@ -68,16 +68,16 @@ namespace wxl_modern_wmo::bind
 
     /// The side of a root of a newer client, made with room for its materials and, when it names its skybox by
     /// FileDataID, for that name (replacing a side the root had).
-    RootSide* AttachRoot(const gen::CMapObj* root, uint32_t materials, bool skyboxName = false);
+    RootSide* AttachRoot(const client::CMapObj* root, uint32_t materials, bool skyboxName = false);
 
     /// The side of a root, or null: a root of the client's own layout.
-    RootSide* SideOf(const gen::CMapObj* root);
+    RootSide* SideOf(const client::CMapObj* root);
 
     /// Closes the textures our programs loaded for a root's materials (before the client's own free of the root).
-    void ReleaseTextures(const gen::CMapObj* root);
+    void ReleaseTextures(const client::CMapObj* root);
 
     /// Releases a root's side when the client frees the root, and every side (the map goes).
-    void ReleaseRoot(const gen::CMapObj* root);
+    void ReleaseRoot(const client::CMapObj* root);
     void ReleaseAllRoots();
 
     /// Bytes a side holds beyond the root's file, and the sides alive.

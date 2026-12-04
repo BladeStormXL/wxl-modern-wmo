@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "bind/RootSide.hpp"
 #include "draw/GreenWatch.hpp"
 #include "draw/Retail.hpp"
@@ -16,11 +16,11 @@ namespace wxl_modern_wmo::native::unified
     class GroupDraw
     {
     public:
-        GroupDraw(gen::CMapObj* root, gen::CMapObjGroup* group, const bind::RootSide* side, bool sample, bool fresh,
-                  const uint8_t* decals, int32_t fogMode, gen::CGxTex* defaultTex);
+        GroupDraw(client::CMapObj* root, client::CMapObjGroup* group, const bind::RootSide* side, bool sample, bool fresh,
+                  const uint8_t* decals, int32_t fogMode, client::CGxTex* defaultTex);
 
         /// The batch's material, textures and states set, then its draws made (a transition batch's two or three).
-        void DrawBatch(uint32_t i, gen::SMOBatch& batch);
+        void DrawBatch(uint32_t i, client::SMOBatch& batch);
 
         /// The group's draw ends: the client's vertex format back where our second stream is on it.
         void End();
@@ -32,20 +32,20 @@ namespace wxl_modern_wmo::native::unified
     private:
         /// Our programs over the client's choice (CMapObj::SelectWorldShaders made it) for the draws of the batch that follow,
         /// where its material's shader is a newer one; `shader` is the client's own id the batch draws by.
-        void Select(gen::SMOBatch& batch, uint32_t shader);
+        void Select(client::SMOBatch& batch, uint32_t shader);
 
         /// The device's draw of a batch (its slot 42): counted and timed on a measured frame. Not made for a batch a
         /// cross-fade leaves to the other level.
-        void Issue(gen::CGxBatch& gxBatch, uint32_t i);
+        void Issue(client::CGxBatch& gxBatch, uint32_t i);
 
-        gen::CMapObj* _root;
-        gen::CMapObjGroup* _group;
+        client::CMapObj* _root;
+        client::CMapObjGroup* _group;
         const bind::RootSide* _side;
         bool _sample;                 ///< a measured frame (DrawStats)
         bool _fresh;                  ///< a group drawn for the first time (PassTrace)
         const uint8_t* _decals;       ///< the batches lying on another's surface, null when none are looked for
         int32_t _fogMode;
-        gen::CGxTex* _defaultTex;
+        client::CGxTex* _defaultTex;
         ::wxl_modern_wmo::draw::Bound _bound;   ///< our programs bound for the draw about to be issued
         bool _streamsOn = false;      ///< our second vertex stream is on the device's vertex format
         ::wxl_modern_wmo::draw::green::Batch _greenBatch;   ///< the batch in progress, for the green placeholder's watch

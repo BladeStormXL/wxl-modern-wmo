@@ -2,10 +2,9 @@
 // CMapObj::RenderMapObjGroupsShadowMap: a batch's material by its wide id where a newer file keeps it there, and
 // (ShadowMerge) a group's batches that cut no texel and follow each other in the index buffer drawn as one.
 
-// baseline: gen/CMapObj_RenderMapObjGroupsShadowMap.gen.cpp 0xa5ceb9963ca5e6d4
 
 #include "draw/ShadowMerge.hpp"
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 #include "bind/Batches.hpp"
 
@@ -26,7 +25,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

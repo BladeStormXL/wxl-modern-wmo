@@ -2,10 +2,9 @@
 // CMapObj::AttenTransVerts with Wow.exe's bits: its chains in x87 double precision, a colour rounded to float and
 // then to the nearest integer as Wow.exe's fistp rounds it.
 
-// baseline: gen/CMapObj_AttenTransVerts.gen.cpp 0x134c19bfe945938e
 
 #include "draw/PassTrace.hpp"
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 
 #include <cmath>
@@ -18,7 +17,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

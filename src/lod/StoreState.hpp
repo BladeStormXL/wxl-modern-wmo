@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "lod/Store.hpp"
 
 #include <cstdint>
@@ -18,7 +18,7 @@ namespace wxl_modern_wmo::lod::store
     /// open itself takes 0.2 ms of processor). The value is guessed.
     constexpr double kWaitedOpenMs = 1.0;
 
-    using Key = std::tuple<const gen::CMapObj*, uint32_t, uint32_t>;
+    using Key = std::tuple<const client::CMapObj*, uint32_t, uint32_t>;
 
     /// The entry of each level group and its key, for the async read's callback (Postload).
     struct ByGroup
@@ -36,7 +36,7 @@ namespace wxl_modern_wmo::lod::store
     };
 
     inline std::map<Key, Level> g_levels;
-    inline std::unordered_map<const gen::CMapObjGroup*, ByGroup> g_byGroup;
+    inline std::unordered_map<const client::CMapObjGroup*, ByGroup> g_byGroup;
     /// The size of the files the memory cap refused, by level: asked again, such a level is refused without its file
     /// opened again while the cap still holds (the levels no one holds would not free enough room).
     inline std::map<Key, uint32_t> g_refusedSize;
@@ -66,9 +66,9 @@ namespace wxl_modern_wmo::lod::store
 
     // StoreGroup.cpp
     /// Starts reading the level's file (at once with `now`); false when it cannot be had.
-    bool Load(Level& l, gen::CMapObj* root, uint32_t index, uint32_t level, bool now);
+    bool Load(Level& l, client::CMapObj* root, uint32_t index, uint32_t level, bool now);
     /// The group object back to the client's heap, its vertex buffers first.
     void FreeGroup(Level& l);
     /// The group's vertex buffers freed (they are made again at its next draw).
-    void FreeVertexBuffers(gen::CMapObjGroup* group);
+    void FreeVertexBuffers(client::CMapObjGroup* group);
 }

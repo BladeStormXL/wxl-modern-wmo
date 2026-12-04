@@ -3,9 +3,8 @@
 // clients light them (bind/DoodadLight); an id nothing names, a file not in the archives or a model format the client
 // has no reader for is skipped (counted, the first few logged). An interior group's list a budget a frame.
 
-// baseline: gen/CMapObj_CreateRefs.gen.cpp 0x977d0f8a67425d80
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "lod/Doodads.hpp"
 #include "bind/Counts.hpp"
 #include "bind/FileCheck.hpp"
@@ -27,7 +26,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {

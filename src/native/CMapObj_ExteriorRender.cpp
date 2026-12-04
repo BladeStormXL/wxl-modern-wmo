@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CMapObj::ExteriorRender: a batch's material by its wide id where a newer file keeps it there.
 
-// baseline: gen/CMapObj_ExteriorRender.gen.cpp 0x0d7d7a2cda2e8e6b
 
-#include "gen/Types.gen.hpp"
+#include "client/Types.hpp"
 #include "native/Natives.hpp"
 #include "bind/Batches.hpp"
 
@@ -22,7 +21,7 @@
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::gen;
+    using namespace wxl_modern_wmo::client;
 
     namespace
     {
