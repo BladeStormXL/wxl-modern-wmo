@@ -51,13 +51,15 @@ namespace wxl_modern_wmo::occlusion
         wxl::Service<wxl::SceneOcclusion> g_scene;
         bool                            g_inPass = false, g_ready = false;
         bool                            g_tellPass = false;   // this pass's groups not drawn are told at its end (one frame in eight)
+        bool                            g_naming = false;     // off: this pass names the boxes that must not occlude (the scene takes the depth)
+        bool                            g_testedAny = false;  // a box was tested through the scene (any consumer)
         bool                            g_toldOff = false;
         bool                            g_timerOn = false;    // this pass's GPU timer started (the occlusion on)
         uint32_t                        g_frame = 0;
         float                           g_view[16], g_projection[16];
         Missed                          g_missed;
-        std::vector<float>              g_moving;   // the boxes of the game objects' placements drawn this pass
         uint64_t                        g_lastLog = 0;
+        uint32_t                        g_testedTotal = 0, g_testedFrame = 0, g_lastTaken = 0;
         uint32_t                        g_lastVerified = 0, g_lastMisses = 0, g_lastReadings = 0;
         float                           g_lastGpu = 0.0f;
 
@@ -66,7 +68,7 @@ namespace wxl_modern_wmo::occlusion
             uint64_t frames = 0, listFrames = 0, readyFrames = 0, groups = 0, hidden = 0, batches = 0, batchesHidden = 0;
             uint64_t verdicts[static_cast<int>(Verdict::Count)] = {};
             uint64_t candidates = 0, renderList = 0, clientOccluders = 0, missesTaken = 0, verified = 0, missed = 0, translucent = 0;
-            uint64_t boxTests = 0, captures = 0;   // our calls to the scene: box tests, depth captures it took
+            uint64_t boxTests = 0, captures = 0;   // our box tests, the depth snapshots the scene took
             double   seconds = 0.0, passMicroseconds = 0.0, ownMicroseconds = 0.0, buildMicroseconds = 0.0, captureMicroseconds = 0.0;
             double   gpuMilliseconds = 0.0;
             uint64_t gpuReadings = 0;
@@ -121,9 +123,25 @@ namespace wxl_modern_wmo::occlusion
         }
 
         int Mode() { return g_settings ? g_settings->Occlusion : 0; }
-        /// Modes 1 and 2 test the groups' boxes; mode 3 only hands the scene this pass's depth (for the doodads' occlusion).
-        bool Tests() { const int m = Mode(); return m == 1 || m == 2; }
         bool Leaves() { return Mode() == 2; }
+
+        /// Whether a consumer tested boxes through the scene in the last frames, so that the scene takes the depth of this
+        /// pass: read from the scene's counters, once a pass. The window is the scene's (WXL_OCCLUSION_DEMAND_FRAMES), counted
+        /// from the pass that first sees the counters move, one frame after the test: the naming outlasts the snapshots.
+        bool BoxesTestedRecently()
+        {
+            if (!g_scene) return false;
+            const WXL_OcclusionStats s = g_scene->Stats();
+            uint32_t total = 0;
+            for (const WXL_OcclusionChannelStats& channel : s.channels) total += channel.tested;
+            if (total != g_testedTotal)
+            {
+                g_testedTotal = total;
+                g_testedFrame = g_frame;
+                g_testedAny   = true;
+            }
+            return g_testedAny && g_frame - g_testedFrame <= WXL_OCCLUSION_DEMAND_FRAMES + 1;
+        }
 
         uint32_t CountList(uintptr_t list)
         {
@@ -170,6 +188,32 @@ namespace wxl_modern_wmo::occlusion
         uint32_t Batches(const CMapObjGroup* g)
         {
             return g ? static_cast<uint32_t>(g->m_transparencyBatchesCount) + g->m_intBatchCount + g->m_extBatchCount : 0u;
+        }
+
+        /// The box a group is tested by and named by: its own, the boxes of the level groups drawn in its place, a margin around.
+        Box GroupBox(const CMapObjDef* def, const CMapObjDefGroup* defGroup, const lod::Pick& pick)
+        {
+            Box box = FromAaBox(defGroup->m_bbox);
+            // A level group's own box too: its shape is not the base's.
+            if (pick.kind == lod::Pick::kLevel && pick.group) box = Union(box, WorldBox(pick.group->m_bbox, def->m_mat));
+            if (pick.fading && pick.leaving) box = Union(box, WorldBox(pick.leaving->m_bbox, def->m_mat));
+            return Inflate(box, kMargin);
+        }
+
+        /// Whether what is drawn of the group (its level, the base, both levels in a cross-fade) is seen through.
+        bool SeenThrough(const CMapObj* root, const CMapObjGroup* base, const lod::Pick& pick)
+        {
+            const CMapObjGroup* drawn = pick.kind == lod::Pick::kLevel && pick.group ? pick.group : base;
+            return Translucent(root, drawn) || (pick.fading && Translucent(root, pick.leaving ? pick.leaving : base));
+        }
+
+        /// What may move, and what is seen through, occludes nothing: the box is named to the scene, which leaves it out of
+        /// the depth it takes when this pass returns (named after that, a box would come too late).
+        void NameToScene(const Box& box)
+        {
+            if (!g_scene) return;
+            const float named[6] = { box.min[0], box.min[1], box.min[2], box.max[0], box.max[1], box.max[2] };
+            g_scene->Exclude(named, 1);
         }
 
         uint64_t Key(const void* group, Why why) { return (static_cast<uint64_t>(reinterpret_cast<uintptr_t>(group)) << 3) | static_cast<uint64_t>(why); }
@@ -243,8 +287,7 @@ namespace wxl_modern_wmo::occlusion
 
         const char* ModeName(int mode)
         {
-            return mode == 3 ? "the depth captured for the scene only, no group tested" : mode == 2 ? "groups left undrawn"
-                 : mode == 1 ? "counted only, every group drawn" : "off";
+            return mode == 2 ? "groups left undrawn" : mode == 1 ? "counted only, every group drawn" : "off";
         }
 
         void Write(const char* what, const Counters& c)
@@ -275,9 +318,9 @@ namespace wxl_modern_wmo::occlusion
                            c.gpuReadings ? std::to_string(c.gpuMilliseconds / static_cast<double>(c.gpuReadings)) + " ms" : std::string("not measured"),
                            c.gpuReadings, s.snapshotAge, s.pendingReadbacks, s.pendingQueries, c.verified, c.missed, c.missesTaken,
                            s.status);
-            // Off: no box tested, no depth captured, the scene's channels untouched by us.
+            // Off: no box tested, the scene's channels untouched by us.
             if (!Wanted()) return;
-            wxl::Log::Info("map object occlusion ({}): Occlusion {} ({}); our box tests {:.1f} a frame, depth captures the scene took "
+            wxl::Log::Info("map object occlusion ({}): Occlusion {} ({}); our box tests {:.1f} a frame, depth snapshots the scene took "
                            "{} ({:.2f} a frame); the scene's channels since the start, boxes tested / hidden: map objects {} / {}, doodads "
                            "{} / {}, others {} / {}",
                            what, Mode(), ModeName(Mode()), per(c.boxTests), c.captures, per(c.captures), s.channels[0].tested,
@@ -314,6 +357,9 @@ namespace wxl_modern_wmo::occlusion
             g_period.candidates += CountList(kCandidates);
             g_period.renderList += CountList(kRenderList);
         }
+        // Off: no group is tested, but while a consumer tests boxes the scene takes the depth of this pass when it returns,
+        // and the boxes of the groups that may move or are seen through are named to it.
+        g_naming = !Wanted() && BoxesTestedRecently();
         // The camera of the frame: for the occlusion, and for the reasons of the groups not drawn (a pass that tells them).
         if (!Wanted() && !debug && !g_tellPass) return;
         void* device = wxl::game::gx::RawGraphicsDevice();
@@ -328,12 +374,10 @@ namespace wxl_modern_wmo::occlusion
                 for (int k = 0; k < 4; ++k) v += static_cast<double>(g_view[r * 4 + k]) * g_projection[k * 4 + c];
                 g_worldToClip[r * 4 + c] = v;
             }
-        // Off: no GPU timer of the pass (its line says "not measured"), nothing asked of the scene.
+        // Off: no GPU timer of the pass (its line says "not measured"), no box test, nothing asked of the scene but its counters.
         if (!g_scene || !Wanted()) return;
         g_scene->GpuTimerBegin(0);
         g_timerOn = true;
-        // Mode 3: no group is tested, so no camera to build for them (the doodads' pass builds its own) and no miss to take.
-        if (!Tests()) return;
         uint32_t keys[64];
         while (const uint32_t n = g_scene->TakeMissed(kChannel, keys, 64))
         {
@@ -350,36 +394,40 @@ namespace wxl_modern_wmo::occlusion
     bool Hidden(CMapObj* root, uint32_t index, const C44Matrix* invMat, const lod::Pick& pick)
     {
         if (!g_inPass) return false;
-        // Off (Occlusion 0, no debug boxes): no box is tested and no depth handed to the scene, so nothing of the group is
-        // read but what the minute's line counts and what the log of the groups not drawn needs, on the passes it is
-        // written (one in eight) and for a group its level leaves out.
+        // Off (Occlusion 0, no debug boxes): no box is tested, so nothing of the group is read but what the minute's line
+        // counts, what the log of the groups not drawn needs, on the passes it is written (one in eight) and for a group its
+        // level leaves out, and, while the scene takes the depth for another consumer, what names the groups that must not occlude.
         if (Mode() == 0 && !(g_settings && g_settings->OcclusionDebug))
         {
             if (!g_toldOff)
             {
                 g_toldOff = true;
                 wxl::Log::Info("map object occlusion: off (Occlusion 0): a group's draw reads its box, its batches' blends and the "
-                               "clock no more; no GPU timer and no depth capture for the scene; the client's lists counted one pass "
-                               "in eight; the lines every {:.0f} s; the groups not drawn told {}", kLogSecondsOff,
+                               "clock no more, but for the boxes it names to the scene while a consumer tests boxes; no GPU timer; "
+                               "the client's lists counted one pass in eight; the lines every {:.0f} s; the groups not drawn told {}",
+                               kLogSecondsOff,
                                g_settings && g_settings->LogUndrawnGroups ? "from one pass in eight (LogUndrawnGroups)" : "not (LogUndrawnGroups off)");
             }
             const bool skip = pick.kind == lod::Pick::kSkip;
-            if ((skip || g_tellPass) && g_settings && g_settings->LogUndrawnGroups)
+            const bool telling = (skip || g_tellPass) && g_settings && g_settings->LogUndrawnGroups;
+            CMapObjGroup* base = root && index < 512 ? root->m_mapObjGroupArray[index] : nullptr;
+            if (telling || (g_naming && !skip))
             {
                 auto* def = invMat ? reinterpret_cast<CMapObjDef*>(reinterpret_cast<uintptr_t>(invMat) - kInvMatAt) : nullptr;
                 CMapObjDefGroup* defGroup = root && def && def->m_owner == root && index < 512 ? DefGroupOf(def, index) : nullptr;
                 if (defGroup)
                 {
-                    if (g_tellPass)
+                    if (telling && g_tellPass)
                     {
                         g_seenGroups.insert(defGroup);
                         g_seenDefs.emplace(def, root);
                     }
-                    if (skip) Tell(root, def, index, defGroup, Why::Level);
+                    if (telling && skip) Tell(root, def, index, defGroup, Why::Level);
+                    if (g_naming && !skip && (def->m_objectGuid.m_guid != 0 || SeenThrough(root, base, pick)))
+                        NameToScene(GroupBox(def, defGroup, pick));
                 }
             }
             if (skip) return true;
-            CMapObjGroup* base = root && index < 512 ? root->m_mapObjGroupArray[index] : nullptr;
             ++g_period.groups;
             g_period.batches += Batches(pick.kind == lod::Pick::kLevel && pick.group ? pick.group : base);
             if (pick.fading) g_period.batches += Batches(pick.leaving ? pick.leaving : base);
@@ -387,7 +435,7 @@ namespace wxl_modern_wmo::occlusion
         }
         const uint64_t t0 = Ticks();
         Inputs in;
-        in.enabled   = Tests() && g_scene;
+        in.enabled   = Wanted() && g_scene;
         in.ready     = g_ready;
         in.fading    = pick.fading;
         in.interiors = g_settings && g_settings->OcclusionInteriors;
@@ -429,17 +477,10 @@ namespace wxl_modern_wmo::occlusion
         Box box;
         if (defGroup)
         {
-            box = FromAaBox(defGroup->m_bbox);
-            // A level group's own box too: its shape is not the base's.
-            if (pick.kind == lod::Pick::kLevel && pick.group) box = Union(box, WorldBox(pick.group->m_bbox, def->m_mat));
-            if (pick.fading && pick.leaving) box = Union(box, WorldBox(pick.leaving->m_bbox, def->m_mat));
-            box = Inflate(box, kMargin);
-            // What may move, and what is seen through, occludes nothing: left out of the depth taken after the pass.
-            const CMapObjGroup* drawn = pick.kind == lod::Pick::kLevel && pick.group ? pick.group : base;
-            const bool see = !in.moving && (Translucent(root, drawn) || (pick.fading && Translucent(root, pick.leaving ? pick.leaving : base)));
+            box = GroupBox(def, defGroup, pick);
+            const bool see = !in.moving && SeenThrough(root, base, pick);
             g_period.translucent += see;
-            if (in.moving || see)
-                g_moving.insert(g_moving.end(), { box.min[0], box.min[1], box.min[2], box.max[0], box.max[1], box.max[2] });
+            if (in.moving || see) NameToScene(box);
         }
         if (Testable(in)) {
             ++g_period.boxTests;
@@ -469,17 +510,11 @@ namespace wxl_modern_wmo::occlusion
         {
             g_scene->GpuTimerEnd(0);
             g_timerOn = false;
-            // The depth now holds the terrain and the map objects of this frame: what the next frames test against.
-            // Every mode but off, mode 3 for this alone: the doodads' occlusion tests against it.
-            if (Wanted() && g_inPass)
-                g_period.captures += g_scene->Capture(g_view, g_projection, g_moving.empty() ? nullptr : g_moving.data(),
-                                                      static_cast<uint32_t>(g_moving.size() / 6));
         }
         // What the client left out: one frame in eight for the log, every frame for the debug boxes.
         if (g_inPass && g_tellPass) TellUndrawn();
         g_seenGroups.clear();
         g_seenDefs.clear();
-        g_moving.clear();
         g_inPass = false;
         ++g_frame;
         g_period.passMicroseconds += passMicroseconds;
@@ -488,7 +523,13 @@ namespace wxl_modern_wmo::occlusion
         {
             const WXL_OcclusionStats s = g_scene->Stats();
             g_period.buildMicroseconds += s.buildMicroseconds;
-            g_period.captureMicroseconds += s.captureMicroseconds;
+            // The scene takes the depth itself when the pass returns, and not every frame: its own count of snapshots.
+            if (s.snapshotsTaken != g_lastTaken)
+            {
+                g_period.captures += s.snapshotsTaken - g_lastTaken;
+                g_period.captureMicroseconds += s.captureMicroseconds;
+                g_lastTaken = s.snapshotsTaken;
+            }
         }
 
         const uint64_t now = Ticks();

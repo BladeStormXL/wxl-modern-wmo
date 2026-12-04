@@ -87,13 +87,13 @@ wxl_add_stock_test(wxl-modern-wmo-placement-scale SOURCES PlacementScaleTest.cpp
                    LINK WarcraftXL::sdk)
 target_include_directories(wxl-modern-wmo-placement-scale PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
-# The horizon service published by this extension in a fake core, and the terrain extension beside it
+# The horizon budget this extension sets on the scene's table in a fake core, and the terrain extension beside it reading it
 # (WXL_ADT_DLL: its built DLL; skipped without).
-wxl_add_unit_test(wxl-modern-wmo-horizon-service SOURCES HorizonServiceTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${_WXL_FAKE_HOST_DIR}"
+wxl_add_unit_test(wxl-modern-wmo-horizon-budget SOURCES HorizonBudgetTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${_WXL_FAKE_HOST_DIR}"
                   ARGS "$<TARGET_FILE:wxl-modern-wmo>")
-add_dependencies(wxl-modern-wmo-horizon-service wxl-modern-wmo)
-set(WXL_ADT_DLL "$ENV{WXL_ADT_DLL}" CACHE FILEPATH "The terrain extension's DLL for the horizon service pair")
-set_tests_properties(wxl-modern-wmo-horizon-service PROPERTIES ENVIRONMENT "WXL_ADT_DLL=${WXL_ADT_DLL}")
+add_dependencies(wxl-modern-wmo-horizon-budget wxl-modern-wmo)
+set(WXL_ADT_DLL "$ENV{WXL_ADT_DLL}" CACHE FILEPATH "The terrain extension's DLL for the horizon budget pair")
+set_tests_properties(wxl-modern-wmo-horizon-budget PROPERTIES ENVIRONMENT "WXL_ADT_DLL=${WXL_ADT_DLL}")
 
 # Real level groups (_lodN.wmo) of an exported folder with their roots: materials, textures named by the listfile through the
 # SDK's FileDataID index, lighting inputs (WXL_DEPLOYMENT_DIR: the folder holding world\wmo; WXL_LISTFILE: the listfile of that

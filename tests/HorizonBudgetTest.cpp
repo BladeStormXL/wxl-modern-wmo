@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The "wxl.wmo.horizon" service between two extensions in one fake core: this extension publishes it (version 1, no
-// bound) as it replaces the client's horizon draw, and the terrain extension ($WXL_ADT_DLL, skipped without) loads
-// beside it with its far horizon on and finds it by the contract's name and version.
+// The horizon budget between two extensions in one fake core: this extension replaces the client's horizon draw and says
+// on the scene's table (wxl.scene, a fake here) that the draw holds every group (0, no bound); the terrain extension
+// ($WXL_ADT_DLL, skipped without) loads beside it with its far horizon on. The terrain reads the budget inside its horizon
+// pass, which a fake core does not run: the budget it would read is the one checked here.
 
 #include "FakeCore.hpp"
 
-#include "api/WmoHorizon.hpp"
-
+#include "wxl/abi/Scene.h"
 #include "wxl/abi/Settings.h"
 #include "wxl/abi/Storage.h"
 
@@ -74,6 +74,18 @@ namespace
     void __cdecl Redirect(WXL_RedirectFn) {}
     const WXL_StorageApi g_storageApi = {sizeof(WXL_StorageApi), WXL_STORAGE_API_VERSION, &Provider, &Transform, &Redirect};
 
+    // wxl.scene: nothing captured, nothing to give but the horizon budget, which is kept as a scene would keep it.
+    uint32_t g_budget = WXL_SCENE_HORIZON_CLIENT_GROUPS, g_budgetSets = 0;
+    uint32_t __cdecl GetFrame(WXL_SceneFrame*) { return 0; }
+    void* __cdecl NoTexture() { return nullptr; }
+    uint32_t __cdecl CaptureNormals() { return 0; }
+    float __cdecl LinearizeDepth(float) { return 0.0f; }
+    uint32_t __cdecl ViewPosition(float, float, float, float*) { return 0; }
+    void __cdecl SetHorizonBudget(uint32_t maxGroups) { g_budget = maxGroups, ++g_budgetSets; }
+    uint32_t __cdecl GetHorizonBudget() { return g_budget; }
+    const WXL_SceneApi g_sceneApi = {sizeof(WXL_SceneApi), WXL_SCENE_API_VERSION, &GetFrame, &NoTexture, &NoTexture,
+                                     &CaptureNormals, &LinearizeDepth, &ViewPosition, &SetHorizonBudget, &GetHorizonBudget};
+
     /// The extension loaded and started as the core would: true when WXL_Load accepted it.
     bool Load(const char* path, const WXL_Api& api)
     {
@@ -95,25 +107,22 @@ int main(int argc, char** argv)
 {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     if (argc < 2) {
-        std::printf("usage: wxl-modern-wmo-horizon-service <wxl-modern-wmo.dll>\n");
+        std::printf("usage: wxl-modern-wmo-horizon-budget <wxl-modern-wmo.dll>\n");
         return 2;
     }
     fake::Publish(WXL_SETTINGS_API_NAME, WXL_SETTINGS_API_VERSION, const_cast<WXL_SettingsApi*>(&g_settingsApi));
     fake::Publish("wxl.storage", WXL_STORAGE_API_VERSION, const_cast<WXL_StorageApi*>(&g_storageApi));
+    fake::Publish(WXL_SCENE_API_NAME, WXL_SCENE_API_VERSION, const_cast<WXL_SceneApi*>(&g_sceneApi));
     const WXL_Api api = fake::MakeApi();
 
     Check(Load(argv[1], api) && Hooked("CWorldScene::RenderHorizon"), "the map object extension loaded, the client's horizon draw replaced");
-    using Traits = wxl::ServiceTraits<WmoHorizon>;
-    const auto* table = static_cast<const WXL_WmoHorizonApi*>(fake::GetInterface(Traits::kName, Traits::kVersion));
-    Check(table && table->structSize == sizeof(WXL_WmoHorizonApi) && table->apiVersion == 1 && table->maxGroups == 0 &&
-              WmoHorizon(table).MaxGroups() == 0,
-          "\"wxl.wmo.horizon\" v1 published: 12 bytes, version 1, maxGroups 0 (no bound)");
+    fake::Raise<wxl::events::Event::OnExtensionsLoaded>({1});
+    Check(g_budgetSets >= 1 && g_budget == 0, "the horizon budget set on the scene: 0 (no bound)");
 
     const char* adt = std::getenv("WXL_ADT_DLL");
     if (!adt || !*adt) {
         std::printf("no terrain extension ($WXL_ADT_DLL): the pair is skipped\n");
     } else {
-        const size_t lookups = fake::g_lookups.size();
         const bool loaded = Load(adt, api);
         fake::Raise<wxl::events::Event::OnExtensionsLoaded>({2});
         for (uint32_t i = 0; i < 3; ++i)
@@ -121,11 +130,6 @@ int main(int argc, char** argv)
         const Setting* farHorizon = Find("FarHorizon");
         Check(loaded && farHorizon && farHorizon->value == "true" && Hooked("CMapLowDetail::CullHorizonAreas"),
               "the terrain extension loaded beside it with FarHorizon on: its horizon pass attached");
-        bool refused = false;
-        for (const std::string& why : fake::g_refused)
-            refused |= why.find("wxl.wmo.horizon") != std::string::npos;
-        Check(!refused && fake::g_lookups.size() >= lookups && fake::GetInterface("wxl.wmo.horizon", 1) == table,
-              "the contract's lookup (\"wxl.wmo.horizon\" v1) finds the published table: its bound is maxGroups 0, none");
     }
     std::printf("%d checks, %d failed\n", g_checks, g_failures);
     ExitProcess(g_failures == 0 ? 0 : 1);

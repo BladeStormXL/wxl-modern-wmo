@@ -7,8 +7,6 @@
 #include <vector>
 #include "native/InstallParts.hpp"
 
-#include "api/WmoHorizon.hpp"
-
 #include "bind/Ambient.hpp"
 #include "bind/DoodadLight.hpp"
 #include "bind/Features.hpp"
@@ -48,6 +46,7 @@
 #include "wxl/Hook.hpp"
 #include "wxl/Listener.hpp"
 #include "wxl/Log.hpp"
+#include "wxl/Scene.hpp"
 #include "wxl/offsets/CMap.hpp"
 #include "wxl/offsets/CAaBspDigestCache.hpp"
 #include "wxl/offsets/BspQuery_Volume.hpp"
@@ -309,8 +308,8 @@ namespace wxl_modern_wmo
 
         wxl::Hook<decltype(&native::CMapDoodadDef_SelectLights)> g_selectLights;
         wxl::Hook<decltype(&native::CWorldScene_RenderHorizon)> g_renderHorizon;
-        // The horizon drawn here holds as many groups as are listed: no bound for its producers.
-        constexpr WXL_WmoHorizonApi kHorizon{sizeof(WXL_WmoHorizonApi), WXL_WMO_HORIZON_API_VERSION, 0};
+        // The horizon drawn here holds as many groups as are listed: the scene is told there is no bound for its producers.
+        wxl::Service<wxl::Scene> g_scene;
 
         // A freed def group gives its LOD holds back (observed, then passed on).
         void __cdecl FreeMapObjDefGroup(gen::CMapObjDefGroup* group);
@@ -494,7 +493,12 @@ namespace wxl_modern_wmo
                     &native::CMapObj_RenderMapObjGroupsShadowMap);
             // The horizon: every listed group drawn, roots with levels at their coarsest.
             if (Replace(g_renderHorizon, "CWorldScene::RenderHorizon", off::CWorldScene::RenderHorizon, &native::CWorldScene_RenderHorizon))
-                wxl::Publish<WmoHorizon>(&kHorizon);
+                g_scene.OnReady([](wxl::Scene& scene)
+                {
+                    if (!scene.SetHorizonBudget(0))
+                        wxl::Log::Warn("map objects: the scene has no horizon budget: far map objects are bound by the client's own {} groups",
+                                       WXL_SCENE_HORIZON_CLIENT_GROUPS);
+                });
             // The LOD distances and switches, and the level groups' frame pass.
             const bool lodFrame = g_prepareUpdate.Attach("CMapObj::PrepareUpdate", off::CMapObj::PrepareUpdate, &PrepareUpdate);
             if (!lodFrame)

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Map object groups left undrawn when the scene (wxl.scene.occlusion of wxl-modern-scene) says they are surely hidden
 // behind what was drawn of the terrain and the map objects in the frames before: the map object pass framed (its camera
-// given to the scene before, the depth taken after: terrain and map objects, nothing that moves), each group's draw
-// asked, the counters and their log line.
+// given to the scene before; the boxes of what may move or is seen through named to it during the pass, since the scene
+// takes the depth of the terrain and the map objects itself when the pass returns), each group's draw asked, the counters
+// and their log line.
 
 #pragma once
 
