@@ -65,7 +65,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // CMapObj::RenderGroupColorTex, Wow.exe 0x007A9D30 (thiscall).
+    // CMapObj::RenderGroupColorTex (wxl::offsets::CMapObj::RenderGroupColorTex, thiscall).
     void __fastcall CMapObj_RenderGroupColorTex(CMapObj* self, void* /* edx */, CMapObjGroup * group, uint32_t index)
     {
         stock::CGxDevice_RsPush(stock::g_theGxDevicePtr, nullptr);

@@ -60,7 +60,7 @@ namespace wxl_modern_wmo::native
         buf->m_hasData = 1;
     }
 
-    // CMapObj::RenderGroupCollisionFaces, Wow.exe 0x007AA2E0 (thiscall).
+    // CMapObj::RenderGroupCollisionFaces (wxl::offsets::CMapObj::RenderGroupCollisionFaces, thiscall).
     void __fastcall CMapObj_RenderGroupCollisionFaces(CMapObj* self, void* /* edx */, CMapObjGroup * group, uint32_t index)
     {
         if (index) {

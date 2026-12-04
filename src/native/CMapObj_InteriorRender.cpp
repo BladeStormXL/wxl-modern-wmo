@@ -126,7 +126,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // CMapObj::InteriorRender, Wow.exe 0x007AC9F0 (thiscall).
+    // CMapObj::InteriorRender (wxl::offsets::CMapObj::InteriorRender, thiscall).
     void __fastcall CMapObj_InteriorRender(CMapObj* self, void* /* edx */, CMapObjGroup * group, uint32_t index)
     {
         if (group->m_parent->m_header->m_flags & 0x2) {

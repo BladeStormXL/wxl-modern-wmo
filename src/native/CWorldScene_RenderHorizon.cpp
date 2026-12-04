@@ -257,7 +257,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // CWorldScene::RenderHorizon, Wow.exe 0x00795F80 (cdecl): arrays sized by the list, levels on the horizon.
+    // CWorldScene::RenderHorizon (wxl::offsets::CWorldScene::RenderHorizon, cdecl): arrays sized by the list, levels on the horizon.
     void __cdecl CWorldScene_RenderHorizon(void)
     {
         C44Matrix savedProjection = [&] { C44Matrix wxl_t; C44Matrix_ctor(&wxl_t); return wxl_t; }();

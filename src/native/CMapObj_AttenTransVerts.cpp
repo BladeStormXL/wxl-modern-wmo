@@ -56,7 +56,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // CMapObj::AttenTransVerts, Wow.exe 0x007D78C0 (thiscall).
+    // CMapObj::AttenTransVerts (wxl::offsets::CMapObj::AttenTransVerts, thiscall).
     CMapObjGroup * __fastcall CMapObj_AttenTransVerts(CMapObj* self, void* /* edx */, CMapObjGroup * group)
     {
         // PassTrace: once a group, at its first draw (CMapObj::RenderGroup).

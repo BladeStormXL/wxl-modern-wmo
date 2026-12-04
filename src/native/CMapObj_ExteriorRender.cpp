@@ -89,7 +89,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // CMapObj::ExteriorRender, Wow.exe 0x007AC6A0 (thiscall).
+    // CMapObj::ExteriorRender (wxl::offsets::CMapObj::ExteriorRender, thiscall).
     void __fastcall CMapObj_ExteriorRender(CMapObj* self, void* /* edx */, CMapObjGroup * group, uint32_t index)
     {
         if (group->m_parent->m_header->m_flags & 0x2) {

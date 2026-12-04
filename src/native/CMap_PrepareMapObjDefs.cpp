@@ -177,7 +177,7 @@ namespace wxl_modern_wmo::native
         return TSList_CMapObjDef_TSGetExplicitLink_Next(&(self->m_fulllist), ptr);
     }
 
-    // CMap::PrepareMapObjDefs, Wow.exe 0x007B6110 (cdecl).
+    // CMap::PrepareMapObjDefs (wxl::offsets::CMap::PrepareMapObjDefs, cdecl).
     void __cdecl CMap_PrepareMapObjDefs(bool addToScene)
     {
         namespace bases = ::wxl_modern_wmo::lod::bases;

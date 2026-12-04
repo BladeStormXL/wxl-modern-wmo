@@ -33,7 +33,7 @@ namespace wxl_modern_wmo::native
         buf->m_hasData = 1;
     }
 
-    // CMapObj::RenderGroupCollidableFaces, Wow.exe 0x007A76C0 (stdcall).
+    // CMapObj::RenderGroupCollidableFaces (wxl::offsets::CMapObj::RenderGroupCollidableFaces, stdcall).
     void __stdcall CMapObj_RenderGroupCollidableFaces(CMapObjGroup * mapObjGroup)
     {
         CGxBuf* vertexBuf = stock::CGxDevice_BufStream(stock::g_theGxDevicePtr, nullptr, GxPoolTarget_Vertex, 24, mapObjGroup->m_vertexListCount);

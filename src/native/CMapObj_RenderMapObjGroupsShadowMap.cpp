@@ -126,7 +126,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // CMapObj::RenderMapObjGroupsShadowMap, Wow.exe 0x007AB760 (cdecl).
+    // CMapObj::RenderMapObjGroupsShadowMap (wxl::offsets::CMapObj::RenderMapObjGroupsShadowMap, cdecl).
     void __cdecl CMapObj_RenderMapObjGroupsShadowMap(void * groups, uint32_t count, void * groupData, const C44Matrix & translation, CFrustum & frustum)
     {
         CAaBox box;

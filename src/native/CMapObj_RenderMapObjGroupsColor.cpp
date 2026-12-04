@@ -118,7 +118,7 @@ namespace wxl_modern_wmo::native
         return *self;
     }
 
-    // CMapObj::RenderMapObjGroupsColor, Wow.exe 0x007ABAC0 (cdecl).
+    // CMapObj::RenderMapObjGroupsColor (wxl::offsets::CMapObj::RenderMapObjGroupsColor, cdecl).
     void __cdecl CMapObj_RenderMapObjGroupsColor(CMapObjGroup ** groups, uint32_t count, C44Matrix ** matrices, const C44Matrix * world, int32_t * a5)
     {
         uint32_t color = static_cast<uint32_t>(*a5);

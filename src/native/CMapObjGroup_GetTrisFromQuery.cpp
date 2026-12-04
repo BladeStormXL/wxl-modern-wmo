@@ -47,7 +47,7 @@ namespace wxl_modern_wmo::native
         self->a = 0;
     }
 
-    // CMapObjGroup::GetTrisFromQuery, Wow.exe 0x007C7AE0 (thiscall).
+    // CMapObjGroup::GetTrisFromQuery (wxl::offsets::CMapObjGroup::GetTrisFromQuery, thiscall).
     void __fastcall CMapObjGroup_GetTrisFromQuery(CMapObjGroup* self, void* /* edx */, World::TriData * triData, BspQuery * query, CMapObjDef * mapObjDef, uint32_t statusFlags)
     {
         if (stock::CWorld_enables & Enable_ShowQuery) {

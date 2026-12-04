@@ -25,7 +25,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // BspQuery::~BspQuery, Wow.exe 0x007C7610 (thiscall).
+    // BspQuery::~BspQuery (wxl::offsets::BspQuery::dtor, thiscall).
     void __fastcall BspQuery_dtor(BspQuery* self, void* /* edx */)
     {
         while (stock::BspQuery_testFaceSub) {

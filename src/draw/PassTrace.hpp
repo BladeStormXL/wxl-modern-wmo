@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Where the world's map object pass (CWorldScene::RenderMapObjDefGroups, 0x007964A0) spends its processor time, every
+// Where the world's map object pass (CWorldScene::RenderMapObjDefGroups) spends its processor time, every
 // frame (PassTrace): the client's own setup of each group, our level choice, the occlusion, the client's RenderGroup
 // with our draw in it; and the work done once for a group, timed where it is done (its transition vertices attenuated,
 // its vertex buffers made and filled, its batches' boxes, its decals, a level file opened), with the batches of the

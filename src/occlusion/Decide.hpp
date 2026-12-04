@@ -77,7 +77,7 @@ namespace wxl_modern_wmo::occlusion
     Box Inflate(const Box& b, float yards);
 
     /// The world into view space as the client draws the map objects: the world matrix of a group takes the camera's
-    /// position off (CWorldScene::RenderMapObjDefGroups, 0x007964A0: C44Matrix::Translate(-camPos) after the placement's
+    /// position off (CWorldScene::RenderMapObjDefGroups: C44Matrix::Translate(-camPos) after the placement's
     /// matrix), then the view (the device's GxXform_View). Row vectors, row-major.
     void WorldToView(const float view[16], const float camera[3], float out[16]);
 }

@@ -19,7 +19,7 @@ namespace wxl_modern_wmo::occlusion
     void Configure(const ModernWmoOcclusionSettings* settings);
     bool Wanted();
 
-    /// CWorldScene::RenderMapObjDefGroups (0x007964A0), the map object pass of the world: before and after the client's.
+    /// CWorldScene::RenderMapObjDefGroups, the map object pass of the world: before and after the client's.
     void BeginPass();
     void EndPass(double passMicroseconds);
 

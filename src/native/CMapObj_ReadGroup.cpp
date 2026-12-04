@@ -49,7 +49,7 @@ namespace wxl_modern_wmo::native
         uint32_t g_toldAbsent = 0;
     }
 
-    // CMapObj::ReadGroup, Wow.exe 0x007D85E0 (thiscall).
+    // CMapObj::ReadGroup (wxl::offsets::CMapObj::ReadGroup_7D85E0, thiscall).
     void __fastcall CMapObj_ReadGroup(CMapObj* self, void* /* edx */, uint32_t index, bool preLoad)
     {
         CMapObjGroup* group = self->m_mapObjGroupArray[index];

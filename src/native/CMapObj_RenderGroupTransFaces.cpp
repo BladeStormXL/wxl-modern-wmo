@@ -69,7 +69,7 @@ namespace wxl_modern_wmo::native
         buf->m_hasData = 1;
     }
 
-    // CMapObj::RenderGroupTransFaces, Wow.exe 0x007AAE00 (thiscall).
+    // CMapObj::RenderGroupTransFaces (wxl::offsets::CMapObj::RenderGroupTransFaces, thiscall).
     void __fastcall CMapObj_RenderGroupTransFaces(CMapObj* self, void* /* edx */, CMapObjGroup * group, uint32_t index)
     {
         if (index || !group->m_transparencyBatchesCount) {

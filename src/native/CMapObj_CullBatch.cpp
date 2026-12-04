@@ -31,7 +31,7 @@ namespace wxl_modern_wmo::native
         self->z = z;
     }
 
-    // CMapObj::CullBatch, Wow.exe 0x007A7630 (cdecl).
+    // CMapObj::CullBatch (wxl::offsets::CMapObj::CullBatch, cdecl).
     bool __cdecl CMapObj_CullBatch(SMOBatch * batch)
     {
         if (batch->m_flags & 0x2) {

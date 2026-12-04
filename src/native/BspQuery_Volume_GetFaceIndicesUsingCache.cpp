@@ -29,7 +29,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // BspQuery_Volume::GetFaceIndicesUsingCache, Wow.exe 0x007C7230 (thiscall).
+    // BspQuery_Volume::GetFaceIndicesUsingCache (wxl::offsets::BspQuery_Volume_CAaBox::GetFaceIndicesUsingCache, thiscall).
     bool __fastcall BspQuery_Volume_GetFaceIndicesUsingCache(BspQuery_Volume_CAaBox* self, void* /* edx */, const CAaBsp & aaBsp, const CAaBspNode * node)
     {
         if (!stock::g_BspDigestCache) {

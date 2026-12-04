@@ -139,7 +139,7 @@ namespace wxl_modern_wmo::native
         return groupLiquid;
     }
 
-    // CMapObjGroup::Create, Wow.exe 0x007D82E0 (thiscall).
+    // CMapObjGroup::Create (wxl::offsets::CMapObjGroup::Create, thiscall).
     void __fastcall CMapObjGroup_Create(CMapObjGroup* self, void* /* edx */)
     {
         SMOGroupHeader* header = reinterpret_cast<SMOGroupHeader*>(static_cast<uint8_t*>(self->m_filePtr) + 20);

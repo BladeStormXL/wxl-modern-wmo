@@ -64,7 +64,7 @@ namespace wxl_modern_wmo::draw::green
             return;
         }
         // A reference of our own, never given back. The client frees a texture when the last material holding it lets
-        // go (CMapObj::Clear, Wow.exe 0x007AE3B0; HandleClose 0x0047BF30 deletes it at a count of 0): a pointer kept
+        // go (CMapObj::Clear, Wow.exe 0x007AE3B0; wxl::offsets::HandleClose deletes it at a count of 0): a pointer kept
         // without a reference was read once the roots holding the placeholder were gone (TextureGetGxTex, 0x004B6D26).
         reinterpret_cast<wxl::offsets::HandleDuplicateFn>(wxl::offsets::HandleDuplicate)(
             static_cast<uint32_t>(reinterpret_cast<uintptr_t>(placeholder)));

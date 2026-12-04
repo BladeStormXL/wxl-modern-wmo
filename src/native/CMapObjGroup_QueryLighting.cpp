@@ -26,7 +26,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // CMapObjGroup::QueryLighting, Wow.exe 0x007C7FE0 (thiscall).
+    // CMapObjGroup::QueryLighting (wxl::offsets::CMapObjGroup::QueryLighting_, thiscall).
     bool __fastcall CMapObjGroup_QueryLighting(CMapObjGroup* self, void* /* edx */, const C3Vector & point, uint16_t face, CImVector * color, uint8_t * flag)
     {
         if (face >= static_cast<uint32_t>(self->m_polyListSize) || !self->m_colorVertexList) {
@@ -35,7 +35,7 @@ namespace wxl_modern_wmo::native
             return true;
         }
 
-        // STATIC: 0x00D2DC00
+        // STATIC: wxl::offsets::CMapObjGroup::QueryLighting::s_axisPairs
         // s_axisPairs: Wow.exe's own static
 
         const uint16_t* indices = &self->m_indices[3 * face];

@@ -65,7 +65,7 @@ namespace wxl_modern_wmo::draw::nonpow2
             if (!g_on || target != 0 || (Pow2(width) && Pow2(height)) || !device || !texId || !t_level)
                 return g_hook(target, width, height, depth, format, dataFormat, flags, userArg, userFunc, name, texId);
             name = t_level;
-            // The client's own tests (0x00681D90) but the power of two: the target made, sizes from 8 to the device's
+            // The client's own tests (wxl::offsets::GxTexCreate_681D90) but the power of two: the target made, sizes from 8 to the device's
             // largest, the formats, no mip generation of a compressed format (and none without the device's), a filter the
             // device has, a fill callback.
             *texId = nullptr;

@@ -63,7 +63,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // CMapObj::Load, Wow.exe 0x007D7470 (thiscall).
+    // CMapObj::Load (wxl::offsets::CMapObj::Load, thiscall).
     void __fastcall CMapObj_Load(CMapObj* self, void* /* edx */)
     {
         Found mohd, motx, momt, mogn, mogi, mosb, mosi, mopv, mopt, mopr, movv, movb, molt, mods, modn, modi, modd,

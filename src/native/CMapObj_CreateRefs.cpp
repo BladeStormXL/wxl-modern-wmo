@@ -145,7 +145,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // CMapObj::CreateRefs, Wow.exe 0x007BF740 (cdecl).
+    // CMapObj::CreateRefs (wxl::offsets::CMapObj::CreateRefs, cdecl).
     void __cdecl CMapObj_CreateRefs(CMapObj * mapObj, CMapObjGroup * mapObjGroup, CMapObjDef * mapObjDef, CMapObjDefGroup * mapObjDefGroup)
     {
         const bind::RootSide* side = bind::SideOf(mapObj);

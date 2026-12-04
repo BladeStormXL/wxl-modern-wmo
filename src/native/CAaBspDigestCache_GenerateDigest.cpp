@@ -20,7 +20,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // CAaBspDigestCache::GenerateDigest, Wow.exe 0x0079AE80 (thiscall).
+    // CAaBspDigestCache::GenerateDigest (wxl::offsets::CAaBspDigestCache::GenerateDigest, thiscall).
     void __fastcall CAaBspDigestCache_GenerateDigest(CAaBspDigestCache* self, void* /* edx */, CAaBspNodeDigest * digest, const CAaBsp & bsp, const CAaBspNode * node, SMOPoly * faces, const C3Vector * vertices, const uint16_t * faceVertexIndices)
     {
         uint16_t slots[1024];

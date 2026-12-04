@@ -27,7 +27,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // BspQuery_Volume::operator, Wow.exe 0x007C9B10 (thiscall).
+    // BspQuery_Volume::operator (wxl::offsets::BspQuery_Volume_CAaBox::operator_call, thiscall).
     void __fastcall BspQuery_Volume_operator_007C9B10(BspQuery_Volume_CAaBox* self, void* /* edx */, uint16_t face)
     {
         const uint32_t size = bind::g_polyQuery.size;

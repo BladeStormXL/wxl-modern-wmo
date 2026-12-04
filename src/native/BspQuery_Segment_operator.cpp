@@ -27,7 +27,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // BspQuery_Segment::operator, Wow.exe 0x007C6C30 (thiscall).
+    // BspQuery_Segment::operator (wxl::offsets::BspQuery_Segment::operator_call, thiscall).
     void __fastcall BspQuery_Segment_operator(BspQuery_Segment* self, void* /* edx */, uint16_t face)
     {
         const uint32_t size = bind::g_polyQuery.size;

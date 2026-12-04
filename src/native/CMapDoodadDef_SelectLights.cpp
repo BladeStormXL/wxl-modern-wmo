@@ -49,7 +49,7 @@ namespace wxl_modern_wmo::native
         self->m_fogColor = color;
     }
 
-    // CMapDoodadDef::SelectLights, Wow.exe 0x007C1150 (thiscall): an interior doodad lit along its own direction
+    // CMapDoodadDef::SelectLights (wxl::offsets::CMapDoodadDef::SelectLights, thiscall): an interior doodad lit along its own direction
     // when it has one.
     void __fastcall CMapDoodadDef_SelectLights(CMapDoodadDef* self, void* /* edx */, CM2Lighting * lighting)
     {

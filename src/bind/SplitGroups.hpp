@@ -8,7 +8,7 @@
 // 4, 7, 8, 9 of 6, 11, 12, 13 of 10.
 //
 // The fix keeps the client's traversal: the client's callback for a group it reaches (CMapObjDef::GroupRenderCallback,
-// 0x00799310: the def group linked to the render list with the current portal frustum) is called for the rest of the
+// wxl::offsets::CWorldScene::AddMapObjDefGroupToSortTable: the def group linked to the render list with the current portal frustum) is called for the rest of the
 // group's family at that moment, and a viewer standing in a child starts the traversal from its parent too.
 
 #pragma once

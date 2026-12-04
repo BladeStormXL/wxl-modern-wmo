@@ -67,7 +67,7 @@ namespace wxl_modern_wmo::native
     // The client's placeholder for a material without its first texture (CMapObj::CreateMaterial's own string).
     static const char* const kGreen = "createcrappygreentexture.blp";
 
-    // CMapObj::CreateMaterial, Wow.exe 0x007D7710 (thiscall).
+    // CMapObj::CreateMaterial (wxl::offsets::CMapObj::CreateMaterial, thiscall).
     void __fastcall CMapObj_CreateMaterial(CMapObj* self, void* edx, uint8_t texture)
     {
         CMapObj_CreateMaterialAt(self, edx, texture);

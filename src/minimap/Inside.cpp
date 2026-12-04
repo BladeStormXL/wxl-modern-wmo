@@ -6,18 +6,18 @@
 //   or the root's WMOAreaTable flags 1 / 0x18) and, at each reload, asks the root for the quads around the player
 //   (World::QueryMapObjMinimap 0x0077F130 -> CMapObj::QueryMapObjMinimap 0x007B00A0); SetupQuad (0x007F5070) names each
 //   quad "<wmo>_<group>_<x>_<y>.blp" and looks it up in the minimap translate table: a name it does not hold gives the
-//   tile no texture ("No minimap texture", flag 2 cleared). The tiles are the 256 MINIMAPTILE at 0x00BEBB10 (0xA4 bytes:
+//   tile no texture ("No minimap texture", flag 2 cleared). The tiles are the 256 MINIMAPTILE at wxl::offsets::s_tiles (0xA4 bytes:
 //   +0x90 texture, +0x94 flags).
-// - CGMinimapFrame::MinimapTextureCallback (0x00581CD0, the GxTex_Latch of the 256 x 256 render target
-//   "MinimapRenderTarget", s_indoor.m_texture 0x00BF5F14, made by CGMinimapFrame::EnterWorld 0x005831C0) clears that
+// - wxl::offsets::CGMinimapFrame::MinimapTextureCallback (the GxTex_Latch of the 256 x 256 render target
+//   "MinimapRenderTarget", wxl::offsets::s_indoor's m_texture, made by CGMinimapFrame::EnterWorld 0x005831C0) clears that
 //   target to black (GxSceneClear 0x006813B0, colour 0, the frame's alpha) and draws the tiles that have a texture over it
 //   (RenderInsideTexture 0x00581290, RenderInsideSortQuads 0x0057BD10: flags & 2 and a texture).
-// - CGMinimapFrame::Render (0x00581E80) asks the target's update when it is dirty, then CGMinimapFrame::RenderInside
-//   (0x00581740, __thiscall, ret 0xC: scale, centre, colour) draws it masked by the minimap's round mask.
+// - CGMinimapFrame::Render (0x00581E80) asks the target's update when it is dirty, then wxl::offsets::CGMinimapFrame::RenderInside
+//   (__thiscall, ret 0xC: scale, centre, colour) draws it masked by the minimap's round mask.
 // A map object without minimap tiles is so meant to show a black disc. Here it showed nothing in Direct3D 9 and noise in
 // the GX switch, as a target whose texels were never written would (guessed: the log counts the client's
 // writes of the target). With no tile to draw, the target holds nothing but that black clear: RenderInside is given a
-// solid black texture in its place (TextureCreateSolid 0x004B9550, the client's own cache of solid textures), the rest of
+// solid black texture in its place (wxl::offsets::TextureCreateSolid, the client's own cache of solid textures), the rest of
 // its draw (mask, rotation, scale, states) left as it is.
 
 #include "minimap/Inside.hpp"
@@ -41,7 +41,7 @@ namespace wxl_modern_wmo::minimap
         namespace off = wxl::offsets;
 
         using Tile = off::layout::MINIMAPTILE;
-        // s_tiles holds 256 tiles (0xA400 bytes); RenderInsideSortQuads reads a tile's texture at 0x00BEBBA0.
+        // s_tiles holds 256 tiles (0xA400 bytes); RenderInsideSortQuads reads a tile's texture (MINIMAPTILE +0x90).
         constexpr uint32_t kTileCount = 256;
         constexpr uint32_t kTileInUse = 2;                 // set by SetupQuad / MinimapFindTile, cleared when no texture
         // s_indoor.m_texture, read by RenderInside at 0x005818BD.
@@ -136,7 +136,7 @@ namespace wxl_modern_wmo::minimap
                 return;
             }
             ++g_blackDraws;
-            // RenderInside binds s_indoor.m_texture (TextureGetGxTex 0x004B6CB0) as its first stage: ours for this draw.
+            // RenderInside binds s_indoor.m_texture (wxl::offsets::TextureGetGxTex) as its first stage: ours for this draw.
             void** slot = reinterpret_cast<void**>(kIndoorTexture);
             void* own = *slot;
             *slot = black;

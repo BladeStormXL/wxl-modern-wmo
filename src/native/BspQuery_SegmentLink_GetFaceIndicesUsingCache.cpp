@@ -30,7 +30,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // BspQuery_SegmentLink::GetFaceIndicesUsingCache, Wow.exe 0x007C6790 (thiscall).
+    // BspQuery_SegmentLink::GetFaceIndicesUsingCache (wxl::offsets::BspQuery_SegmentLink::GetFaceIndicesUsingCache, thiscall).
     bool __fastcall BspQuery_SegmentLink_GetFaceIndicesUsingCache(BspQuery_SegmentLink* self, void* /* edx */, const CAaBsp & aaBsp, const CAaBspNode * node)
     {
         if (!stock::g_BspDigestCache) {

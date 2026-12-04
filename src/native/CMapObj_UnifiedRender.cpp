@@ -29,7 +29,7 @@ namespace wxl_modern_wmo::native
     using namespace wxl_modern_wmo::gen;
     using namespace unified;
 
-    // CMapObj::UnifiedRender, Wow.exe 0x007A9380 (thiscall).
+    // CMapObj::UnifiedRender (wxl::offsets::CMapObj::UnifiedRender, thiscall).
     void __fastcall CMapObj_UnifiedRender(CMapObj* self, void* /* edx */, CMapObjGroup * group, uint32_t index)
     {
         // DrawStats: one frame in eight, what the group's batches draw and what each part costs (draw/DrawStats.hpp).

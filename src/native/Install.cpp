@@ -174,7 +174,7 @@ namespace wxl_modern_wmo
                 bind::AfterViewerTraversal(def, groups);
         }
 
-        // CMapObjDef::GroupRenderCallback (0x00799310, cdecl: the group's index, the def), which the client's portal
+        // CMapObjDef::GroupRenderCallback (wxl::offsets::CWorldScene::AddMapObjDefGroupToSortTable, cdecl: the group's index, the def), which the client's portal
         // traversal calls for each group it reaches (the def group linked to the render list with the current portal
         // frustum): called again for the rest of a split group's family (observed, then passed on).
         void __cdecl GroupCallback(uint32_t index, gen::CMapObjDef* def);

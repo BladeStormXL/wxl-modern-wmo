@@ -20,7 +20,7 @@ namespace wxl_modern_wmo::native
         return reinterpret_cast<CTexture**>(&self->m_runTimeData[4 - 2 * sizeof(CTexture*) / sizeof(uint32_t)]);
     }
 
-    // CMapObj::CreateMaterials, Wow.exe 0x007D72D0 (thiscall).
+    // CMapObj::CreateMaterials (wxl::offsets::CMapObj::CreateMaterials, thiscall).
     void __fastcall CMapObj_CreateMaterials(CMapObj* self, void* /* edx */)
     {
         bind::RootSide* side = bind::SideOf(self);

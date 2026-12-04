@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The client's green placeholder (createcrappygreentexture.blp, which CMapObj::CreateMaterial, Wow.exe 0x007D7710, loads
+// The client's green placeholder (createcrappygreentexture.blp, which wxl::offsets::CMapObj::CreateMaterial loads
 // for a material whose texture_1 is 0) kept off the device for a newer material: at each draw of the colour pass a
 // stage holding it is emptied (GreenGuard) and the draw is logged once for each root and material (file, group, base or
 // level, the cross-fade's role, the material's own shader and the client's). A newer material reads its first texture

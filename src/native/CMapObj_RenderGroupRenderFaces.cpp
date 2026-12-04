@@ -60,7 +60,7 @@ namespace wxl_modern_wmo::native
         buf->m_hasData = 1;
     }
 
-    // CMapObj::RenderGroupRenderFaces, Wow.exe 0x007AAA40 (thiscall).
+    // CMapObj::RenderGroupRenderFaces (wxl::offsets::CMapObj::RenderGroupRenderFaces, thiscall).
     void __fastcall CMapObj_RenderGroupRenderFaces(CMapObj* self, void* /* edx */, CMapObjGroup * group, uint32_t index)
     {
         if (index) {

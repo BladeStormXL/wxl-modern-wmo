@@ -22,7 +22,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // CMapObjGroup::CreateDataPointers, Wow.exe 0x007D7F50 (thiscall).
+    // CMapObjGroup::CreateDataPointers (wxl::offsets::CMapObjGroup::CreateDataPointers, thiscall).
     void __fastcall CMapObjGroup_CreateDataPointers(CMapObjGroup* self, void* /* edx */, SIffChunk * dataChunk)
     {
         uint8_t* begin = reinterpret_cast<uint8_t*>(dataChunk);

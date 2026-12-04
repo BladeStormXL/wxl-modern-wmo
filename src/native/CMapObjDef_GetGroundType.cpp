@@ -22,7 +22,7 @@ namespace wxl_modern_wmo::native
         }
     }
 
-    // CMapObjDef::GetGroundType, Wow.exe 0x007B39B0 (thiscall).
+    // CMapObjDef::GetGroundType (wxl::offsets::CMapObjDef::GetGroundType, thiscall).
     int32_t __fastcall CMapObjDef_GetGroundType(CMapObjDef* self, void* /* edx */, uint32_t groupNum, uint16_t faceIndex)
     {
         CMapObjGroup* group = stock::CMapObj_GetGroup(self->m_owner, nullptr, groupNum, 0);
