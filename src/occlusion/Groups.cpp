@@ -13,6 +13,7 @@
 #include "wxl/game/GxDevice.hpp"
 #include "wxl/offsets/CMapObjDef.hpp"
 #include "wxl/offsets/CWorldScene.hpp"
+#include "wxl/offsets/CWorldScene.hpp"
 
 #include <windows.h>
 
@@ -41,8 +42,8 @@ namespace wxl_modern_wmo::occlusion
         // The scene's lists of def groups (TSExplicitList: the link offset, then the terminator whose next is the head):
         // the exterior candidates CWorldScene::CullMapObjGroupsAndInteriors (0x00799F80) walks and frustum-tests, and the
         // groups CWorldScene::RenderMapObjDefGroups (0x007964A0) draws.
-        constexpr uintptr_t kCandidates = 0x00CDAF48;
-        constexpr uintptr_t kRenderList = 0x00CDB080;
+        constexpr uintptr_t kCandidates = off::CWorldScene::s_exteriorMapObjDefGroups;
+        constexpr uintptr_t kRenderList = off::CWorldScene::s_sortedMapObjDefGroups;
 
         constexpr uintptr_t kInvMatAt = off::CMapObjDef::fields::m_invMat;
 
