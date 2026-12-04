@@ -5,6 +5,8 @@
 #include "bind/Names.hpp"
 #include "draw/DiagnosticsSettings.settings.hpp"
 #include "draw/DrawSettings.settings.hpp"
+#include "draw/MapLightSettings.settings.hpp"
+#include "draw/MapLights.hpp"
 #include "draw/Programs.hpp"
 #include "lod/LodSettings.settings.hpp"
 #include "minimap/MinimapSettings.settings.hpp"
@@ -35,6 +37,7 @@ class ModernWmo : public Extension
     Settings<ModernWmoLodSettings> m_lod;
     Settings<ModernWmoDrawSettings> m_draw;
     Settings<ModernWmoDiagnosticsSettings> m_diagnostics;
+    Settings<ModernWmoMapLightSettings> m_mapLight;
     Settings<ModernWmoOcclusionSettings> m_occlusion;
     Settings<ModernWmoMinimapSettings> m_minimap;
 
@@ -44,6 +47,8 @@ class ModernWmo : public Extension
         m_lod.Start();
         m_draw.Start();
         m_diagnostics.Start();
+        m_mapLight.Start();
+        wxl_modern_wmo::draw::maplight::Follow(&m_mapLight.Values());
         m_occlusion.Start();
         m_minimap.Start();
         g_fdid.OnReady([](Fdid&) { wxl_modern_wmo::bind::SetNameSource(&NameFromService); });

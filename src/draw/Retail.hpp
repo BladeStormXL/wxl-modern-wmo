@@ -49,8 +49,8 @@ namespace wxl_modern_wmo::draw
     /// The pixel register of the colour form 23 fades its layers to by MOC2's alpha.
     inline constexpr uint32_t kLayerTintRegister = 15;
 
-    /// The vertex register of the map lights' count (the vertex programs read the lights from it on); zero: none, the client's
-    /// own lights then light the vertices.
+    /// The vertex register of the map lights' count (x the lights, y 1 when given); the light rows follow it (draw/MapLights.hpp).
+    /// Zero: none, the client's own lights then light the vertices.
     inline constexpr uint32_t kMapLightRegister = 40;
 
     /// Whether our program of a client shader id can stand in for it in a cross-fade.

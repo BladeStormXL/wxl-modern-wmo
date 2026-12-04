@@ -23,6 +23,7 @@
 #include "draw/DrawSettings.hpp"
 #include "draw/DrawStats.hpp"
 #include "draw/GreenWatch.hpp"
+#include "draw/MapLights.hpp"
 #include "draw/NonPow2.hpp"
 #include "draw/PassTrace.hpp"
 #include "draw/DecalCache.hpp"
@@ -390,6 +391,7 @@ namespace wxl_modern_wmo
             draw::ForgetDecals(group);
             draw::ForgetBatchBoxes(group);
             draw::streams::Drop(group);
+            draw::maplight::Forget(group);
             g_freeMapObjGroup(group);
         }
 
@@ -512,11 +514,11 @@ namespace wxl_modern_wmo
             lod::fade::SetPrograms(draw::programs::FadeReady());
             if (draw::programs::Active())
                 g_freeVB.Attach("CMapObjGroup::FreeVB", off::CMapObjGroup::FreeVB, &FreeGroupBuffers);
-            // What we keep by group (its batch boxes, always made; its decals) follows the client's free of the group, whatever
-            // is on: kept by a freed group's address, they would only grow.
+            // What we keep by group (its batch boxes, always made; its decals and map lights) follows the client's free of the
+            // group, whatever is on: kept by a freed group's address, they would only grow.
             if (!g_freeMapObjGroup.Attach("CMap::FreeMapObjGroup", off::CMap::FreeMapObjGroup, &FreeMapObjGroup))
-                wxl::Log::Warn("map objects: CMap::FreeMapObjGroup is not observed: what is kept by group (batch boxes, decals) "
-                               "stays until its address is made again");
+                wxl::Log::Warn("map objects: CMap::FreeMapObjGroup is not observed: what is kept by group (batch boxes, decals, "
+                               "map lights) stays until its address is made again");
             // MPY2 faces read at their size by every face reader; without all of them, MPY2 groups are left out.
             bind::g_features.widePolys = install::InstallWidePolys();
             // The query natives keep their faces in our arrays: past the client's 8,192.

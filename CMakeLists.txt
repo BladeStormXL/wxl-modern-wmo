@@ -26,6 +26,7 @@ wxl_add_extension(wxl-modern-wmo
              src/lod/LodSettings.hpp
              src/draw/DrawSettings.hpp
              src/draw/DiagnosticsSettings.hpp
+             src/draw/MapLightSettings.hpp
              src/occlusion/OcclusionSettings.hpp
              src/minimap/MinimapSettings.hpp
     LINK WarcraftXL::offsets wxl-modern-wmo-format)

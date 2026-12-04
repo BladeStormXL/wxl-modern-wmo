@@ -8,6 +8,7 @@
 #include "draw/Config.hpp"
 #include "draw/DrawSettings.hpp"
 #include "draw/Gx.hpp"
+#include "draw/MapLights.hpp"
 #include "draw/Programs.hpp"
 #include "draw/Streams.hpp"
 #include "limits/Shaders.hpp"
@@ -32,7 +33,7 @@ namespace wxl_modern_wmo::draw
 
         uint32_t g_toldLayers = 0, g_toldStream = 0;
         bool g_tintSet = false;   // the form 23 row is on the device for the group being drawn (made once a group, see NewGroup)
-        bool g_lightsSet = false; // the map lights' count row is zero on the device for the group being drawn
+        bool g_lightsSet = false; // the map lights of the group being drawn are on the device
         float g_tint = -1.0f;
 
         /// The role of the draw in a cross-fade our programs dither: none for a draw of one level whole.
@@ -193,11 +194,11 @@ namespace wxl_modern_wmo::draw
                 }
                 bound.streams = true;
             }
-            // No map lights: the register the vertex programs read their count from is left as another extension wrote it
-            // otherwise.
+            // The map lights of the group (wxl.maplight) written once a group, before its first batch of ours: the count row
+            // the vertex programs read is zero where the service is absent or no light reaches the group, and is never left
+            // as another extension wrote it.
             if (!g_lightsSet) {
-                const float none[4] = {};
-                gx::VertexConstants(kMapLightRegister, none, 1);
+                maplight::Upload(group);
                 g_lightsSet = true;
             }
             BindTextures(material, ms, retail);

@@ -13,6 +13,10 @@ wxl_add_unit_test(wxl-modern-wmo-shadow-merge SOURCES ShadowMergeTest.cpp INCLUD
 wxl_add_unit_test(wxl-modern-wmo-batch-box SOURCES BatchBoxTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src")
 # A group's blended batches drawn after its others, device-free.
 wxl_add_unit_test(wxl-modern-wmo-blend-order SOURCES BlendOrderTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src")
+# A group's map lights from wxl.maplight, device-free, against a fake table: the rows placed in the group's space and kept while
+# the service's Generation and ColourStamp stay.
+wxl_add_unit_test(wxl-modern-wmo-map-light-rows SOURCES MapLightRowsTest.cpp "${PROJECT_SOURCE_DIR}/src/draw/MapLightRows.cpp"
+                  INCLUDE "${PROJECT_SOURCE_DIR}/src" LINK WarcraftXL::sdk)
 wxl_add_unit_test(wxl-modern-wmo-occlusion-decide SOURCES OcclusionDecideTest.cpp "${PROJECT_SOURCE_DIR}/src/occlusion/Decide.cpp"
                   INCLUDE "${PROJECT_SOURCE_DIR}/src")
 # Split groups (a parent and children without portals), on Floodgate's dam: the families and the viewer's starts.
