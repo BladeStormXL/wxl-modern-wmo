@@ -1,117 +1,135 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// CMapObjGroup::QueryLighting: a group without vertex colours (a newer group may have none) lit by its root's
-// ambient colour, as a face outside the group is; a face's flags read at its group's record size (MOPY or MPY2).
+// The lighting of a point on one face of a group: the face's vertex colours (MOCV) blended by the point's barycentric
+// weights in the plane of the face's two minor axes (weights out of 256, negative ones handed to the other two), the
+// colour doubled and saturated (plus the root's ambient colour when its header asks for it, bit 0x2), alpha as blended;
+// and the face's flag 0x01. A face past the group's faces, or a group without vertex colours, gives the root's ambient
+// colour and flag 0.
 
-
-#include "client/Types.hpp"
-#include "bind/Polys.hpp"
 #include "native/Natives.hpp"
 
-#include <new>
-#include <typeinfo>
+#include "bind/Polys.hpp"
+
 #include "wxl/offsets/C3Vector.hpp"
-#include "wxl/offsets/CMapObjGroup.hpp"
+
+#include <algorithm>
+#include <cstdint>
+#include <limits>
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::client;
-
     namespace
     {
-        namespace stock
+        constexpr uint16_t kRootAddsAmbient = 0x2;   ///< SMOHeader::m_flags: the ambient colour added to the blend
+        constexpr uint8_t kFaceLightFlag = 0x01;     ///< the face flag handed back beside the colour
+        constexpr int32_t kWeightScale = 256;
+
+        /// C3Vector::MajorAxis (thiscall): the axis of the vector's largest component, the client's tie-breaking.
+        using MajorAxisFn = client::C3Vector_EAxis(__fastcall*)(const client::C3Vector* self, void* edx);
+
+        // Integer steps on the weights. In-range values behave as plain int32_t arithmetic; out-of-range ones (a
+        // degenerate face or a point far off it) wrap instead of being undefined.
+        int32_t Add(int32_t a, int32_t b) { return static_cast<int32_t>(static_cast<uint32_t>(a) + static_cast<uint32_t>(b)); }
+        int32_t Sub(int32_t a, int32_t b) { return static_cast<int32_t>(static_cast<uint32_t>(a) - static_cast<uint32_t>(b)); }
+        int32_t Mul(int32_t a, int32_t b) { return static_cast<int32_t>(static_cast<uint32_t>(a) * static_cast<uint32_t>(b)); }
+
+        /// A weight (determinant over the face's projected determinant) in 256ths, truncated toward zero. A weight
+        /// int32_t cannot hold (zero determinant, NaN, infinite, too large) gives INT32_MIN, what x86's truncating
+        /// conversion yields for such a value.
+        int32_t Weight(float determinant, float area)
         {
-            inline const auto C3Vector_MajorAxis = reinterpret_cast<C3Vector_EAxis(__fastcall*)(C3Vector*, void*)>(::wxl::offsets::C3Vector::MajorAxis);
-            inline uint32_t (*const CMapObjGroup_s_axisPairs)[2] = reinterpret_cast<uint32_t(*)[2]>(::wxl::offsets::CMapObjGroup::QueryLighting::s_axisPairs);
+            if (area == 0.0f)
+                return std::numeric_limits<int32_t>::min();
+            const float scaled = determinant / area * static_cast<float>(kWeightScale);
+            if (!(scaled > -2147483648.0f && scaled < 2147483648.0f))
+                return std::numeric_limits<int32_t>::min();
+            return static_cast<int32_t>(scaled);
         }
+
+        /// A negative weight set to zero, its value handed to the two others: `share` gets its proportional part,
+        /// `rest` what remains. A part that int32_t division cannot give (zero divisor, INT32_MIN / -1) leaves the
+        /// three weights as they are.
+        void Redistribute(int32_t& negative, int32_t& share, int32_t& rest)
+        {
+            if (negative >= 0)
+                return;
+            const int32_t divisor = Add(share, rest);
+            const int32_t dividend = Mul(negative, share);
+            if (divisor == 0 || (divisor == -1 && dividend == std::numeric_limits<int32_t>::min()))
+                return;
+            const int32_t part = dividend / divisor;
+            share = Add(share, part);
+            rest = Add(rest, Sub(negative, part));
+            negative = 0;
+        }
+
+        /// One channel blended from the three vertex colours: the weighted sum shifted down by 8 bits, its low byte.
+        uint8_t Blend(int32_t wa, int32_t wb, int32_t wc, uint8_t ca, uint8_t cb, uint8_t cc)
+        {
+            const int32_t sum = Add(Add(Mul(wa, ca), Mul(wb, cb)), Mul(wc, cc));
+            return static_cast<uint8_t>(sum >> 8);
+        }
+
+        /// A blended colour channel doubled, plus the ambient channel when asked, saturated at 255.
+        uint8_t Brighten(uint8_t blended, uint8_t ambient, bool addAmbient)
+        {
+            const uint32_t value = 2u * blended + (addAmbient ? ambient : 0u);
+            return static_cast<uint8_t>(std::min<uint32_t>(value, 255u));
+        }
+
+        float Axis(const client::C3Vector& v, uint32_t axis) { return axis == 0 ? v.x : axis == 1 ? v.y : v.z; }
     }
 
-    // CMapObjGroup::QueryLighting (wxl::offsets::CMapObjGroup::QueryLighting_, thiscall).
-    bool __fastcall CMapObjGroup_QueryLighting(CMapObjGroup* self, void* /* edx */, const C3Vector & point, uint16_t face, CImVector * color, uint8_t * flag)
+    bool __fastcall CMapObjGroup_QueryLighting(client::CMapObjGroup* self, void*, const client::C3Vector& point, uint16_t face,
+                                               client::CImVector* color, uint8_t* flag)
     {
-        if (face >= static_cast<uint32_t>(self->m_polyListSize) || !self->m_colorVertexList) {
-            *color = self->m_parent->m_argbColor;
+        const client::CMapObj* root = self->m_parent;
+        if (face >= static_cast<uint32_t>(self->m_polyListSize) || !self->m_colorVertexList)
+        {
+            *color = root->m_argbColor;
             *flag = 0;
             return true;
         }
 
-        // STATIC: wxl::offsets::CMapObjGroup::QueryLighting::s_axisPairs
-        // s_axisPairs: Wow.exe's own static
+        const uint16_t* corners = &self->m_indices[3u * face];
+        const client::C3Vector& a = self->m_vertexList[corners[0]];
+        const client::C3Vector& b = self->m_vertexList[corners[1]];
+        const client::C3Vector& c = self->m_vertexList[corners[2]];
 
-        const uint16_t* indices = &self->m_indices[3 * face];
-        const C3Vector& p0 = self->m_vertexList[indices[0]];
-        const C3Vector& p1 = self->m_vertexList[indices[1]];
-        const C3Vector& p2 = self->m_vertexList[indices[2]];
-        float ax = p2.x - p0.x;
-        float ay = p2.y - p0.y;
-        float az = p2.z - p0.z;
-        float bx = p1.x - p0.x;
-        float by = p1.y - p0.y;
-        float bz = p1.z - p0.z;
-        C3Vector normal = C3Vector(by * az - bz * ay, bz * ax - az * bx, ay * bx - ax * by);
-        uint32_t axis = stock::C3Vector_MajorAxis((C3Vector*)(&(normal)), nullptr);
-        uint32_t i = stock::CMapObjGroup_s_axisPairs[axis][0];
-        uint32_t j = stock::CMapObjGroup_s_axisPairs[axis][1];
+        // The face's normal picks the projection plane: the two axes other than its major one.
+        const client::C3Vector ab{b.x - a.x, b.y - a.y, b.z - a.z};
+        const client::C3Vector ac{c.x - a.x, c.y - a.y, c.z - a.z};
+        const client::C3Vector normal{ab.y * ac.z - ab.z * ac.y, ab.z * ac.x - ab.x * ac.z, ab.x * ac.y - ab.y * ac.x};
+        const auto majorAxis = reinterpret_cast<MajorAxisFn>(wxl::offsets::C3Vector::MajorAxis);
+        const uint32_t major = static_cast<uint32_t>(majorAxis(&normal, nullptr));
+        const uint32_t u = (major + 1) % 3, v = (major + 2) % 3;
 
-        const float* v0 = &p0.x;
-        const float* v1 = &p1.x;
-        const float* v2 = &p2.x;
-        const float* pt = &point.x;
-        float e1i = v1[i] - v0[i];
-        float e2i = v2[i] - v0[i];
-        float di = pt[i] - v0[i];
-        float e1j = v1[j] - v0[j];
-        float e2j = v2[j] - v0[j];
-        float inv = 1.0f / (e2j * e1i - e1j * e2i);
-        float dj = pt[j] - v0[j];
-        float u = (e2j * di - e2i * dj) * inv;
-        float w = inv * (e1i * dj - di * e1j);
+        // Barycentric weights of the point in the projected triangle, by determinants.
+        const float abU = Axis(b, u) - Axis(a, u), abV = Axis(b, v) - Axis(a, v);
+        const float acU = Axis(c, u) - Axis(a, u), acV = Axis(c, v) - Axis(a, v);
+        const float apU = Axis(point, u) - Axis(a, u), apV = Axis(point, v) - Axis(a, v);
+        const float area = abU * acV - abV * acU;
+        int32_t wb = Weight(apU * acV - apV * acU, area);
+        int32_t wc = Weight(abU * apV - abV * apU, area);
+        int32_t wa = Sub(Sub(kWeightScale, wb), wc);
 
-        int32_t weight1 = static_cast<int32_t>(u * 256.0f);
-        int32_t weight2 = static_cast<int32_t>(w * 256.0f);
-        int32_t weight0 = 256 - weight2 - weight1;
+        // A point outside the face: each negative weight handed to the other two, in this order.
+        Redistribute(wb, wc, wa);
+        Redistribute(wc, wb, wa);
+        Redistribute(wa, wb, wc);
 
-        if (weight1 < 0) {
-            int32_t d = weight2 * weight1 / (weight2 + weight0);
-            weight0 += weight1 - d;
-            weight2 += d;
-            weight1 = 0;
-        }
+        const client::CImVector& ca = self->m_colorVertexList[corners[0]];
+        const client::CImVector& cb = self->m_colorVertexList[corners[1]];
+        const client::CImVector& cc = self->m_colorVertexList[corners[2]];
+        const client::CImVector ambient = root->m_argbColor;
+        const bool addAmbient = (root->m_header->m_flags & kRootAddsAmbient) != 0;
 
-        if (weight2 < 0) {
-            int32_t d = weight2 * weight1 / (weight0 + weight1);
-            weight1 += d;
-            weight0 += weight2 - d;
-            weight2 = 0;
-        }
-
-        if (weight0 < 0) {
-            int32_t d = weight0 * weight1 / (weight2 + weight1);
-            weight2 += weight0 - d;
-            weight1 += d;
-            weight0 = 0;
-        }
-
-        const CImVector* colors = self->m_colorVertexList;
-        color->a = static_cast<uint8_t>((weight1 * colors[indices[1]].a + weight0 * colors[indices[0]].a + weight2 * colors[indices[2]].a) >> 8);
-        color->r = static_cast<uint8_t>((weight0 * colors[indices[0]].r + weight1 * colors[indices[1]].r + weight2 * colors[indices[2]].r) >> 8);
-        color->g = static_cast<uint8_t>((weight1 * colors[indices[1]].g + weight0 * colors[indices[0]].g + weight2 * colors[indices[2]].g) >> 8);
-        color->b = static_cast<uint8_t>((weight1 * colors[indices[1]].b + weight0 * colors[indices[0]].b + weight2 * colors[indices[2]].b) >> 8);
-
-        uint32_t r = 2 * color->r;
-        uint32_t g = 2 * color->g;
-        uint32_t b = 2 * color->b;
-        CMapObj* parent = self->m_parent;
-
-        if (parent->m_header->m_flags & 0x2) {
-            r += parent->m_argbColor.r;
-            g += parent->m_argbColor.g;
-            b += parent->m_argbColor.b;
-        }
-
-        color->r = r >= 0xFF ? 0xFF : static_cast<uint8_t>(r);
-        color->g = g >= 0xFF ? 0xFF : static_cast<uint8_t>(g);
-        color->b = b >= 0xFF ? 0xFF : static_cast<uint8_t>(b);
-        *flag = bind::FaceFlags(self->m_polyList, face, bind::PolySize(self)) & 0x1;
+        client::CImVector lit;
+        lit.a = Blend(wa, wb, wc, ca.a, cb.a, cc.a);
+        lit.r = Brighten(Blend(wa, wb, wc, ca.r, cb.r, cc.r), ambient.r, addAmbient);
+        lit.g = Brighten(Blend(wa, wb, wc, ca.g, cb.g, cc.g), ambient.g, addAmbient);
+        lit.b = Brighten(Blend(wa, wb, wc, ca.b, cb.b, cc.b), ambient.b, addAmbient);
+        *color = lit;
+        *flag = static_cast<uint8_t>(bind::FaceFlags(self->m_polyList, face, bind::PolySize(self)) & kFaceLightFlag);
         return true;
     }
 }

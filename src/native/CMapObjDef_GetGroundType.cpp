@@ -1,52 +1,53 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// CMapObjDef::GetGroundType: an MPY2 face's ground type from MOQG where it carries one, else its wide material's.
+// The ground type of one face of one group of a placed map object, or -1 for none: the group is asked of the client
+// (loaded groups only); a MOPY face gives its material byte's ground type, unchecked; an MPY2 face gives MOQG's value
+// when it is flagged for it and MOQG covers it, else its u16 material's ground type, -1 past the root's materials.
 
+#include "native/Natives.hpp"
 
-#include "client/Types.hpp"
 #include "bind/Polys.hpp"
 
-#include <new>
-#include <typeinfo>
+#include "wxl/formats/WmoFormat.hpp"
 #include "wxl/offsets/CMapObj.hpp"
+
+#include <cstdint>
 
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::client;
-
     namespace
     {
-        namespace stock
+        constexpr int32_t kNoGroundType = -1;
+
+        /// CMapObj::GetGroup (thiscall): the root's group at `index`, null when it is not loaded; `acceptUnloaded` 0.
+        using GetGroupFn = client::CMapObjGroup*(__fastcall*)(client::CMapObj* root, void* edx, int32_t index, int32_t acceptUnloaded);
+
+        int32_t MaterialGroundType(const client::CMapObj* root, uint32_t material)
         {
-            inline const auto CMapObj_GetGroup = reinterpret_cast<CMapObjGroup *(__fastcall*)(CMapObj*, void*, int32_t, int32_t)>(::wxl::offsets::CMapObj::GetGroup);
+            return static_cast<int32_t>(root->m_materialList[material].m_groundType);
         }
     }
 
-    // CMapObjDef::GetGroundType (wxl::offsets::CMapObjDef::GetGroundType, thiscall).
-    int32_t __fastcall CMapObjDef_GetGroundType(CMapObjDef* self, void* /* edx */, uint32_t groupNum, uint16_t faceIndex)
+    int32_t __fastcall CMapObjDef_GetGroundType(client::CMapObjDef* self, void*, uint32_t groupNum, uint16_t faceIndex)
     {
-        CMapObjGroup* group = stock::CMapObj_GetGroup(self->m_owner, nullptr, groupNum, 0);
+        namespace wmo = ::wxl::formats::wmo;
 
-        if (group && faceIndex < group->m_polyListSize) {
-            // MPY2: MOQG's ground type where the face carries one, else its material's (none: no ground type).
-            int32_t groundType;
-            if (bind::QueryGroundType(group, faceIndex, groundType)) {
-                return groundType;
-            }
+        client::CMapObj* root = self->m_owner;
+        const auto getGroup = reinterpret_cast<GetGroupFn>(wxl::offsets::CMapObj::GetGroup);
+        const client::CMapObjGroup* group = getGroup(root, nullptr, static_cast<int32_t>(groupNum), 0);
+        if (!group || faceIndex >= static_cast<uint32_t>(group->m_polyListSize))
+            return kNoGroundType;
 
-            const uint32_t size = bind::PolySize(group);
-            if (size == wxl::formats::wmo::kWidePolySize) {
-                const uint32_t material = bind::FaceMaterial(group->m_polyList, faceIndex, size,
-                                                             static_cast<uint32_t>(self->m_owner->m_materialsCount));
-                return bind::NoMaterial(material, size) ? -1 : self->m_owner->m_materialList[material].m_groundType;
-            }
+        const uint32_t recordSize = bind::PolySize(group);
+        if (recordSize != wmo::kWidePolySize)
+            return MaterialGroundType(root, group->m_polyList[faceIndex].m_materialId);   // MOPY: no bound, as the client
 
-            SMOPoly* poly = &group->m_polyList[faceIndex];
-
-            if (poly) {
-                return self->m_owner->m_materialList[poly->m_materialId].m_groundType;
-            }
-        }
-
-        return -1;
+        int32_t fromFile = 0;
+        if (bind::QueryGroundType(group, faceIndex, fromFile))
+            return fromFile;
+        const uint32_t material = bind::FaceMaterial(group->m_polyList, faceIndex, recordSize,
+                                                     static_cast<uint32_t>(root->m_materialsCount));
+        if (bind::NoMaterial(material, recordSize))
+            return kNoGroundType;
+        return MaterialGroundType(root, material);
     }
 }

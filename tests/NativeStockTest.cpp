@@ -33,6 +33,7 @@
 #include "wxl/offsets/World.hpp"
 #include "wxl/offsets/BspQuery.hpp"
 #include "wxl/offsets/CMapObj.hpp"
+#include "wxl/offsets/CMapObjDef.hpp"
 #include "wxl/offsets/CMapObjGroup.hpp"
 #include "wxl/offsets/CWorldScene.hpp"
 #include "wxl/offsets/CShaderEffect.hpp"
@@ -348,6 +349,8 @@ namespace
 
 #include "NativeNewerFiles.inl"
 #include "NativeQueries.inl"
+#include "CleanroomQueriesTest.inl"
+#include "CleanroomLightingTest.inl"
 #include "NativeLevels.inl"
 #include "NativeLodBases.inl"
 #include "NativeLodDraw.inl"
@@ -397,6 +400,10 @@ int main(int argc, char** argv)
     polyq::RecordBoxQueries();
     WidePolys();
     LargeLeaf();
+    CleanroomQueryEnd();
+    CleanroomGroundType();
+    CleanroomSegmentLink();
+    CleanroomLighting();
     LodLevels();
     LodLifetime();
     LodDraw();
