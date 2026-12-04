@@ -5,6 +5,7 @@
 
 #include "wxl/Log.hpp"
 #include "wxl/mem/Accounts.hpp"
+#include "wxl/offsets/free/H.hpp"
 
 #include <cstring>
 
@@ -102,6 +103,20 @@ namespace wxl_modern_wmo::bind
             return nullptr;
         const uint32_t at = Find(root);
         return at < kSlots ? g_slots[at] : nullptr;
+    }
+
+    void ReleaseTextures(const gen::CMapObj* root)
+    {
+        RootSide* side = SideOf(root);
+        if (!side || !side->materials)
+            return;
+        const auto close = reinterpret_cast<void(__cdecl*)(void*)>(::wxl::offsets::HandleClose);
+        for (uint32_t i = 0; i < side->materialCount; ++i)
+            for (gen::CTexture*& texture : side->materials[i].textures)
+                if (texture) {
+                    close(texture);
+                    texture = nullptr;
+                }
     }
 
     void ReleaseRoot(const gen::CMapObj* root)

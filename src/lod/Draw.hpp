@@ -55,9 +55,13 @@ namespace wxl_modern_wmo::lod
         gen::CMapObjGroup* m_saved = nullptr;
     };
 
+    /// Whether the root draws on the client's unified path (its header's flag), the one our programs are bound on.
+    bool Unified(const gen::CMapObj* root);
+
     /// The client's draw of a group (`draw`) under its pick: not made for a group skipped, nor for one `hidden` says
     /// is hidden (it is asked with the pick: a group in a cross-fade is drawn as the fade wants), else made with the
-    /// level group in the slot and the base back after, whatever way the draw returns.
+    /// level group in the slot and the base back after, whatever way the draw returns. A cross-fade draws both levels
+    /// where our pixel programs are ready (each keeps its share of the pixels), else the level holding most of them.
     template <class Hidden, class Draw>
     void DrawPicked(gen::CMapObj* root, uint32_t index, const gen::C44Matrix* invMat, Hidden&& hidden, Draw&& draw)
     {
@@ -72,8 +76,25 @@ namespace wxl_modern_wmo::lod
             g_drawLevel = 0;
             return;
         }
-        // The client's programs keep no share of a draw's pixels: a cross-fade draws whole the one level holding most of
-        // them (the entering one from half the fade on). Both drawn whole would fight for the same depth.
+        // A root drawn on the unified path with our pixel programs ready: both levels drawn, each keeping its share of the
+        // pixels (the entering one those whose screen-door threshold is below the mix, the leaving one the others), so
+        // every pixel is drawn once and none twice. A draw that cannot keep any pixel is not made.
+        if (fade::ProgramsReady() && Unified(root)) {
+            const auto level = [&](fade::Role role, bool empty, gen::CMapObjGroup* group, uint32_t file) {
+                if (empty || !fade::Draws(role, pick.mix))
+                    return;
+                const fade::Scope scope(role, pick.mix, pick.mirrored, true);
+                const Slot slot(root, index, group);
+                g_drawLevel = group ? file : 0;
+                draw();
+                g_drawLevel = 0;
+            };
+            level(fade::Role::kEnter, pick.enterEmpty, pick.group, pick.level);
+            level(fade::Role::kLeave, pick.leaveEmpty, pick.leaving, pick.leavingLevel);
+            return;
+        }
+        // Without them the client's programs keep no share of a draw's pixels: a cross-fade draws whole the one level
+        // holding most of them (the entering one from half the fade on). Both drawn whole would fight for the same depth.
         const bool entering = pick.mix >= 0.5f;
         if (entering ? pick.enterEmpty : pick.leaveEmpty)
             return;

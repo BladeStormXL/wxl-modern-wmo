@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The settings of the group draw: the decal depth bias, the empty group skip and the green placeholder guard.
+// The settings of the group draw: the decal depth bias, the empty group skip, the green placeholder guard and the four-layer shader's fade colour.
 
 #pragma once
 
@@ -31,4 +31,8 @@ struct WXL_SETTINGS("ModernWmo") ModernWmoDrawSettings
     /// emptied (it reads at most an environment map there, which then adds nothing), and the
     /// draw is logged once for each root and material. Off: logged only.
     WXL_SETTING() bool GreenGuard = true;
+    /// The grey (0 black, 1 white) that the four-layer shader (23) fades its layers to by the second colour's alpha (MOC2):
+    /// lerp(layers, grey, alpha). The value retail uses is not known; 0.5843 is the diffuse colour of the shader 23
+    /// materials seen (0xFF959595), 0 would darken the layers by the alpha. Followed at once.
+    WXL_SETTING(range(0, 1), step = 0.01) float Layer23FadeTint = 0.5843f;
 };

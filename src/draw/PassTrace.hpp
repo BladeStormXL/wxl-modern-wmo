@@ -32,6 +32,8 @@ namespace wxl_modern_wmo::draw::trace
         kFreshBatches,   ///< the batch loop of the groups drawn for the first time, whole
         kFreshDraw,      ///< of it: the device's draw calls (state sync and Direct3D)
         kFreshPending,   ///< of those: the draws with a texture the device had yet to make or fill
+        kPrograms,       ///< a family of our programs made on the device (ShaderCreate)
+        kStream,         ///< our second vertex stream's block made or filled
         kCount
     };
 

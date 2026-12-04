@@ -15,6 +15,7 @@ struct wxl::SettingsTraits<::ModernWmoDrawSettings>
         {"DecalsPerFrame", WXL_SETTING_KIND_INTEGER, "The groups whose geometry is read for such batches a frame at most (2 to 5 ms for a large group, at its first\ndraw): a new district no longer reads sixteen in one frame. A group waiting its turn is drawn without the bias\nuntil then (a few frames: its decals may flicker that long). 2 is a guess. 0: every group at its first draw.\nFollowed at once.", 0.0, 64.0, 1.0, "slider"},
         {"SkipEmptyGroups", WXL_SETTING_KIND_BOOL, "A draw of a group none of whose batches is left to draw (all drawn already this frame through another portal, or\noutside the view: the batch cull, the client's own test) is given back before the group's buffers, and states\nare set: the batch tests read the frustum alone and are made first. Off: the buffers and states set, then\nno batch drawn, as the client does. Nothing drawn changes. Followed at once; the line \"batch cull\" counts them.", 0.0, -1.0, 0.0, "checkbox"},
         {"GreenGuard", WXL_SETTING_KIND_BOOL, "A newer material whose first texture the file leaves at 0 gets the client's green placeholder from CreateMaterial\n(createcrappygreentexture.blp); at each draw of the colour pass a stage still holding it for a newer material is\nemptied (it reads at most an environment map there, which then adds nothing), and the\ndraw is logged once for each root and material. Off: logged only.", 0.0, -1.0, 0.0, "checkbox"},
+        {"Layer23FadeTint", WXL_SETTING_KIND_NUMBER, "The grey (0 black, 1 white) that the four-layer shader (23) fades its layers to by the second colour's alpha (MOC2):\nlerp(layers, grey, alpha). The value retail uses is not known; 0.5843 is the diffuse colour of the shader 23\nmaterials seen (0xFF959595), 0 would darken the layers by the alpha. Followed at once.", 0.0, 1.0, 0.01, "slider"},
     };
     template <class Self, class F>
     static void Each(Self& s, F&& f)
@@ -24,5 +25,6 @@ struct wxl::SettingsTraits<::ModernWmoDrawSettings>
         f(kInfos[2], s.DecalsPerFrame);
         f(kInfos[3], s.SkipEmptyGroups);
         f(kInfos[4], s.GreenGuard);
+        f(kInfos[5], s.Layer23FadeTint);
     }
 };

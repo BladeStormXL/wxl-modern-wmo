@@ -2,7 +2,8 @@
 // CMapObjGroup::Create: a newer group's header found by tag, the group left out (kept loaded and empty) when the
 // client could not read it safely (wide indices, no BSP, cut short), its liquid typed by the client's tables, each
 // batch's material by its wide id, no portal attenuation without vertex colours, an unreachable group's batches not drawn;
-// a LOD level's group made render only (bind/LevelBuild), out of the root's lists.
+// a LOD level's group made render only (bind/LevelBuild), out of the root's lists; a group read by our programs of a
+// newer shader carries the client's two-layer vertices.
 
 // baseline: gen/CMapObjGroup_Create.gen.cpp 0xeaae801f6094b187
 
@@ -18,6 +19,7 @@
 #include "bind/LevelBuild.hpp"
 #include "native/Natives.hpp"
 #include "bind/Features.hpp"
+#include "draw/Retail.hpp"
 
 #include "wxl/Log.hpp"
 
@@ -300,7 +302,8 @@ namespace wxl_modern_wmo::native
 
         for (uint32_t i = 0; i < batchCount; i++) {
             const uint32_t material = bind::BatchMaterial(self->m_batchList[i], mapObj);
-            if (mapObj->m_materialList[material].m_shader == 6) {
+            // The composite, and the newer materials our programs draw with a second colour or coordinates.
+            if (mapObj->m_materialList[material].m_shader == 6 || draw::ReadsTwoLayers(mapObj, material)) {
                 self->m_unkLoadedFlag |= 0x8;
                 return;
             }

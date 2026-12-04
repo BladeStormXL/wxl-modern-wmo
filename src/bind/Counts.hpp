@@ -36,6 +36,14 @@ namespace wxl_modern_wmo::bind
         uint32_t lodGroupInfo2 = 0;  ///< roots with MGI2 (read, not applied)
         uint32_t unnamed = 0;        ///< FileDataIDs nothing names
         uint32_t absentTextures = 0; ///< texture files not in the archives
+        uint32_t programBatches = 0;     ///< batches drawn by our programs
+        uint32_t programFallbacks = 0;   ///< batches of a newer shader our programs could not draw (their stock family drew)
+        uint32_t programSlotsStoodIn = 0; ///< texture slots a named but absent file left to the first colour texture
+        uint32_t programSlotsUnused = 0;  ///< texture slots a material leaves at FileDataID 0 (the first colour texture bound)
+        uint32_t fadeEnter = 0, fadeLeave = 0;   ///< batches drawn in a level cross-fade, by the level's role
+        uint32_t fadeDithered[24] = {};  ///< of those, drawn dithered by our programs, by shader id
+        uint32_t fadeExcluded[24] = {};  ///< and not dithered, by shader id
+        uint32_t fadeSkipped = 0;        ///< not dithered and left to the level holding most of the pixels
     };
 
     Counts& GetCounts();

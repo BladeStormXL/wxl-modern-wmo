@@ -187,6 +187,7 @@ namespace wxl_modern_wmo::native
             }
         }
 
+        batches.End();
         if (fresh)
             trace::Add(trace::Part::kFreshBatches, trace::Now() - freshBatches);
         if (batches.slopeSet)

@@ -6,6 +6,7 @@
 #include "bind/Names.hpp"
 #include "draw/DiagnosticsSettings.settings.hpp"
 #include "draw/DrawSettings.settings.hpp"
+#include "draw/Programs.hpp"
 #include "lod/LodSettings.settings.hpp"
 #include "minimap/MinimapSettings.settings.hpp"
 #include "native/Install.hpp"
@@ -45,6 +46,10 @@ class ModernWmo : public Extension
         m_occlusion.Start();
         m_minimap.Start();
         g_fdid.OnReady([](Fdid&) { wxl_modern_wmo::bind::SetNameSource(&NameFromService); });
+        // The map object programs compiled (or read from the cache) before the client makes its device; a program that
+        // cannot be made leaves its shader ids to the client's stock families.
+        if (m_native.Values().Enabled)
+            wxl_modern_wmo::draw::programs::Adopt(wxl_modern_wmo::draw::programs::Build({}));
         wxl_modern_wmo::InstallNative({m_native.Values(), m_lod.Values(), m_draw.Values(), m_diagnostics.Values(),
                                        m_occlusion.Values(), m_minimap.Values()});
     }

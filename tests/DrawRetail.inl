@@ -1,10 +1,11 @@
-// The draw test's newer root: its batches of newer shaders drawn through the client's stock families.
+// The draw test's newer root: its batches of newer shaders drawn through the client's stock families (our programs not
+// made) and by our programs (compiled here).
 // Part of DrawTest.cpp: inside its anonymous namespace, after its helpers.
 
     /// A newer root's group with a four-layer batch (shader 23) and a two-layer environment batch (shader 7): each
     /// material takes the client's stock family of its form, and the batches are drawn with no program, vertex format
     /// or constant of ours, whatever extra coordinate sets and MOC2 the group file carries.
-    void RetailUnified()
+    void RetailStock()
     {
         bind::SetNameSource(&FakeNames);
         g_files = {"world\\a.blp", "world\\b.blp", "world\\c.blp", "world\\d.blp", "world\\e.blp"};

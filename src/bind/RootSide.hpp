@@ -10,12 +10,19 @@
 
 namespace wxl_modern_wmo::bind
 {
+    /// The texture ids a material names past its first two (texture_3, color_2, flags_2, then its four runtime words), for
+    /// the newer shaders that read up to nine textures.
+    inline constexpr uint32_t kExtraIds = 7;
+
     /// A material's runtime area (+0x38, +0x3C, where the client keeps its two texture handles) and its shader as
-    /// the file gives them, kept before the client writes there.
+    /// the file gives them, kept before the client writes there, with the textures our programs read past the client's.
     struct MaterialSide
     {
         uint32_t runtime[2];
         uint32_t shader;
+        uint32_t extra[kExtraIds];       ///< the ids of the slots 2 to 8 (slot 1 is texture_2)
+        uint32_t extraCount;             ///< how many of them the file holds
+        gen::CTexture* textures[9];      ///< slot k, loaded for the programs that read it (slot 0 is the client's); null: none
     };
 
     struct RootSide
@@ -65,6 +72,9 @@ namespace wxl_modern_wmo::bind
 
     /// The side of a root, or null: a root of the client's own layout.
     RootSide* SideOf(const gen::CMapObj* root);
+
+    /// Closes the textures our programs loaded for a root's materials (before the client's own free of the root).
+    void ReleaseTextures(const gen::CMapObj* root);
 
     /// Releases a root's side when the client frees the root, and every side (the map goes).
     void ReleaseRoot(const gen::CMapObj* root);

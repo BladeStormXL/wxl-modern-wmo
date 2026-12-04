@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CMapObj::CreateMaterial at any material index: a newer root's textures by FileDataID (absent files as the client's
-// own placeholder), a shader the client has no program for drawn by its stock family's.
+// own placeholder), a shader the client has no program for drawn by its stock family's, and the textures our programs of
+// that shader read past the client's.
 
 // baseline: gen/CMapObj_CreateMaterial.gen.cpp 0x2971a11966f3bc3b
 
 #include "draw/GreenWatch.hpp"
+#include "draw/Programs.hpp"
 #include "gen/Types.gen.hpp"
 #include "bind/Counts.hpp"
 #include "bind/FileCheck.hpp"
@@ -49,6 +51,13 @@ namespace wxl_modern_wmo::native
         }
     }
 
+    namespace
+    {
+        /// The textures our programs of a newer shader read past the client's: texture_2 where the client left it out
+        /// (its mapped family reads none), then the ids the file names past it. A slot at FileDataID 0 is left empty.
+        void LoadProgramTextures(bind::MaterialSide& kept, SMOMaterial& material, uint32_t shader);
+    }
+
     // SMOMaterial::Textures, inlined in Wow.exe: a function of its own here.
     static CTexture ** __cdecl SMOMaterial_Textures(SMOMaterial* self)
     {
@@ -81,6 +90,9 @@ namespace wxl_modern_wmo::native
         const char* texture1;
         const char* texture2;
         char name1[bind::kNameSize], name2[bind::kNameSize];
+
+        const uint32_t fileShader = side && side->savedMaterials && texture < side->materialCount ? side->materials[texture].shader
+                                                                                                  : material.m_shader;
 
         if (side && side->textureIds) {
             texture1 = TextureById(material.m_texture1, name1);
@@ -143,6 +155,27 @@ namespace wxl_modern_wmo::native
             SMOMaterial_Textures(&(material))[1] = stock::CMap_LoadTexture(texture2);
         } else {
             SMOMaterial_Textures(&(material))[1] = nullptr;
+        }
+
+        if (side && side->textureIds && side->savedMaterials && texture < side->materialCount && fileShader >= limits::kStockShaders)
+            LoadProgramTextures(side->materials[texture], material, fileShader);
+    }
+
+    namespace
+    {
+        void LoadProgramTextures(bind::MaterialSide& kept, SMOMaterial& material, uint32_t shader)
+        {
+            if (!draw::programs::Usable(shader))
+                return;
+            const limits::Retail retail = limits::RetailOf(shader);
+            char name[bind::kNameSize];
+            for (uint32_t slot = 1; slot < retail.effect.textures && slot < 9; ++slot) {
+                if (kept.textures[slot] || (slot == 1 && SMOMaterial_Textures(&(material))[1]))
+                    continue;
+                const uint32_t id = slot == 1 ? material.m_texture2 : slot - 2 < kept.extraCount ? kept.extra[slot - 2] : 0;
+                if (const char* file = TextureById(id, name))
+                    kept.textures[slot] = stock::CMap_LoadTexture(file);
+            }
         }
     }
 }

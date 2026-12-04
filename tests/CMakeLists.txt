@@ -19,6 +19,15 @@ wxl_add_unit_test(wxl-modern-wmo-occlusion-decide SOURCES OcclusionDecideTest.cp
 wxl_add_unit_test(wxl-modern-wmo-split-groups SOURCES SplitGroupsTest.cpp "${PROJECT_SOURCE_DIR}/src/bind/SplitGroups.cpp"
                   INCLUDE "${PROJECT_SOURCE_DIR}/src" LINK WarcraftXL::sdk)
 
+# Our map object programs: the families, the container's form of a compiled program, the cache on disk, and every program
+# compiled through the SDK's helper (skipped without d3dcompiler_47.dll).
+wxl_add_unit_test(wxl-modern-wmo-programs SOURCES ProgramsTest.cpp
+                  "${PROJECT_SOURCE_DIR}/src/draw/ProgramBuild.cpp" "${PROJECT_SOURCE_DIR}/src/draw/ProgramCache.cpp"
+                  "${PROJECT_SOURCE_DIR}/src/draw/ProgramCode.cpp" "${PROJECT_SOURCE_DIR}/src/draw/ProgramFamilies.cpp"
+                  INCLUDE "${PROJECT_SOURCE_DIR}/src" LINK WarcraftXL::sdk)
+wxl_modern_wmo_embed_programs(wxl-modern-wmo-programs)
+set_tests_properties(wxl-modern-wmo-programs PROPERTIES SKIP_RETURN_CODE 77)
+
 add_executable(wxl-modern-wmo-corpus CorpusCoverage.cpp)
 set_target_properties(wxl-modern-wmo-corpus PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -43,12 +52,14 @@ list(FILTER WXL_MODERN_WMO_NATIVE EXCLUDE REGEX "/Install.cpp$")
 wxl_add_stock_test(wxl-modern-wmo-native SOURCES NativeStockTest.cpp ${WXL_MODERN_WMO_NATIVE}
                    LINK WarcraftXL::sdk)
 target_include_directories(wxl-modern-wmo-native PRIVATE "${PROJECT_SOURCE_DIR}/src")
+wxl_modern_wmo_embed_programs(wxl-modern-wmo-native)
 set_tests_properties(wxl-modern-wmo-native PROPERTIES ENVIRONMENT "WXL_STOCK_WMO=${WXL_STOCK_WMO}")
 # Every root of a corpus and its groups through the native load and Wow.exe's BSP ray query (WXL_CORPUS_DIR, and
 # WXL_LISTFILE for names by FileDataID; skipped without).
 wxl_add_stock_test(wxl-modern-wmo-retail-corpus SOURCES RetailCorpus.cpp ${WXL_MODERN_WMO_NATIVE}
                    LINK WarcraftXL::sdk wxl-modern-wmo-format)
 target_include_directories(wxl-modern-wmo-retail-corpus PRIVATE "${PROJECT_SOURCE_DIR}/src")
+wxl_modern_wmo_embed_programs(wxl-modern-wmo-retail-corpus)
 set(WXL_LISTFILE "$ENV{WXL_LISTFILE}" CACHE FILEPATH "A listfile (id;path) naming the corpus' files by FileDataID")
 set(WXL_CORPUS_FILES "$ENV{WXL_CORPUS_FILES}" CACHE STRING "Folders whose files the client also sees (textures, models), ';' between them")
 # A list of folders keeps its ';' inside the one variable (ENVIRONMENT splits on unescaped ones).
@@ -58,11 +69,12 @@ set_tests_properties(wxl-modern-wmo-retail-corpus PROPERTIES LABELS corpus
                      ENVIRONMENT "WXL_CORPUS_DIR=${WXL_CORPUS_DIRS};WXL_LISTFILE=${WXL_LISTFILE};WXL_CORPUS_FILES=${WXL_CORPUS_FILE_DIRS}")
 
 # The classic path's interior draw and the unified draw beside Wow.exe's own, a newer root's batches drawn through the
-# client's stock families, and the outdoor gate's rule over stock groups (skipped without $WXL_WOW_EXE; WXL_STOCK_WMO
-# adds every stock group).
+# client's stock families and by our programs (compiled by the test; that part skipped without d3dcompiler_47.dll), and
+# the outdoor gate's rule over stock groups (skipped without $WXL_WOW_EXE; WXL_STOCK_WMO adds every stock group).
 wxl_add_stock_test(wxl-modern-wmo-draw SOURCES DrawTest.cpp ${WXL_MODERN_WMO_NATIVE}
                    LINK WarcraftXL::sdk)
 target_include_directories(wxl-modern-wmo-draw PRIVATE "${PROJECT_SOURCE_DIR}/src")
+wxl_modern_wmo_embed_programs(wxl-modern-wmo-draw)
 set_tests_properties(wxl-modern-wmo-draw PROPERTIES ENVIRONMENT "WXL_STOCK_WMO=${WXL_STOCK_WMO}")
 
 # A placement's scale on its instance through Wow.exe's own matrix, ray, prepare and doodad code (skipped without

@@ -12,7 +12,7 @@ namespace wxl_modern_wmo::lod::fade
         constexpr uint8_t kBayer[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
         Role g_role = Role::kNone;
         float g_mix = 1.0f;
-        bool g_mirrored = false;
+        bool g_mirrored = false, g_dithering = false, g_programs = false;
         uint32_t g_serial = 1;
     }
 
@@ -57,18 +57,22 @@ namespace wxl_modern_wmo::lod::fade
         return std::clamp(mix + std::max(seconds, 0.0f) / duration, 0.0f, 1.0f);
     }
 
+    void SetPrograms(bool ready) { g_programs = ready; }
+    bool ProgramsReady() { return g_programs; }
+
     Role CurrentRole() { return g_role; }
+    bool Dithering() { return g_dithering; }
     float CurrentMix() { return g_mix; }
     uint32_t Serial() { return g_serial; }
     bool CurrentMirrored() { return g_mirrored; }
 
-    Scope::Scope(Role role, float mix, bool mirrored)
+    Scope::Scope(Role role, float mix, bool mirrored, bool dithered)
     {
-        g_role = role, g_mix = mix, g_mirrored = mirrored;
+        g_role = role, g_mix = mix, g_mirrored = mirrored, g_dithering = dithered;
         ++g_serial;
     }
     Scope::~Scope()
     {
-        g_role = Role::kNone, g_mix = 1.0f, g_mirrored = false;
+        g_role = Role::kNone, g_mix = 1.0f, g_mirrored = false, g_dithering = false;
     }
 }

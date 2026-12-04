@@ -16,6 +16,7 @@ namespace wxl_modern_wmo::draw
         bool debug = false;        ///< the diagnostics that cost per batch (the level groups' draws told once each)
         bool greenGuard = true;    ///< the client's green placeholder emptied from a newer material's draw (draw/GreenWatch.hpp)
         bool drawStats = true;     ///< the colour pass's draws counted and timed one frame in eight (draw/DrawStats.hpp)
+        float layerTint = 0.5843f; ///< the grey the four-layer shader fades its layers to by MOC2's alpha (draw/Retail.hpp)
     };
 
     inline Config g_config;

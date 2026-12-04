@@ -21,6 +21,7 @@ namespace wxl_modern_wmo::draw
         g_config.debug = diagnostics.Debug;
         g_config.drawStats = diagnostics.DrawStats;
         g_config.greenGuard = draw.GreenGuard;
+        g_config.layerTint = draw.Layer23FadeTint;
     }
 
     void Follow(const ModernWmoDrawSettings* draw, const ModernWmoDiagnosticsSettings* diagnostics)

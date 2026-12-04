@@ -41,8 +41,15 @@ namespace wxl_modern_wmo::lod::fade
     /// pattern fixed on the screen keeps the entering level's pixels below the mix, the returning level's are above).
     inline float Reverse(float mix) { return 1.0f - mix; }
 
+    /// Whether a cross-fade can be dithered: the pixel programs that keep a share of each level's pixels are ready (the
+    /// installer sets it). Off: a cross-fade draws the one level holding most of the share, whole.
+    void SetPrograms(bool ready);
+    bool ProgramsReady();
+
     /// The draw in progress (read by the diagnostics): set around a group's draws.
     Role CurrentRole();
+    /// Whether the draw in progress is one of the two draws of a dithered cross-fade (not a level drawn whole in a fade's role).
+    bool Dithering();
     float CurrentMix();
     /// Changes with every Scope (a draw's row is set once per draw, not once per batch).
     uint32_t Serial();
@@ -50,7 +57,8 @@ namespace wxl_modern_wmo::lod::fade
     class Scope
     {
     public:
-        Scope(Role role, float mix, bool mirrored = false);
+        /// `dithered`: this draw and the other level's together keep every pixel once (a draw of one level alone is whole).
+        Scope(Role role, float mix, bool mirrored = false, bool dithered = false);
         ~Scope();
         Scope(const Scope&) = delete;
         Scope& operator=(const Scope&) = delete;

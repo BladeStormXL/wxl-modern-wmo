@@ -31,6 +31,16 @@ wxl_add_extension(wxl-modern-wmo
     LINK WarcraftXL::offsets wxl-modern-wmo-format)
 target_include_directories(wxl-modern-wmo PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
+# Our map object programs: the HLSL of programs/ embedded as text (MapObjCommon.hlsl.hpp and the others, constants
+# kMapObjCommonHlsl and the others) and compiled when the extension starts (src/draw/ProgramBuild.cpp). Every target that
+# builds that file embeds them.
+function(wxl_modern_wmo_embed_programs target)
+    foreach(name Common Vertex Pixel)
+        wxl_embed_text(${target} "MapObj${name}.hlsl.hpp" "kMapObj${name}Hlsl" "${PROJECT_SOURCE_DIR}/programs/MapObj${name}.hlsl")
+    endforeach()
+endfunction()
+wxl_modern_wmo_embed_programs(wxl-modern-wmo)
+
 enable_testing()
 wxl_add_load_test(wxl-modern-wmo)
 wxl_add_baseline_check(wxl-modern-wmo SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src")

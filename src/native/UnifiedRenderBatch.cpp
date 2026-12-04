@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CMapObj::UnifiedRender's draw of one batch: its material and textures, the client's states, the decal depth bias, the
-// green placeholder's watch, and the device's draws, timed on the frames the draw statistics and the pass trace measure.
+// green placeholder's watch, our programs of a newer shader, and the device's draws, timed on the frames the draw
+// statistics and the pass trace measure.
 
 #include "native/UnifiedRenderBatch.hpp"
 
@@ -10,6 +11,8 @@
 #include "draw/DrawStats.hpp"
 #include "draw/Gx.hpp"
 #include "draw/PassTrace.hpp"
+#include "draw/Programs.hpp"
+#include "draw/Retail.hpp"
 
 namespace wxl_modern_wmo::native::unified
 {
@@ -25,10 +28,36 @@ namespace wxl_modern_wmo::native::unified
           _defaultTex(defaultTex)
     {
         _greenBatch.root = root, _greenBatch.group = group;
+        ::wxl_modern_wmo::draw::NewGroup();
+    }
+
+    void GroupDraw::End()
+    {
+        if (_streamsOn)
+            stock::CMapObjGroup_SetVertexVB(_group, nullptr);
+        _streamsOn = false;
+    }
+
+    void GroupDraw::Select(SMOBatch& batch, uint32_t shader)
+    {
+        _bound = {};
+        if (!stock::CShaderEffect_s_enableShaders)
+            return;
+        const uint32_t materialIndex = bind::BatchMaterial(batch, _root);
+        _bound = ::wxl_modern_wmo::draw::BindRetail(_root, _group, _root->m_materialList[materialIndex], materialIndex, shader, &_streamsOn);
+        // The client's own vertex format back for a batch that does not read our stream.
+        if (_streamsOn && !_bound.streams) {
+            stock::CMapObjGroup_SetVertexVB(_group, nullptr);
+            _streamsOn = false;
+        }
     }
 
     void GroupDraw::Issue(CGxBatch& gxBatch, uint32_t i)
     {
+        if (_bound.skip) {
+            _bound = {};
+            return;
+        }
         _greenBatch.transition = i < static_cast<uint32_t>(_group->m_transparencyBatchesCount);
         _greenBatch.sample = _sample;
         const uint64_t greenStart = _sample ? stats::Now() : 0;
@@ -52,6 +81,8 @@ namespace wxl_modern_wmo::native::unified
         if (_sample)
             stats::AfterDraw(stats::Now() - t);
         ++draws;
+        ::wxl_modern_wmo::draw::Unbind(_group, _bound, true);
+        _bound = {};
     }
 
     void GroupDraw::DrawBatch(uint32_t i, SMOBatch& batch)
@@ -153,6 +184,7 @@ namespace wxl_modern_wmo::native::unified
             GxRsSet(GxRs_BlendingMode, static_cast<int32_t>(material.m_blendMode));
             stock::CShaderEffect_SetAlphaRefDefault();
             stock::CMapObj_SelectWorldShaders();
+            Select(batch, shader);
             CGxBatch draw;
             draw.m_primType = GxPrim_Triangles;
             draw.m_start = batch.m_indexStart;
@@ -176,6 +208,7 @@ namespace wxl_modern_wmo::native::unified
             GxRsSet(GxRs_BlendingMode, static_cast<int32_t>(9));
             stock::CShaderEffect_SetAlphaRefDefault();
             stock::CMapObj_SelectWorldShaders();
+            Select(batch, shader);
             CGxBatch draw;
             draw.m_primType = GxPrim_Triangles;
             draw.m_start = batch.m_indexStart;
@@ -195,6 +228,7 @@ namespace wxl_modern_wmo::native::unified
             GxRsSet(GxRs_BlendingMode, static_cast<int32_t>(7));
             stock::CShaderEffect_SetAlphaRefDefault();
             stock::CMapObj_SelectWorldShaders();
+            Select(batch, shader);
             CGxBatch draw2;
             draw2.m_primType = GxPrim_Triangles;
             draw2.m_start = batch.m_indexStart;

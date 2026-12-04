@@ -25,8 +25,9 @@ versions that read the newer chunks themselves: no file is converted, on disk or
   past the client's 8,192-face cap.
 - **Liquids.** A newer group's liquid is drawn and queried with the type its file gives.
 - **Lighting.** A newer root's ambient colours and its interior doodads' lighting, as newer clients light them.
-- **Newer shaders.** Shader ids 7 to 23 are drawn by the client's stock map object shader family nearest their form
-  (below).
+- **Newer shaders.** Shader ids 7 to 9, 11 to 13, 15, 17 to 21 and 23 are drawn by this extension's own programs,
+  compiled when the game starts; the others, and any id whose program could not be made, by the client's stock map object
+  shader family nearest their form (below).
 - **Levels of detail.** A newer root's LOD groups drawn in place of a far placement's base groups, and the horizon
   drawn past the client's 256 groups.
 - **Occlusion.** Groups surely hidden behind the terrain and the map objects drawn in the frames before are left
@@ -76,6 +77,7 @@ World of Warcraft\
 | `DrawStats` | `false` | from one frame in eight, the log's `map object draws` lines once a minute: the groups the colour pass draws, their file's batches and why each makes no draw (drawn already, the client's box test, the batch cull, no texture yet, the cross-fade's other level), a transition batch's two passes; at each draw what reaches Direct3D (SetTexture, program changes, the client's other render states, read from its application and hardware states before its sync) and what a sort of each group's opaque batches by program and textures would leave of it; the processor time of the client's states, the draw call, the batch tests and the rest of the group, and a draw call's time by the SetTexture it makes; nothing drawn changes |
 | `Debug` | `false` | diagnostics that cost a little on a batch: the level draw log of the green placeholder watch (see `GreenGuard`); read at start |
 | `GreenGuard` | `true` | a newer material whose first texture the file leaves at 0 gets the client's green placeholder (createcrappygreentexture.blp) from CreateMaterial; at each draw of the colour pass a stage still holding it for a newer material is emptied (it reads an environment map there at most, which then adds nothing), and the draw is logged once for each root and material (file, group, base or level, the cross-fade's role, the shaders); off: logged only; with `Debug`, one line `map object level draw:` for each level group and material (its stages' textures) |
+| `Layer23FadeTint` | `0.5843` | the grey (0 to 1) the four-layer shader (23) fades its layers to by the second colour's alpha (MOC2); retail's value is not known, 0.5843 is the diffuse colour of the shader 23 materials seen, 0 would darken the layers; followed at once |
 | `Occlusion` | `0` | groups surely hidden behind what was drawn of the terrain and the map objects in the frames before: 0 drawn as the client draws them, 1 counted only (every group drawn, the log says what would be left out), 2 left undrawn, 3 no group tested, the pass's depth only handed to the scene for the doodads' occlusion (wxl-modern-m2); a group in a cross-fade, of a game object (it may move), or found seen by the scene's check not long ago is always drawn (needs wxl-modern-scene; followed at once); 0 by default: measured in a city, the groups' own test hides 1 to 8% of them for as much processor time as it saves, and the depth handed to the scene (3) serves the doodads' occlusion alone, which wxl-modern-m2 only counts by default: set 3 with wxl-modern-m2's `Occlusion` 2 |
 | `OcclusionInteriors` | `true` | interior groups too (the client's portals already leave out most hidden ones; followed at once) |
 | `OcclusionDebug` | `0` | 2: the box of every group left undrawn drawn in red over the world; 3: the boxes of the groups drawn again after the scene's check found them seen, in green; 4: the groups of a placement in view that the client's portals leave out (yellow), that a level leaves out (magenta), and ours (red) (followed at once) |
@@ -84,7 +86,7 @@ World of Warcraft\
 
 A feature the owner has validated has no setting: it is always on. These were settings once and are gone from the ini:
 the native readers (roots, groups, materials, doodads and their lighting, skybox, ambient, outdoor gate, scale, wide polys,
-large leaves, liquids), the newer shaders' stock families, LOD and its drop of interiors and orbit distance, split groups and
+large leaves, liquids), the newer shaders' programs, LOD and its drop of interiors and orbit distance, split groups and
 their cull, the shadow merge, the batch cull, blended batches last and the level textures that are not a power of two. The LOD values are constants in `src/lod/Config.hpp`, frozen at the values installed on 2026-11-13: levels start
 at max(550, 900, 1200 yards; 20, 36, 48 radii), hysteresis 0.85, a cross-fade of 0.6 s over a band of 40 yards or 0.1 of the
 start, an orbit falling and rising at 8.33 yards a second up to 50 yards, 0.3 s unseen to take a level at once, a level
@@ -134,14 +136,34 @@ takes ... ms (worst ...), of it the groups' draw ... ms; ... groups live on the 
 
 ### Newer shader ids
 
-The client draws map objects with its shaders 0 to 6. A newer file's ids 7 to 23 are mapped when its materials are made
-to the stock family nearest their form, and the file's id stays beside the root: the two-layer ones (8, 15, 18, 19, 20)
-to the client's composite on the unified path (its diffuse on the classic one), 13 to the composite (its opaque on the
-classic path), the environment metal ones (7, 11, 12, 17) to env metal, the rest (9, 10, 14, 16, 21, 22, 23) to diffuse.
-The client's own lighting, fog, shadows and permutations apply unchanged. The map object programs of this extension
-(`programs/MapObj*.hlsl`) are kept in the tree for a later stage that compiles them when the game launches; until then
-no program of the extension is made, and a cross-fade between two LOD levels draws the level holding most of the share
-(the entering one from half the fade on) whole, with no per-pixel dither.
+The client draws map objects with its shaders 0 to 6. A newer file's ids 7 to 23 are first mapped, when its materials
+are made, to the stock family nearest their form, and the file's id stays beside the root: the two-layer ones (8, 15, 18,
+19, 20) to the client's composite on the unified path (its diffuse on the classic one), 13 to the composite (its opaque
+on the classic path), the environment metal ones (7, 11, 12, 17) to env metal, the rest (9, 10, 14, 16, 21, 22, 23) to
+diffuse.
+
+This extension's own map object programs (`programs/MapObj*.hlsl`) then draw the ids it has a form for, over the client's
+choice for the batch (its permutation, alpha reference, lighting, fog and shadows stay the client's):
+
+| Program | Shader ids |
+|---|---|
+| vertex, one for each coordinate kind | `COMP` 9, 13, 15, 19; `T1_ENV_T2` 11, 12, 17; `COMP_REFL` 7; `COMP_TERRAIN` 8; `COMP_ALPHA` 18, 20; `T1_LOD` 21; `FOUR` 23 |
+| pixel, one for each id | 7, 8, 9, 11, 12, 13, 15, 17, 18, 19, 20, 21, 23 |
+| pixel, cross-fade variant | the same, and the client's own 0, 3, 4, 5, 6 |
+
+Ids 10, 14 (window effects), 16 (the client's diffuse form) and 22 (parallax) have no program and keep their stock family.
+Each program is made in the client's permutations (90 vertex, 16 pixel).
+
+The HLSL is embedded in the DLL as text and compiled to shader model 3.0 when the extension starts (before the client
+makes its device), through `d3dcompiler_47.dll`; the core's progress window shows the work when something has to compile.
+The bytecode is kept in `Cache\wxl-modern-wmo\` under the client's folder, a file for each program named by the hash of
+its source, entry, profile and macros: the next starts read the files and compile nothing, and a damaged or outdated file
+is compiled again. A program that does not compile, or no `d3dcompiler_47.dll`, is logged once with the reason and the
+stock family keeps drawing the ids it serves; the game goes on.
+
+A cross-fade between two LOD levels draws both levels with the fade variants of the programs, each keeping its share of
+the pixels (a 4x4 ordered threshold against the mix) when every variant is made; otherwise it draws whole the level
+holding most of the share (the entering one from half the fade on), with no per-pixel dither.
 
 ## 🛠️ For developers
 
@@ -165,7 +187,7 @@ src/
 ├── native/          the replacements, each started from its baseline (a `// baseline:` line, checked by ctest), and the installer
 ├── bind/            what the replacements keep beside the client: a newer root's FileDataID tables, materials, names
 ├── limits/          the client's limits a newer file meets (the stock family of each newer shader id)
-├── draw/            the colour pass's helpers: batch cull, decals, green placeholder watch, statistics, pass trace
+├── draw/            the colour pass's helpers: batch cull, decals, green placeholder watch, statistics, pass trace, our map object programs (families, compile, cache, device)
 ├── lod/             levels of detail and the horizon
 ├── occlusion/       the groups the scene's occlusion leaves undrawn: the rule (no client), the pass, the counters
 ├── minimap/         the minimap drawn black inside a map object with no tile
@@ -176,15 +198,14 @@ Each module reads its own settings, a struct in its own header (`native/NativeSe
 `minimap/MinimapSettings.hpp`), all in the one `ModernWmo` section of the ini. A module includes only the modules below it
 (`bind`, then `lod`, then `draw` and `occlusion`); `native/Install.cpp` and `Module.cpp` are the only code that reaches them
 all, and the only code that sets what the readers and the draw switch on.
-programs/            the map object programs (HLSL), not built yet
+programs/            the map object programs (HLSL), embedded in the DLL and compiled at start
 tests/               readers, baselines against Wow.exe, draws
 ```
 
 ### Programs
 
-`programs/MapObj*.hlsl` are the map object programs (vs_3_0 / ps_3_0) of the newer shader ids. Nothing in the build
-compiles them and the DLL embeds no bytecode: a later stage compiles them when the game launches. Until then the stock
-families above draw.
+`programs/MapObj*.hlsl` are the map object programs (vs_3_0 / ps_3_0) of the newer shader ids. The build embeds them as
+text (`wxl_embed_text`); no shader compiler runs at build time.
 
 ## ⚡ Build from source
 
@@ -206,10 +227,13 @@ The tests, declared in `tests/CMakeLists.txt`:
 - `wxl-modern-wmo-readers` runs the readers on made-up files; `wxl-modern-wmo-corpus` on every `.wmo` of the folders
   in `WXL_CORPUS_DIR` (separated by `;`: each chunk must have a named handler and fit its layout);
 - `wxl-modern-wmo-baseline` checks that the replaced functions still start from the client's own;
+- `wxl-modern-wmo-programs` compiles every program of every family through the SDK's helper, checks the cache on disk and
+  the shader ids each family covers (skipped, 77, without `d3dcompiler_47.dll`);
 - the stock tests need `WXL_WOW_EXE` (a stock `Wow.exe` 12340, `Wow.exe.orig`): `wxl-modern-wmo-stock` and
   `wxl-modern-wmo-native` run the baselines and the native functions beside Wow.exe's own (with `WXL_STOCK_WMO`, a
   folder of the client's own map object files, every stock root and group too), `wxl-modern-wmo-draw` the classic
-  interior and unified draws, `wxl-modern-wmo-placement-scale` a
+  interior and unified draws and a newer root drawn by the stock families and by our programs (compiled by the test),
+  `wxl-modern-wmo-placement-scale` a
   placement's scale through Wow.exe's own code;
 - `wxl-modern-wmo-retail-corpus` (`WXL_CORPUS_DIR`, `WXL_LISTFILE`) loads every root and its groups through the native
   functions and runs Wow.exe's BSP ray query over each group made;

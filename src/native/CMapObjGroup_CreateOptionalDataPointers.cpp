@@ -10,6 +10,8 @@
 #include "bind/GroupChunks.hpp"
 #include "bind/Liquids.hpp"
 #include "bind/RootSide.hpp"
+#include "draw/Programs.hpp"
+#include "draw/Streams.hpp"
 #include "native/Natives.hpp"
 #include "bind/Features.hpp"
 
@@ -204,5 +206,9 @@ namespace wxl_modern_wmo::native
                 ClearFlag(self, 0x1000000, "its extra MOCV");
             }
         }
+
+        // MOTV 3, MOTV 4 and MOC2, read in place by our programs of the newer shaders as a second vertex stream.
+        if (side && draw::programs::Active())
+            draw::streams::Record(self, g);
     }
 }

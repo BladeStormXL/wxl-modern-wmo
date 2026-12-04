@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CMapObj::InteriorRender and CMapObj::UnifiedRender beside Wow.exe's own (made-up groups, and every classic interior
 // and every unified group of $WXL_STOCK_WMO): the same draw calls in the same order, the same render states and
-// globals. A newer root's batches of newer shaders drawn through the client's stock families (no program, stream or
-// vertex format of ours reaches the device). And the outdoor gate's rule over every stock group, against the rule
+// globals. A newer root's batches of newer shaders drawn through the client's stock families where our programs are not
+// made (no program, stream or vertex format of ours reaches the device), and by our programs, compiled here, where they
+// are (skipped without the shader compiler). And the outdoor gate's rule over every stock group, against the rule
 // written from the group files.
 
 #include "Check.hpp"
@@ -14,7 +15,12 @@
 #include "bind/OutdoorGate.hpp"
 #include "bind/Placement.hpp"
 #include "bind/RootSide.hpp"
+#include "draw/ProgramBuild.hpp"
+#include "draw/Programs.hpp"
+#include "draw/Retail.hpp"
+#include "draw/Streams.hpp"
 #include "limits/Shaders.hpp"
+#include "lod/Fade.hpp"
 #include "native/Natives.hpp"
 
 #include "wxl/offsets/CGxDevice.hpp"
@@ -30,11 +36,17 @@
 #include "wxl/offsets/free/T.hpp"
 
 #include "wxl/corpus/Corpus.hpp"
+#include "wxl/d3d9/Programs.hpp"
+#include "wxl/offsets/CGxShader.hpp"
+#include "wxl/offsets/VBBList.hpp"
 
+#include <array>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -46,6 +58,8 @@ namespace
     namespace native = wxl_modern_wmo::native;
     namespace bind = wxl_modern_wmo::bind;
     namespace limits = wxl_modern_wmo::limits;
+    namespace draw = wxl_modern_wmo::draw;
+    namespace lod = wxl_modern_wmo::lod;
     using namespace fixture;
     using test::Check;
 
@@ -97,8 +111,8 @@ namespace
 
     // The client's heap (the group files' buffers), and the vertex format and mask calls, which a draw through the
     // client's stock families never makes.
-    void* __stdcall HeapAlloc(size_t size, const char*, int32_t, uint32_t) { return std::calloc(size ? size : 1, 1); }
-    int32_t __stdcall HeapFree(void* p, const char*, int32_t, uint32_t) { std::free(p); return 1; }
+    void* __stdcall ClientHeapAlloc(size_t size, const char*, int32_t, uint32_t) { return std::calloc(size ? size : 1, 1); }
+    int32_t __stdcall ClientHeapFree(void* p, const char*, int32_t, uint32_t) { std::free(p); return 1; }
     void __fastcall PrimVertexFormat(void*, void*, void* buf, const CGxVertexAttrib* attribs, uint32_t count)
     {
         std::vector<uintptr_t> call = {31, reinterpret_cast<uintptr_t>(buf), count};
@@ -107,6 +121,62 @@ namespace
         g_trace.push_back(call);
     }
     void __fastcall PrimVertexMask(void*, void*, uint32_t mask) { Rec({32, mask}); }
+
+    // Our programs' device side: ShaderCreate makes stand-in programs (recorded by "folder|name"), the client's list gives
+    // stand-in blocks of its vertex buffers for our second stream, and the pixel permutation is the test's to choose.
+    std::vector<std::string> g_families;
+    std::vector<std::vector<std::array<uint8_t, 0x80>>> g_shaders;   // by family made, then permutation
+    bool g_refusePrograms = false;
+    uint32_t g_pixelPermutation = 0;
+    uint8_t* FakeShader(size_t family, uint32_t permutation) { return g_shaders[family][permutation].data(); }
+    void __fastcall ShaderCreate(void*, void*, void** out, int32_t, const char* folder, const char* name, uint32_t count)
+    {
+        g_families.push_back(std::string(folder) + "|" + name);
+        g_shaders.emplace_back(count);
+        for (uint32_t k = 0; k < count; ++k)
+        {
+            g_shaders.back()[k].fill(0);
+            out[k] = g_refusePrograms ? nullptr : g_shaders.back()[k].data();
+        }
+        Rec({35, count});
+    }
+    int32_t __fastcall ShaderValid(void*, void*) { return 1; }
+    uint32_t __cdecl SelectShadowShader() { return g_pixelPermutation; }
+    /// The program of a family at a permutation, as the draw bound it (0: not made).
+    uintptr_t Program(const char* family, uint32_t permutation)
+    {
+        const std::string tail = std::string("|") + family;
+        for (size_t k = 0; k < g_families.size(); ++k)
+            if (g_families[k].size() >= tail.size() && g_families[k].compare(g_families[k].size() - tail.size(), tail.size(), tail) == 0)
+                return reinterpret_cast<uintptr_t>(FakeShader(k, permutation));
+        return 0;
+    }
+
+    struct FakeBlock
+    {
+        VBBList_Block block{};
+        CGxBuf buf{};
+        std::vector<uint8_t> bytes;
+    };
+    std::vector<std::unique_ptr<FakeBlock>> g_blocks;
+    void __fastcall AllocVBB(void*, void*, VBBList_Block** out, uint32_t itemSize, uint32_t count)
+    {
+        auto made = std::make_unique<FakeBlock>();
+        made->bytes.assign(size_t{itemSize} * count, 0);
+        made->block.m_buffer = &made->buf;
+        *out = &made->block;
+        Rec({33, itemSize, count});
+        g_blocks.push_back(std::move(made));
+    }
+    void __fastcall FreeVBB(void*, void*, void* block) { Rec({34, reinterpret_cast<uintptr_t>(block)}); }
+    char* __fastcall BufLock(void*, void*, CGxBuf* buf)
+    {
+        for (const auto& b : g_blocks)
+            if (&b->buf == buf)
+                return reinterpret_cast<char*>(b->bytes.data());
+        return nullptr;
+    }
+    int32_t __fastcall BufUnlock(void*, void*, CGxBuf*, uint32_t) { return 1; }
 
     // Texture handles by name (each its own), the archives' files.
     std::vector<std::string> g_textureNames;
@@ -259,6 +329,7 @@ namespace
 
 #include "DrawMadeUp.inl"
 #include "DrawRetail.inl"
+#include "DrawPrograms.inl"
 #include "DrawStockFolder.inl"
 }
 
@@ -282,6 +353,8 @@ int main(int argc, char** argv)
         slot = nullptr;
     g_vtable[0xA8 / 4] = reinterpret_cast<void*>(&Draw);
     g_vtable[0x118 / 4] = reinterpret_cast<void*>(&ShaderConstantsSet);
+    g_vtable[0x36] = reinterpret_cast<void*>(&BufLock);
+    g_vtable[0x37] = reinterpret_cast<void*>(&BufUnlock);
     auto* device = reinterpret_cast<CGxDevice*>(g_device);
     *reinterpret_cast<void***>(g_device) = g_vtable;
     device->m_context = 1;
@@ -315,16 +388,22 @@ int main(int argc, char** argv)
     stock::Stub(off::SFileCloseFile, reinterpret_cast<const void*>(&Close));
     stock::Stub(off::HandleDuplicate, reinterpret_cast<const void*>(&Duplicate));
     // The client's heap, which the group files' buffers are allocated from.
-    stock::Stub(off::SMemAlloc, reinterpret_cast<const void*>(&HeapAlloc));
-    stock::Stub(off::SMemFree, reinterpret_cast<const void*>(&HeapFree));
+    stock::Stub(off::SMemAlloc, reinterpret_cast<const void*>(&ClientHeapAlloc));
+    stock::Stub(off::SMemFree, reinterpret_cast<const void*>(&ClientHeapFree));
     stock::Stub(off::CGxDevice::PrimVertexFormat, reinterpret_cast<const void*>(&PrimVertexFormat));
     stock::Stub(off::CGxDevice::PrimVertexMask, reinterpret_cast<const void*>(&PrimVertexMask));
+    stock::Stub(off::CGxDevice::ShaderCreate, reinterpret_cast<const void*>(&ShaderCreate));
+    stock::Stub(off::CGxShader::Valid, reinterpret_cast<const void*>(&ShaderValid));
+    stock::Stub(off::CShaderEffect::SelectShadowShader, reinterpret_cast<const void*>(&SelectShadowShader));
+    stock::Stub(off::VBBList::AllocVBB, reinterpret_cast<const void*>(&AllocVBB));
+    stock::Stub(off::VBBList::FreeVBB, reinterpret_cast<const void*>(&FreeVBB));
     stock::Stub(off::CMapObjGroup::HandleAntiportal, reinterpret_cast<const void*>(+[](void*, void*) {}));
     stock::Stub(off::CMapObjGroup::AllocVertArray, reinterpret_cast<const void*>(+[](void* out, uint32_t) { *static_cast<void**>(out) = nullptr; }));
     stock::Stub(off::CMapObjGroup::GenLiquidVerts, reinterpret_cast<const void*>(+[](void*, void*) {}));
     MadeUp();
     MadeUpUnified();
-    RetailUnified();
+    RetailStock();
+    RetailPrograms();
     if (const char* folder = std::getenv("WXL_STOCK_WMO"); folder && *folder)
         StockFolder(folder);
     else

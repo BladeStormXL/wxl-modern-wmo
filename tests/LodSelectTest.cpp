@@ -225,6 +225,21 @@ namespace
                 continuous &= Keep(Role::kLeave, before, b) == Keep(Role::kEnter, Reverse(before), b, true);
             }
         Check(continuous, "turned round (thresholds mirrored), no pixel changes level at the turn");
+
+        // Whether a cross-fade is dithered: the programs ready, and the draw in progress one of the two draws.
+        Check(!ProgramsReady() && !Dithering(), "no programs ready, no dithered draw");
+        SetPrograms(true);
+        Check(ProgramsReady(), "the pixel programs of the fade ready");
+        {
+            const Scope alone(Role::kEnter, 0.7f);
+            Check(CurrentRole() == Role::kEnter && !Dithering(), "a level drawn whole in a fade's role is not dithering");
+            {
+                const Scope both(Role::kLeave, 0.7f, false, true);
+                Check(CurrentRole() == Role::kLeave && Dithering(), "one of the two draws of a dithered fade");
+            }
+        }
+        Check(CurrentRole() == Role::kNone && !Dithering(), "the scope ends the dithered draw");
+        SetPrograms(false);
     }
 }
 

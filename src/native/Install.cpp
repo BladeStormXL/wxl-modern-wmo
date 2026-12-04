@@ -26,11 +26,14 @@
 #include "draw/NonPow2.hpp"
 #include "draw/PassTrace.hpp"
 #include "draw/DecalCache.hpp"
+#include "draw/Programs.hpp"
+#include "draw/Streams.hpp"
 #include "lod/Bases.hpp"
 #include "lod/Doodads.hpp"
 #include "lod/Config.hpp"
 #include "lod/Draw.hpp"
 #include "lod/Environment.hpp"
+#include "lod/Fade.hpp"
 #include "lod/LodSettings.hpp"
 #include "lod/Store.hpp"
 #include "minimap/Inside.hpp"
@@ -100,6 +103,7 @@ namespace wxl_modern_wmo
             lod::bases::ForgetRoot(root);
             lod::ForgetRoot(root);
             lod::ReleaseRoot(root);
+            bind::ReleaseTextures(root);
             bind::ReleaseRoot(root);
             g_freeMapObj(root);
             if (!bind::LiveRoots())
@@ -385,7 +389,19 @@ namespace wxl_modern_wmo
         {
             draw::ForgetDecals(group);
             draw::ForgetBatchBoxes(group);
+            draw::streams::Drop(group);
             g_freeMapObjGroup(group);
+        }
+
+        // The client frees a group's vertex buffers (unseen for 5 seconds): our second stream's block goes with them
+        // (observed, then passed on).
+        uint32_t __fastcall FreeGroupBuffers(gen::CMapObjGroup* group, void* edx);
+        wxl::Hook<decltype(&FreeGroupBuffers)> g_freeVB;
+
+        uint32_t __fastcall FreeGroupBuffers(gen::CMapObjGroup* group, void* edx)
+        {
+            draw::streams::FreeBlock(group);
+            return g_freeVB(group, edx);
         }
 
         // Each replacement is the whole function: the hooks' next links are never called.
@@ -491,6 +507,11 @@ namespace wxl_modern_wmo
             }
             draw::Configure(s.draw, s.diagnostics);
             draw::nonpow2::Install(true);
+            // Our programs (compiled at start): a cross-fade dithered by them where its variants are all made, and the
+            // second vertex stream's block given back with the group's buffers.
+            lod::fade::SetPrograms(draw::programs::FadeReady());
+            if (draw::programs::Active())
+                g_freeVB.Attach("CMapObjGroup::FreeVB", off::CMapObjGroup::FreeVB, &FreeGroupBuffers);
             // What we keep by group (its batch boxes, always made; its decals) follows the client's free of the group, whatever
             // is on: kept by a freed group's address, they would only grow.
             if (!g_freeMapObjGroup.Attach("CMap::FreeMapObjGroup", off::CMap::FreeMapObjGroup, &FreeMapObjGroup))

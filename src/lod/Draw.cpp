@@ -308,6 +308,12 @@ namespace wxl_modern_wmo::lod
     }
     }
 
+    bool Unified(const CMapObj* root)
+    {
+        return root && root->m_header && (root->m_header->m_flags & 0x2) &&
+               *reinterpret_cast<const int32_t*>(off::CShaderEffect::s_enableShaders) != 0;
+    }
+
     Slot::Slot(CMapObj* root, uint32_t index, CMapObjGroup* group)
     {
         if (!root || !group || index >= 512)
