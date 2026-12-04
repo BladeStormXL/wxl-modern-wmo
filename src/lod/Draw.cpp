@@ -13,14 +13,12 @@
 #include "wxl/offsets/CMapObj.hpp"
 #include "wxl/offsets/CMapObjDef.hpp"
 #include "wxl/offsets/CShaderEffect.hpp"
-#include "wxl/offsets/World.hpp"
 #include <algorithm>
 #include <cmath>
 #include "wxl/offsets/CWorldScene.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <windows.h>
 #include <utility>
 #include <unordered_map>
 #include <unordered_set>
@@ -53,8 +51,7 @@ namespace wxl_modern_wmo::lod
             uint32_t holds = 0, refused = 0;   ///< file levels held, refused by the memory cap (bit L, L >= 1)
             float unseen = 0.0f, retry = 0.0f;
             uint64_t frame = 0;                ///< the frame it last moved in (a group drawn twice in a frame moves once)
-            bool moved = false;
-            // What is asked again every frame, kept: the files of the group at each level (fixed per root and group), and the
+                // What is asked again every frame, kept: the files of the group at each level (fixed per root and group), and the
             // level groups held (a held level group stays made and textured while it is held).
             uint32_t mask = 0;
             bool maskKnown = false;
@@ -64,13 +61,10 @@ namespace wxl_modern_wmo::lod
         std::unordered_set<const CMapObj*> g_dropping;
         DrawCounters g_draws;
 
-        // The frame: its time, the camera's distance from the player held, whether the camera alone moved.
+        // The frame: its time, the camera's distance from the player held.
         float g_seconds = 0.0f, g_orbit = 0.0f;
-        bool g_cameraOnly = false;
-        C3Vector g_lastPlayer{}, g_lastCamera{};
         uint64_t g_stepFrame = 1;
 
-        const C3Vector& Player() { return *reinterpret_cast<const C3Vector*>(off::World::s_currentWorldPos); }
         const C3Vector& Camera() { return *reinterpret_cast<const C3Vector*>(off::CWorldScene::s_camPos); }
         /// The point the camera turns round: its target (CWorldScene::Update, Wow.exe 0x00795400), above the feet, so the
         /// feet's distance to the camera moves with its pitch.
@@ -104,26 +98,6 @@ namespace wxl_modern_wmo::lod
                     return g;
             return nullptr;
         }
-
-        // The level path's own clock: one frame in eight is timed (two counter reads a group on those frames only).
-        uint64_t Now()
-        {
-            LARGE_INTEGER t;
-            QueryPerformanceCounter(&t);
-            return static_cast<uint64_t>(t.QuadPart);
-        }
-        bool g_timed = false;
-        uint64_t g_frameNo = 0, g_frameTicks = 0, g_ticks = 0, g_timedFrames = 0, g_timedCalls = 0, g_frameCalls = 0;
-
-        struct Timer
-        {
-            uint64_t start = g_timed ? Now() : 0;
-            ~Timer()
-            {
-                if (start)
-                    g_frameTicks += Now() - start;
-            }
-        };
 
         void Unhold(State& s, uint32_t file)
         {
@@ -205,8 +179,6 @@ namespace wxl_modern_wmo::lod
 
     Pick Choose(CMapObj* root, uint32_t index, const C44Matrix* invMat)
     {
-        const Timer timer;
-        g_frameCalls += g_timed;
         return ChooseLevel(root, index, invMat);
     }
 
@@ -262,15 +234,7 @@ namespace wxl_modern_wmo::lod
                 if (!c.drawn || FileReady(s, c.level))
                     ready |= 1u << l;
             }
-        const float before = s.shown.level;
-        const blend::Moved m = blend::Step(s.shown, target, ready, g_seconds, fades ? 1.0f / config.fadeSeconds : 0.0f, fresh);
-        s.moved = s.shown.level != before;
-        g_draws.loading += m.held;
-        g_draws.fadesStarted += m.started, g_draws.fadesEnded += m.ended, g_draws.fadesReversed += m.reversed, g_draws.fadesCut += m.cut;
-        g_draws.snapped += m.snapped, g_draws.timed += m.timed, g_draws.held += m.held;
-        g_draws.late += m.late, g_draws.lateGap += m.lateGap;
-        g_draws.fadesRefusedNoShaders += wanted && !fades && s.moved && !fresh;
-        g_draws.moved += s.moved && !fresh, g_draws.movedCameraOnly += s.moved && !fresh && g_cameraOnly;
+        blend::Step(s.shown, target, ready, g_seconds, fades ? 1.0f / config.fadeSeconds : 0.0f, fresh);
     }
 
     Pick ChooseLevel(CMapObj* root, uint32_t index, const C44Matrix* invMat)
@@ -340,8 +304,6 @@ namespace wxl_modern_wmo::lod
         pick.leavingLevel = lo.file;
         pick.leaveEmpty = lo.empty;
         pick.fading = true, pick.mix = p.mix, pick.mirrored = false;
-        ++g_draws.fades;
-        g_draws.resting += !s.moved;
         return pick;
     }
     }
@@ -363,19 +325,10 @@ namespace wxl_modern_wmo::lod
 
     void TickStates(float seconds)
     {
-        if (g_timed)
-            g_ticks += g_frameTicks, ++g_timedFrames, g_timedCalls += g_frameCalls;
-        g_frameTicks = 0, g_frameCalls = 0;
-        g_timed = (++g_frameNo & 7) == 0;
-        const Timer timer;
-        // The next frame's levels: its time, the camera's distance from the player held, whether the camera alone moved.
-        ++g_stepFrame, ++g_draws.frames;
+        // The next frame's levels: its time, the camera's distance from the player held.
+        ++g_stepFrame;
         g_seconds = seconds;
-        const C3Vector player = Player(), camera = Camera();
-        g_orbit = blend::HoldOrbit(g_orbit, Between(camera, Pivot()), seconds, Current().orbitFall, Current().orbitRise);
-        constexpr float kStill = 0.01f;   // yards: a position that moved less stood still
-        g_cameraOnly = Between(player, g_lastPlayer) < kStill && Between(camera, g_lastCamera) >= kStill;
-        g_lastPlayer = player, g_lastCamera = camera;
+        g_orbit = blend::HoldOrbit(g_orbit, Between(Camera(), Pivot()), seconds, Current().orbitFall, Current().orbitRise);
         for (auto it = g_states.begin(); it != g_states.end();) {
             State& s = it->second;
             s.unseen += seconds;
@@ -417,22 +370,8 @@ namespace wxl_modern_wmo::lod
     {
         g_draws = {};
         g_dropping.clear();
-        g_ticks = g_timedFrames = g_timedCalls = 0;
         g_missing.clear();
     }
 
     const std::vector<std::pair<std::string, std::string>>& MissingTextures() { return g_missing; }
-
-    LevelPathTime PathTime()
-    {
-        LARGE_INTEGER frequency;
-        QueryPerformanceFrequency(&frequency);
-        LevelPathTime t;
-        t.timedFrames = g_timedFrames;
-        if (g_timedFrames && frequency.QuadPart) {
-            t.microsecondsPerFrame = static_cast<double>(g_ticks) * 1e6 / static_cast<double>(frequency.QuadPart) / static_cast<double>(g_timedFrames);
-            t.groupsPerFrame = static_cast<double>(g_timedCalls) / static_cast<double>(g_timedFrames);
-        }
-        return t;
-    }
 }

@@ -79,7 +79,7 @@ namespace wxl_modern_wmo::native
         uint32_t hitCount = stock::BspQuery_hitFaceSub;
 
         // Past the client's 8,192 hits, as many as the collision pools hold (16,384 faces); more: none, as the client.
-        if (!hitCount || hitCount > (native::g_switches.largeLeaves ? 0x4000u : 0x2000u)) {
+        if (!hitCount || hitCount > (bind::g_features.largeLeaves ? 0x4000u : 0x2000u)) {
             return;
         }
 

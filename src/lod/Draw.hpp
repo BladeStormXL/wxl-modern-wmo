@@ -92,31 +92,17 @@ namespace wxl_modern_wmo::lod
     void ForgetRoot(const gen::CMapObj* root);
     void ForgetStates();
 
+    /// The picks counted: by level (the base is 0, levels 1 to 7), the interior groups not drawn at their level, the roots
+    /// with such a group, and the level groups held back for a texture not loaded.
     struct DrawCounters
     {
-        uint64_t base = 0, levels[8] = {}, loading = 0, skipped = 0, fades = 0;
+        uint64_t base = 0, levels[8] = {}, skipped = 0;
         uint64_t missingTexture = 0;   ///< level group draws held back (the base, or the level before, drawn) for a texture not loaded
-        // Cross-fades: started, run to their end, turned round, replaced by another level change, cut (the level going out
-        // not drawable), and level changes made at once because the client draws without shaders; picks drawn at both levels.
-        uint64_t fadesStarted = 0, fadesEnded = 0, fadesReversed = 0, fadesReplaced = 0, fadesCut = 0, fadesRefusedNoShaders = 0;
-        // The steps of the levels shown (wxl/lod/Blend.hpp): taken at once on coming into view, held back by the fade's pace or
-        // by a level not ready; groups whose level moved, those of them with the player still and the camera alone moving;
-        // groups drawn at two levels with their level at rest (in a band, standing); frames.
-        uint64_t snapped = 0, timed = 0, held = 0, moved = 0, movedCameraOnly = 0, resting = 0, frames = 0;
-        // Levels that came ready while the level shown waited for them, and the levels it then had to catch up.
-        uint64_t late = 0;
-        double lateGap = 0.0;
-        uint32_t rootsDropping = 0;   ///< roots with an interior group not drawn at its level
+        uint32_t rootsDropping = 0;    ///< roots with an interior group not drawn at its level
     };
     const DrawCounters& Draws();
-    /// The first missing texture file named for each root (up to a few dozen roots), for the log.
+    /// The first missing texture file named for each root (up to a few dozen roots).
     const std::vector<std::pair<std::string, std::string>>& MissingTextures();
-    /// The level path's CPU time (the choice of each group's level and the frame's timers), measured on one frame in eight.
-    struct LevelPathTime
-    {
-        uint64_t timedFrames = 0;
-        double microsecondsPerFrame = 0.0, groupsPerFrame = 0.0;
-    };
-    LevelPathTime PathTime();
+    /// The counters and the missing textures cleared.
     void ResetDraws();
 }

@@ -3,10 +3,10 @@
 
 #include "draw/DrawStats.hpp"
 
+#include "draw/Config.hpp"
 #include "draw/Gx.hpp"
 #include "lod/Config.hpp"
 #include "lod/Draw.hpp"
-#include "native/Switches.hpp"
 
 #include "wxl/Log.hpp"
 
@@ -300,10 +300,10 @@ namespace wxl_modern_wmo::draw::stats
 
     void Frame()
     {
-        if (native::g_switches.drawStats)
+        if (g_config.drawStats)
             Log();
         ++g_frameNo;
-        g_sampling = native::g_switches.drawStats && (g_frameNo & 7) == 0;
+        g_sampling = g_config.drawStats && (g_frameNo & 7) == 0;
         g_t.frames += g_sampling;
     }
 }

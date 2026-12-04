@@ -38,7 +38,7 @@
         auto& player = *reinterpret_cast<C3Vector*>(off::World::s_currentWorldPos);
         auto& camera = *reinterpret_cast<C3Vector*>(off::CWorldScene::s_camPos);
         preload = 0;
-        ModernWmoSettings s;
+        ModernWmoLodSettings s;
         s.LodInteriorDoodads = true, s.LodDoodadsPerFrame = 3;
         wxl_modern_wmo::lod::Configure(s, true);
         fresh();
@@ -68,7 +68,7 @@
         Check(order() == all && (defGroup.m_flags & MAPOBJ_FLAG_REFS_CREATED), "on the loading screen: every one at once");
         preload = 0;
         fresh();
-        wxl_modern_wmo::lod::Configure(ModernWmoSettings{}, true);
+        wxl_modern_wmo::lod::Configure(ModernWmoLodSettings{}, true);
         doodads::BeginFrame();
         native::CMapObj_CreateRefs(&root, &group, &def, &defGroup);
         Check(order() == all && (defGroup.m_flags & MAPOBJ_FLAG_REFS_CREATED) && !doodads::Deferred(&root, &defGroup),

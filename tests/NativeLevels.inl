@@ -220,13 +220,13 @@
         g_levelFiles[names.at(6000)] = LevelFile(0, 0, false);
 
         // The memory cap: nothing loads past it.
-        ModernWmoSettings tight;
+        ModernWmoLodSettings tight;
         tight.LodMemoryMB = 0;
         lod::Configure(tight, true);
         lod::Forget();
         const lod::Hold capped = lod::Acquire(&root, 0, 1);
         Check(!capped.held && lod::Now().budget == 1 && !lod::Find(&root, 0, 1), "past the memory cap: not read, the base draws, asked again later");
-        lod::Configure(ModernWmoSettings{}, true);
+        lod::Configure(ModernWmoLodSettings{}, true);
 
         // Freed while its read is in flight, and with its root.
         const lod::Hold flying = lod::Acquire(&root, 0, 1);

@@ -14,7 +14,4 @@ namespace wxl_modern_wmo::draw::nonpow2
 {
     /// The hook on GxTexCreate (on: the level textures let through); false when it cannot be put.
     bool Install(bool on);
-
-    /// A frame passed: the minute's count logged.
-    void Frame();
 }

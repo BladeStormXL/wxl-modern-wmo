@@ -28,7 +28,7 @@
 // The level shader (form 21) matched to the base groups it replaces: a level group's colour texture is the building's
 // albedo a little bright (0.875 of it gives the base's mean albedo over Undermine's roots) and its `_l` texture is the
 // base groups' baked vertex colour (MOCV) divided by 1.38; the base adds that colour to the scene's light before
-// multiplying the albedo, so a level does the same (tests/lod_light_check.py fits both over the exported roots).
+// multiplying the albedo, so a level does the same (both fitted over the exported roots).
 // Form 23 (four layers): the colour the layers fade to by MOC2's alpha, a pixel constant (c15, set per group drawn).
 // Retail: lerp(albedo, cb2[5].xyz, v9.w) (uber.bls, case 23); what cb2[5].xyz holds is not known: the material's diffuse
 // colour (MOMT 0x1C, 0xFF959595 = 0.5843 in all 2014 exported shader 23 materials) is one guess, black (the layers

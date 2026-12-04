@@ -17,7 +17,7 @@
 #include "bind/Batches.hpp"
 #include "bind/LevelBuild.hpp"
 #include "native/Natives.hpp"
-#include "native/Switches.hpp"
+#include "bind/Features.hpp"
 
 #include "wxl/Log.hpp"
 
@@ -62,7 +62,7 @@ namespace wxl_modern_wmo::native
             bind::IndexGroup(begin, end, g);
             if (g.cut)
                 return "a sub-chunk past MOGP";
-            if (g.mpy2 && !g.mopy && !g_switches.widePolys)
+            if (g.mpy2 && !g.mopy && !bind::g_features.widePolys)
                 return "MPY2 polys (WidePolys off)";
             if (g.movx)
                 return "32-bit indices (MOVX)";
@@ -88,7 +88,7 @@ namespace wxl_modern_wmo::native
             bind::IndexGroup(begin, end, g);
             if (g.cut)
                 return ++bind::GetCounts().cutGroups, "a sub-chunk past MOGP";
-            if (g.mpy2 && !g.mopy && !g_switches.widePolys)
+            if (g.mpy2 && !g.mopy && !bind::g_features.widePolys)
                 return ++bind::GetCounts().widePolys, "MPY2 polys";
             if (g.movx && !g.movi)
                 return ++bind::GetCounts().wideIndices, "MOVX indices";
@@ -197,11 +197,6 @@ namespace wxl_modern_wmo::native
             self->m_liquidType = CMapObjGroup_GetLiquidType(self, header->m_groupLiquid == 15 ? 0 : header->m_groupLiquid + 1);
         }
 
-        if (side && self->m_liquidType && !g_switches.liquids) {
-            ++bind::GetCounts().liquidsOff;
-            self->m_liquidType = 0;
-        }
-
         if (side && self->m_liquidType && !bind::KnownLiquidType(static_cast<uint32_t>(self->m_liquidType))) {
             ++bind::GetCounts().liquidsLeftOut;
             if (bind::LogFew(g_toldLiquid))
@@ -221,7 +216,6 @@ namespace wxl_modern_wmo::native
             bind::GetCounts().widePolyGroups += bind::PolySize(self) == wxl::formats::wmo::kWidePolySize;
             // Unreachable (0x80): built and queried as the client queries such a group, its batches not drawn.
             if ((self->m_flags & 0x80) && self->m_batchListCount) {
-                ++bind::GetCounts().unreachableUndrawn;
                 self->m_batchListCount = 0;
                 self->m_transparencyBatchesCount = self->m_intBatchCount = self->m_extBatchCount = 0;
             }
@@ -230,7 +224,7 @@ namespace wxl_modern_wmo::native
         CMapObj* mapObj = self->m_parent;
 
         for (uint32_t i = 0; i < static_cast<uint32_t>(self->m_batchListCount); i++) {
-            CMapObj_CreateMaterialAt(mapObj, nullptr, BatchMaterial(self->m_batchList[i], mapObj));
+            CMapObj_CreateMaterialAt(mapObj, nullptr, bind::BatchMaterial(self->m_batchList[i], mapObj));
         }
 
         self->m_unkLoadedFlag = (self->m_unkLoadedFlag & ~0x2) | 0x1;
@@ -280,7 +274,7 @@ namespace wxl_modern_wmo::native
         for (uint32_t i = 0; i < batchCount; i++) {
             SMOBatch& batch = self->m_batchList[i];
 
-            if (mapObj->m_materialList[BatchMaterial(batch, mapObj)].m_blendMode) {
+            if (mapObj->m_materialList[bind::BatchMaterial(batch, mapObj)].m_blendMode) {
                 self->m_unkLoadedFlag &= ~0x4;
                 break;
             }
@@ -305,7 +299,7 @@ namespace wxl_modern_wmo::native
         }
 
         for (uint32_t i = 0; i < batchCount; i++) {
-            const uint32_t material = BatchMaterial(self->m_batchList[i], mapObj);
+            const uint32_t material = bind::BatchMaterial(self->m_batchList[i], mapObj);
             if (mapObj->m_materialList[material].m_shader == 6) {
                 self->m_unkLoadedFlag |= 0x8;
                 return;

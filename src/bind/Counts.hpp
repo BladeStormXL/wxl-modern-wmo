@@ -13,7 +13,6 @@ namespace wxl_modern_wmo::bind
         uint32_t groups = 0;         ///< their groups made
         uint32_t widePolys = 0;      ///< groups left out: MPY2 polys (no MOPY; setting WidePolys off)
         uint32_t widePolyGroups = 0; ///< groups made with MPY2 faces, read at their size
-        uint32_t unreachableUndrawn = 0; ///< groups flagged unreachable (0x80) whose batches are not drawn
         uint32_t wideIndices = 0;    ///< groups left out: MOVX indices
         uint32_t noBsp = 0;          ///< groups left out: no BSP tree for the client's collision
         uint32_t cutGroups = 0;      ///< groups left out: no MOGP, or a sub-chunk past its end
@@ -23,7 +22,6 @@ namespace wxl_modern_wmo::bind
         uint32_t batchesPastMaterials = 0; ///< batches naming a material their root lacks (they read the first)
         uint32_t liquidsLeftOut = 0; ///< group liquids whose type the client's tables lack
         uint32_t liquidsNoMaterial = 0; ///< group liquids naming a material past their root's (the client stops on them)
-        uint32_t liquidsOff = 0;     ///< newer group liquids left out (setting Liquids off)
         uint32_t liquidsKept = 0;    ///< newer group liquids kept (MLIQ read in place)
         uint32_t doodadsLeftOut = 0; ///< groups whose doodads are named by FileDataID (setting Doodads off)
         uint32_t doodadsPlaced = 0;  ///< doodads of newer roots placed (their model name given to the client)
@@ -36,7 +34,6 @@ namespace wxl_modern_wmo::bind
         uint32_t lodNoFile = 0;      ///< GFID level entries of zero (no file at that level)
         uint32_t lodShortGfid = 0;   ///< roots whose GFID holds fewer levels than numLod (the levels it holds kept)
         uint32_t lodGroupInfo2 = 0;  ///< roots with MGI2 (read, not applied)
-        uint32_t blendedLast = 0;    ///< blended batches of a newer root drawn after their group's others, depth not written
         uint32_t unnamed = 0;        ///< FileDataIDs nothing names
         uint32_t absentTextures = 0; ///< texture files not in the archives
     };

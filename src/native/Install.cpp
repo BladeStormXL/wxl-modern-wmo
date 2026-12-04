@@ -11,12 +11,16 @@
 
 #include "bind/Ambient.hpp"
 #include "bind/DoodadLight.hpp"
+#include "bind/Features.hpp"
 #include "bind/OutdoorGate.hpp"
 #include "bind/Placement.hpp"
 #include "bind/SplitGroups.hpp"
 #include "bind/Polys.hpp"
 #include "bind/RootSide.hpp"
 #include "draw/BatchCull.hpp"
+#include "draw/Config.hpp"
+#include "draw/DiagnosticsSettings.hpp"
+#include "draw/DrawSettings.hpp"
 #include "draw/DrawStats.hpp"
 #include "draw/GreenWatch.hpp"
 #include "draw/NonPow2.hpp"
@@ -26,11 +30,16 @@
 #include "lod/Doodads.hpp"
 #include "lod/Config.hpp"
 #include "lod/Draw.hpp"
+#include "lod/Environment.hpp"
+#include "lod/LodSettings.hpp"
 #include "lod/Store.hpp"
-#include "occlusion/Groups.hpp"
-#include "wxl/offsets/FrameTime.hpp"
-#include "native/Switches.hpp"
+#include "minimap/Inside.hpp"
+#include "minimap/MinimapSettings.hpp"
+#include "native/NativeSettings.hpp"
 #include "native/Natives.hpp"
+#include "occlusion/Groups.hpp"
+#include "occlusion/OcclusionSettings.hpp"
+#include "wxl/offsets/FrameTime.hpp"
 
 #include "wxl/Hook.hpp"
 #include "wxl/Listener.hpp"
@@ -55,6 +64,24 @@ namespace wxl_modern_wmo
 {
     namespace
     {
+        /// What the level store takes from the code above it: the client's Create for a level group, the pass trace's
+        /// timing of the level file opens.
+        class LodEnvironment final : public lod::Environment
+        {
+        public:
+            void CreateGroup(gen::CMapObjGroup* group) override { native::CMapObjGroup_Create(group, nullptr); }
+
+            uint64_t OpenBegin() override { return draw::trace::On() ? draw::trace::Now() : 0; }
+
+            void OpenEnd(uint64_t begun) override
+            {
+                if (begun)
+                    draw::trace::Add(draw::trace::Part::kLevelOpen, draw::trace::Now() - begun);
+            }
+        };
+
+        LodEnvironment g_lodEnvironment;
+
         void __cdecl FreeMapObj(gen::CMapObj* root);
         void __cdecl PostloadCallback(void* root);
         void __fastcall LoadRaised(gen::CMapObj* root, void* edx);
@@ -75,11 +102,8 @@ namespace wxl_modern_wmo
             lod::ReleaseRoot(root);
             bind::ReleaseRoot(root);
             g_freeMapObj(root);
-            if (!bind::LiveRoots()) {
-                lod::Summary();
+            if (!bind::LiveRoots())
                 occlusion::Summary();
-                bind::doodadlight::Summary();
-            }
         }
 
         // The LOD level groups' timers: their vertex buffers and their release, each frame after the client's own pass
@@ -97,7 +121,6 @@ namespace wxl_modern_wmo
             lod::Tick(seconds);
             draw::stats::Frame();
             draw::green::Frame();
-            draw::nonpow2::Frame();
         }
 
         // The platform's load events, for every root and group: raised with the file's buffer read, before its chunks
@@ -326,7 +349,7 @@ namespace wxl_modern_wmo
             g_addOccluder(a, b);
         }
 
-        void InstallOcclusion(const ModernWmoSettings& s)
+        void InstallOcclusion(const ModernWmoOcclusionSettings& s)
         {
             occlusion::Configure(&s);
             if (!g_renderMapObjDefGroups.Attach("CWorldScene::RenderMapObjDefGroups", wxl::offsets::CWorldScene::RenderMapObjDefGroups,
@@ -385,25 +408,27 @@ namespace wxl_modern_wmo
 
         using install::Replace;
 
-        void InstallRoots(const ModernWmoSettings& s);
+        void InstallRoots(const InstallSettings& s);
     }
 
-    void InstallNative(const ModernWmoSettings& s)
+    void InstallNative(const InstallSettings& s)
     {
-        native::g_live = &s;
-        if (!s.Enabled)
+        // The settings followed at once are read from the modules' own copies of the references.
+        lod::Follow(&s.lod);
+        draw::Follow(&s.draw, &s.diagnostics);
+        if (!s.native.Enabled)
             return;
         // LOD off until its frame pass is installed with the groups.
         lod::Disable();
         InstallRoots(s);
-        InstallOcclusion(s);
+        InstallOcclusion(s.occlusion);
         InstallRenderGroup();
-        install::InstallMinimapInside(s.MinimapBlackInside);
+        minimap::Install(s.minimap.MinimapBlackInside);
     }
 
     namespace
     {
-        void InstallRoots(const ModernWmoSettings& s)
+        void InstallRoots(const InstallSettings& s)
         {
             namespace off = wxl::offsets;
             // The load events are raised and the files read natively: roots by tag, groups by tag.
@@ -420,7 +445,8 @@ namespace wxl_modern_wmo
             if (!traversal)
                 wxl::Log::Warn("map objects: the viewer's traversal is not observed: open-sided interiors do not reopen the exterior, "
                                "a split child the camera stands in does not start from its parent");
-            g_splitGroups = g_groupCallback.Attach("CMapObjDef::GroupRenderCallback", 0x00799310, &GroupCallback);
+            g_splitGroups = g_groupCallback.Attach("CWorldScene::AddMapObjDefGroupToSortTable",
+                                                   off::CWorldScene::AddMapObjDefGroupToSortTable, &GroupCallback);
             // The root by tag and its materials go with the release of its side; nothing of a newer root reaches the
             // client's positional walk.
             if (!Replace(g_freeMapObj, "CMap::FreeMapObj", off::CMap::FreeMapObj, &FreeMapObj))
@@ -455,41 +481,37 @@ namespace wxl_modern_wmo
             const bool lodFrame = g_prepareUpdate.Attach("CMapObj::PrepareUpdate", off::CMapObj::PrepareUpdate, &PrepareUpdate);
             if (!lodFrame)
                 wxl::Log::Warn("map objects: CMapObj::PrepareUpdate is not observed: no LOD level groups");
-            lod::Configure(s, lodFrame);
+            lod::SetEnvironment(&g_lodEnvironment);
+            lod::Configure(s.lod, lodFrame);
             // The walk that reads bases replaced only when it has something to leave unread.
-            if ((s.LodBases || s.LodInteriorDoodads) && lod::Current().enabled &&
+            if ((s.lod.LodBases || s.lod.LodInteriorDoodads) && lod::Current().enabled &&
                 !Replace(g_prepareDefs, "CMap::PrepareMapObjDefs", off::CMap::PrepareMapObjDefs, &native::CMap_PrepareMapObjDefs)) {
                 lod::bases::Configure(false, 0.0f);
                 lod::doodads::Configure(false, 1);
             }
-            native::g_switches.decalBias = s.DecalDepthBias > 0.0f ? s.DecalDepthBias : 0.0f;
-            native::g_switches.debug = s.Debug;
-            native::g_switches.drawStats = s.DrawStats;
-            native::g_switches.greenGuard = s.GreenGuard;
+            draw::Configure(s.draw, s.diagnostics);
             draw::nonpow2::Install(true);
-            native::g_switches.decalSlope = s.DecalSlopeBias > 0.0f ? s.DecalSlopeBias : 0.0f;
             // What we keep by group (its batch boxes, always made; its decals) follows the client's free of the group, whatever
             // is on: kept by a freed group's address, they would only grow.
             if (!g_freeMapObjGroup.Attach("CMap::FreeMapObjGroup", off::CMap::FreeMapObjGroup, &FreeMapObjGroup))
                 wxl::Log::Warn("map objects: CMap::FreeMapObjGroup is not observed: what is kept by group (batch boxes, decals) "
                                "stays until its address is made again");
             // MPY2 faces read at their size by every face reader; without all of them, MPY2 groups are left out.
-            native::g_switches.widePolys = install::InstallWidePolys();
+            bind::g_features.widePolys = install::InstallWidePolys();
             // The query natives keep their faces in our arrays: past the client's 8,192.
-            native::g_switches.largeLeaves = native::g_switches.widePolys;
-            if (!native::g_switches.widePolys)
+            bind::g_features.largeLeaves = bind::g_features.widePolys;
+            if (!bind::g_features.widePolys)
                 wxl::Log::Warn("map objects: a face reader is not replaced: groups with MPY2 faces are left out");
             // A newer root's doodads by MODI (its groups' MODR kept for them).
-            native::g_switches.doodads = Replace(g_createRefs, "CMapObj::CreateRefs", off::CMapObj::CreateRefs, &native::CMapObj_CreateRefs);
+            bind::g_features.doodads = Replace(g_createRefs, "CMapObj::CreateRefs", off::CMapObj::CreateRefs, &native::CMapObj_CreateRefs);
             // The doodads' own light directions follow the doodads (observed: forgotten as the client frees one).
             // ... and light them as an interior doodad's light is chosen (the client's direction for every other).
-            const bool lighting = native::g_switches.doodads &&
+            const bool lighting = bind::g_features.doodads &&
                 g_freeDoodadDef.Attach("CMap::FreeDoodadDef", off::CMap::FreeDoodadDef, &FreeDoodadDef) &&
                 Replace(g_selectLights, "CMapDoodadDef::SelectLights", off::CMapDoodadDef::SelectLights,
                         &native::CMapDoodadDef_SelectLights);
             bind::doodadlight::Configure(lighting);
-            native::g_switches.skybox = true;
-            native::g_switches.ambient = Replace(g_postload, "CMapObj::PostloadCallback", off::CMapObj::PostloadCallback, &PostloadCallback);
+            Replace(g_postload, "CMapObj::PostloadCallback", off::CMapObj::PostloadCallback, &PostloadCallback);
         }
     }
 }

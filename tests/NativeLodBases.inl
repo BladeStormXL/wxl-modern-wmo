@@ -279,7 +279,7 @@
 
         // Without LodBases: the walk is Wow.exe's.
         const C3Vector away{1000, 0, 0}, close{100, 0, 0};
-        ModernWmoSettings s;
+        ModernWmoLodSettings s;
         s.LodBases = false;
         lod::Configure(s, true);
         lod::Forget();
@@ -325,7 +325,7 @@
         Check(root.m_mapObjGroupArray[0] == &unread[0] && lod::bases::Now().standing == 0 && lod::Now().live == 0,
               "the root freed: its base objects back in their slots, the level freed");
         bind::ReleaseRoot(&root);
-        lod::Configure(ModernWmoSettings{}, true);
+        lod::Configure(ModernWmoLodSettings{}, true);
         lod::Forget();
         for (const auto& [at, to] : stubs)
             stock::Unstub(at);

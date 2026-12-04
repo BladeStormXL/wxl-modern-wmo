@@ -4,8 +4,6 @@
 
 #include "bind/DoodadLight.hpp"
 
-#include "wxl/Log.hpp"
-
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -19,7 +17,6 @@ namespace wxl_modern_wmo::bind::doodadlight
     {
         bool g_enabled = true;
         std::unordered_map<const CMapDoodadDef*, C3Vector> g_directions;
-        Counters g_counters;
 
         float Biggest(const Rgb& c) { return std::max(c.r, std::max(c.g, c.b)); }
         Rgb Scale(const Rgb& c, float s) { return {c.r * s, c.g * s, c.b * s}; }
@@ -163,8 +160,6 @@ namespace wxl_modern_wmo::bind::doodadlight
                 light = &root->m_lightList[in.alpha];
                 in.light = true;
                 in.lightColor = Scale(FromImVector(light->m_color), light->m_intensity);
-            } else if ((flags & 0x4) || (flags & 0x2)) {
-                ++g_counters.moltMissing;
             }
         }
         const Result out = Compute(in);
@@ -172,12 +167,6 @@ namespace wxl_modern_wmo::bind::doodadlight
             Write(doodad->m_m2DiffuseColor, out.directColor);
         if (out.ambient)
             Write(doodad->m_m2AmbientColor, out.ambientColor);
-        ++g_counters.relit;
-        g_counters.mddi += (flags & 0x10) && Biggest(in.color) > 0.0f;
-        g_counters.blackAmbient += (flags & 0x10) && Biggest(in.color) <= 0.0f;
-        g_counters.flag2 += (flags & 0x2) != 0, g_counters.flag8 += (flags & 0x8) != 0;
-        g_counters.flag40 += (flags & 0x40) != 0, g_counters.flag80 += (flags & 0x80) != 0;
-        g_counters.moltColour += out.lightColour, g_counters.moltDirection += out.from == From::kLight && !out.lightColour;
         // The direction the newer clients light it from: the light's place or the group's centre, toward the doodad.
         C3Vector from{};
         if (out.from == From::kLight && light)
@@ -190,10 +179,8 @@ namespace wxl_modern_wmo::bind::doodadlight
         const C3Vector at = Transform(record.m_position, def->m_mat);
         C3Vector d{at.x - from.x, at.y - from.y, at.z - from.z};
         const float length = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
-        if (length > 0.0001f) {
+        if (length > 0.0001f)
             g_directions[doodad] = {d.x / length, d.y / length, d.z / length};
-            ++g_counters.directions;
-        }
     }
 
     const C3Vector* Direction(const CMapDoodadDef* doodad)
@@ -204,22 +191,5 @@ namespace wxl_modern_wmo::bind::doodadlight
 
     void Forget(const CMapDoodadDef* doodad) { g_directions.erase(doodad); }
 
-    void Clear()
-    {
-        g_directions.clear();
-        g_counters = {};
-    }
-
-    const Counters& Now() { return g_counters; }
-
-    void Summary()
-    {
-        const Counters& c = g_counters;
-        if (c.relit)
-            wxl::Log::Info("map object doodads: {} relit as the newer clients light them (MDDI {}, black with MDDI: the ambient {}, "
-                           "0x2 {}, 0x8 {}, 0x40 {}, 0x80 {}; MOLT: direction {}, colour {}, index past MOLT {}), {} with a direction "
-                           "of their own", c.relit, c.mddi, c.blackAmbient, c.flag2, c.flag8, c.flag40, c.flag80, c.moltDirection,
-                           c.moltColour, c.moltMissing, c.directions);
-        g_counters = {};
-    }
+    void Clear() { g_directions.clear(); }
 }

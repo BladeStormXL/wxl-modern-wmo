@@ -9,7 +9,7 @@ namespace wxl_modern_wmo::lod::viewfog
 {
     struct Reading
     {
-        float farClip = 0.0f;   ///< World::s_farClip (Wow.exe 0x00CD7748), yards; 0 when it holds nothing sensible
+        float farClip = 0.0f;   ///< World::s_farClip, yards; 0 when it holds nothing sensible
         float share = 0.7f;     ///< where the fog starts, a share of the far clip
         bool fromAdt = false;   ///< `share` read from wxl-modern-adt's settings (else 0.7, guessed as its default)
         float start = 0.0f;     ///< farClip x share: yards; 0 without a far clip

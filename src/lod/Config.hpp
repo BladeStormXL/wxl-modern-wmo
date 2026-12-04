@@ -7,7 +7,7 @@
 
 #include <cstdint>
 
-struct ModernWmoSettings;
+struct ModernWmoLodSettings;
 
 namespace wxl_modern_wmo::lod
 {
@@ -41,10 +41,14 @@ namespace wxl_modern_wmo::lod
 
     /// The constants and the remaining settings read into the config (logged once; LOD on only with its frame pass
     /// installed, `frame`); the config in use.
-    void Configure(const ModernWmoSettings& s, bool frame);
+    void Configure(const ModernWmoLodSettings& s, bool frame);
     const Config& Current();
+    /// The settings as /wxl set changes them: those followed at once are read through Live (Refresh, the store's
+    /// pacing). Null until followed (the tests: the constants and the defaults).
+    void Follow(const ModernWmoLodSettings* settings);
+    const ModernWmoLodSettings* Live();
     /// A frame begins (main thread, before the level choices): LodDistanceScale, LodDistanceMode and the shares read
-    /// from the live settings, where the view's fog starts from the client and wxl-modern-adt (lod/ViewFog.hpp).
+    /// from the followed settings, where the view's fog starts from the client and wxl-modern-adt (lod/ViewFog.hpp).
     void Refresh();
     /// LOD off (before its frame pass is installed, or its draw hook refused).
     void Disable();

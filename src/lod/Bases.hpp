@@ -53,10 +53,9 @@ namespace wxl_modern_wmo::lod::bases
 
     struct Counters
     {
-        uint32_t standing = 0, made = 0, restored = 0, refused = 0;
-        uint32_t readBehind = 0;   ///< bases read into their kept object behind a stand-in
+        uint32_t standing = 0, restored = 0;
         uint32_t plans = 0;        ///< plans made (the rest of the frames kept the last)
-        uint32_t freed = 0, doodadsFreed = 0;
+        uint32_t freed = 0;
         uint64_t freedBytes = 0;   ///< the freed groups' files
     };
     const Counters& Now();

@@ -16,4 +16,14 @@ namespace wxl_modern_wmo::bind
     {
         return (batch.m_flags & wxl::formats::wmo::kBatchFlagWideMaterial) ? static_cast<uint16_t>(batch.m_tz) : batch.m_texture;
     }
+
+    /// The material a batch draws with: its wide id where a newer file keeps it (one its root lacks reads the first), else
+    /// the client's byte.
+    inline uint32_t BatchMaterial(const gen::SMOBatch& batch, const gen::CMapObj* root)
+    {
+        if (!(batch.m_flags & wxl::formats::wmo::kBatchFlagWideMaterial))
+            return batch.m_texture;
+        const uint32_t material = MaterialOf(batch);
+        return material < static_cast<uint32_t>(root->m_materialsCount) ? material : 0;
+    }
 }

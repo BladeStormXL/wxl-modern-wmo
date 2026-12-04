@@ -7,7 +7,7 @@
 #include "gen/Types.gen.hpp"
 #include "bind/GroupChunks.hpp"
 #include "native/Natives.hpp"
-#include "native/Switches.hpp"
+#include "bind/Features.hpp"
 
 namespace wxl_modern_wmo::native
 {
@@ -35,7 +35,7 @@ namespace wxl_modern_wmo::native
         bind::IndexGroup(begin, end, g);
 
         // MPY2 where the file keeps no MOPY: 4-byte faces, read at that size by every face reader.
-        const bool wide = !g.mopy && g.mpy2 && g_switches.widePolys;
+        const bool wide = !g.mopy && g.mpy2 && bind::g_features.widePolys;
         self->m_polyList = Data<SMOPoly>(wide ? g.mpy2 : g.mopy);
         self->m_polyListSize = wide ? g.mpy2.size >> 2 : g.mopy.size >> 1;
         self->m_indices = Data<uint16_t>(g.movi);

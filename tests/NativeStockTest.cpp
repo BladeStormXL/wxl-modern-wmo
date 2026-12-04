@@ -18,10 +18,12 @@
 #include "lod/Levels.hpp"
 #include "lod/Store.hpp"
 #include "GroupHeap.hpp"
-#include "ModernWmoSettings.hpp"
+#include "LodEnvironment.hpp"
+#include "bind/Batches.hpp"
+#include "bind/Features.hpp"
 #include "bind/RootSide.hpp"
+#include "lod/LodSettings.hpp"
 #include "native/Natives.hpp"
-#include "native/Switches.hpp"
 #include "bind/Ambient.hpp"
 
 #include "wxl/offsets/CMap.hpp"
@@ -367,6 +369,7 @@ int main(int argc, char** argv)
         Check(false, why.c_str());
         return test::Result();
     }
+    lodenv::Install();
     stock::Stub(off::CMapObjGroup::AllocVertArray, reinterpret_cast<const void*>(&StubAllocVertArray));
     stock::Stub(off::CMapObjGroup::GenLiquidVerts, reinterpret_cast<const void*>(&StubGenLiquidVerts));
     stock::Stub(off::CMapObjGroup::HandleAntiportal, reinterpret_cast<const void*>(&StubHandleAntiportal));

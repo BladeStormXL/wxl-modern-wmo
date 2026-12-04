@@ -8,11 +8,6 @@
 #include "lod/Levels.hpp"
 #include "lod/Store.hpp"
 
-#include "wxl/Log.hpp"
-
-#include <windows.h>
-
-#include <algorithm>
 #include <map>
 #include <utility>
 
@@ -33,35 +28,6 @@ namespace wxl_modern_wmo::lod::horizon
         };
         std::map<std::pair<const CMapObj*, uint32_t>, Entry> g_entries;
         Counters g_counters;
-
-        /// The minute's horizon passes: their groups and their time (the line "map object horizon: last minute").
-        struct Minute
-        {
-            uint64_t passes = 0, groups = 0, drawn = 0;   ///< drawn: passes with a group to draw
-            uint32_t most = 0;
-            double passMs = 0.0, drawMs = 0.0, worstMs = 0.0;
-        } g_minute;
-        uint64_t g_minuteAt = 0;
-
-        void MinuteLine()
-        {
-            const uint64_t now = GetTickCount64();
-            if (!g_minuteAt)
-                g_minuteAt = now + 60000;
-            if (now < g_minuteAt)
-                return;
-            g_minuteAt = now + 60000;
-            const Minute m = g_minute;
-            g_minute = {};
-            if (!m.passes)
-                return;
-            const double p = static_cast<double>(m.passes);
-            wxl::Log::Info("map object horizon: last minute: {} passes, {:.1f} groups a pass ({} at most), {} passes with a group to "
-                           "draw; the pass takes {:.4f} ms (worst {:.3f}), of it the groups' draw {:.4f} ms; {} groups live on the "
-                           "horizon (held at their coarsest level)",
-                           m.passes, static_cast<double>(m.groups) / p, m.most, m.drawn, m.passMs / p, m.worstMs, m.drawMs / p,
-                           g_entries.size());
-        }
 
         /// The coarsest level the group has a file at and that can be drawn, 0 when none.
         uint32_t Wanted(const bind::RootSide& side, uint32_t index, uint32_t bad)
@@ -93,7 +59,6 @@ namespace wxl_modern_wmo::lod::horizon
             if (!l || l->state == LevelState::kNotDrawable) {
                 Release(root, index, e.pending);
                 e.bad |= 1u << e.pending, e.pending = 0;
-                ++g_counters.notDrawable;
             }
         }
         const uint32_t want = Wanted(*side, index, e.bad);
@@ -104,7 +69,7 @@ namespace wxl_modern_wmo::lod::horizon
             if (Acquire(root, index, want).held)
                 e.pending = want;
             else if (const Level* l = Find(root, index, want); l && l->state == LevelState::kNotDrawable)
-                e.bad |= 1u << want, ++g_counters.notDrawable;
+                e.bad |= 1u << want;
             else
                 e.retry = kRetrySeconds;
         }
@@ -116,18 +81,8 @@ namespace wxl_modern_wmo::lod::horizon
         return e.held ? Drawable(root, index, e.held) : nullptr;
     }
 
-    void NotePass(uint32_t groups, double passMs, double drawMs)
-    {
-        ++g_minute.passes;
-        g_minute.groups += groups, g_minute.drawn += groups != 0;
-        g_minute.most = std::max(g_minute.most, groups);
-        g_minute.passMs += passMs, g_minute.drawMs += drawMs;
-        g_minute.worstMs = std::max(g_minute.worstMs, passMs);
-    }
-
     void Tick(float seconds)
     {
-        MinuteLine();
         for (auto it = g_entries.begin(); it != g_entries.end();) {
             Entry& e = it->second;
             e.unseen += seconds, e.retry -= seconds;
@@ -158,15 +113,4 @@ namespace wxl_modern_wmo::lod::horizon
     }
 
     Counters& Now() { return g_counters; }
-
-    void Summary()
-    {
-        const Counters& c = g_counters;
-        if (c.frames)
-            wxl::Log::Info("map object horizon: {} frames, groups drawn at a level {}, at their base already read {}, "
-                           "waiting for a level {}, base groups read (no levels) {}; at most {} groups in a frame; {} levels not "
-                           "drawable (the next one down asked)",
-                           c.frames, c.levels, c.bases, c.loading, c.read, c.mostGroups, c.notDrawable);
-        g_counters = {};
-    }
 }

@@ -22,7 +22,12 @@ list(REMOVE_ITEM WXL_MODERN_WMO_SRC ${WXL_MODERN_WMO_FORMAT})
 wxl_add_extension(wxl-modern-wmo
     SOURCES ${WXL_MODERN_WMO_SRC}
     MANIFEST wxl.json
-    SETTINGS src/ModernWmoSettings.hpp
+    SETTINGS src/native/NativeSettings.hpp
+             src/lod/LodSettings.hpp
+             src/draw/DrawSettings.hpp
+             src/draw/DiagnosticsSettings.hpp
+             src/occlusion/OcclusionSettings.hpp
+             src/minimap/MinimapSettings.hpp
     LINK WarcraftXL::offsets wxl-modern-wmo-format)
 target_include_directories(wxl-modern-wmo PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 

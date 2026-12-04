@@ -2,11 +2,15 @@
 // wxl-modern-wmo: map object files of newer clients read natively by the client. Entry point.
 
 #include "ModernWmo.hpp"
-#include "ModernWmoSettings.settings.hpp"
 #include "api/Fdid.hpp"
 #include "bind/Names.hpp"
-#include "format/Tables.hpp"
+#include "draw/DiagnosticsSettings.settings.hpp"
+#include "draw/DrawSettings.settings.hpp"
+#include "lod/LodSettings.settings.hpp"
+#include "minimap/MinimapSettings.settings.hpp"
 #include "native/Install.hpp"
+#include "native/NativeSettings.settings.hpp"
+#include "occlusion/OcclusionSettings.settings.hpp"
 
 using namespace wxl;
 
@@ -24,16 +28,25 @@ namespace
 
 class ModernWmo : public Extension
 {
-    Settings<ModernWmoSettings> m_settings;
+    // One settings struct per module, all in the extension's one ini section.
+    Settings<ModernWmoNativeSettings> m_native;
+    Settings<ModernWmoLodSettings> m_lod;
+    Settings<ModernWmoDrawSettings> m_draw;
+    Settings<ModernWmoDiagnosticsSettings> m_diagnostics;
+    Settings<ModernWmoOcclusionSettings> m_occlusion;
+    Settings<ModernWmoMinimapSettings> m_minimap;
 
     void OnStart() override
     {
-        m_settings.Start();
-        size_t handlers = 0;
-        wxl_modern_wmo::format::EachHandler([&](const wxl_modern_wmo::format::Handler&) { ++handlers; });
-        Log::Info("map object readers: {} chunk handlers", handlers);
+        m_native.Start();
+        m_lod.Start();
+        m_draw.Start();
+        m_diagnostics.Start();
+        m_occlusion.Start();
+        m_minimap.Start();
         g_fdid.OnReady([](Fdid&) { wxl_modern_wmo::bind::SetNameSource(&NameFromService); });
-        wxl_modern_wmo::InstallNative(m_settings.Values());
+        wxl_modern_wmo::InstallNative({m_native.Values(), m_lod.Values(), m_draw.Values(), m_diagnostics.Values(),
+                                       m_occlusion.Values(), m_minimap.Values()});
     }
 };
 

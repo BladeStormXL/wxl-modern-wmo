@@ -27,10 +27,4 @@ namespace wxl_modern_wmo::lod::doodads
     void Made(const gen::CMapObjDefGroup* defGroup, uint32_t next, uint32_t count, bool done);
     void Forget(const gen::CMapObjDefGroup* defGroup);
     void ForgetAll();
-
-    struct Counters
-    {
-        uint32_t deferredGroups = 0, made = 0, paused = 0;
-    };
-    const Counters& Now();
 }

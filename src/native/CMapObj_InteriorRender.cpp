@@ -5,7 +5,7 @@
 
 #include "gen/Types.gen.hpp"
 #include "native/Natives.hpp"
-#include "native/Switches.hpp"
+#include "bind/Batches.hpp"
 
 #include "wxl/offsets/CMapObj.hpp"
 #include "wxl/offsets/CShaderEffect.hpp"
@@ -164,7 +164,7 @@ namespace wxl_modern_wmo::native
             }
 
             batch.m_flags |= 0xF0;
-            SMOMaterial& material = self->m_materialList[BatchMaterial(batch, self)];
+            SMOMaterial& material = self->m_materialList[bind::BatchMaterial(batch, self)];
             CTexture* texture = SMOMaterial_Textures(&(material))[0];
             CGxTex* gxTex0 = stock::TextureGetGxTex(texture, 0, nullptr);
 

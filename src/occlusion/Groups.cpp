@@ -2,11 +2,11 @@
 
 #include "occlusion/Groups.hpp"
 
-#include "ModernWmoSettings.hpp"
 #include "api/SceneOcclusion.hpp"
 #include "bind/Batches.hpp"
 #include "bind/RootSide.hpp"
 #include "occlusion/Decide.hpp"
+#include "occlusion/OcclusionSettings.hpp"
 
 #include "wxl/Log.hpp"
 #include "wxl/game/Gx.hpp"
@@ -47,7 +47,7 @@ namespace wxl_modern_wmo::occlusion
 
         constexpr uintptr_t kInvMatAt = off::CMapObjDef::fields::m_invMat;
 
-        const ModernWmoSettings*        g_settings = nullptr;
+        const ModernWmoOcclusionSettings* g_settings = nullptr;
         wxl::Service<SceneOcclusion>    g_scene;
         bool                            g_inPass = false, g_ready = false;
         bool                            g_tellPass = false;   // this pass's groups not drawn are told at its end (one frame in eight)
@@ -286,7 +286,7 @@ namespace wxl_modern_wmo::occlusion
         }
     }
 
-    void Configure(const ModernWmoSettings* settings)
+    void Configure(const ModernWmoOcclusionSettings* settings)
     {
         g_settings = settings;
         wxl::Log::Info("map object occlusion: Occlusion {} at start ({}; followed at once)", Mode(), ModeName(Mode()));

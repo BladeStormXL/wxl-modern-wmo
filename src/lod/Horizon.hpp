@@ -22,16 +22,10 @@ namespace wxl_modern_wmo::lod::horizon
     void ForgetRoot(const gen::CMapObj* root);
     void Forget();
 
+    /// The most groups the horizon drew in one frame.
     struct Counters
     {
-        uint64_t frames = 0, levels = 0, bases = 0, loading = 0, read = 0;
-        uint32_t mostGroups = 0;      ///< groups drawn in one frame, at most
-        uint32_t notDrawable = 0;     ///< levels that could not be drawn, the next one down asked
+        uint32_t mostGroups = 0;
     };
     Counters& Now();
-    /// One horizon pass (CWorldScene::RenderHorizon) drawn: its groups, its time whole and of its groups' draw
-    /// (CMapObj::RenderMapObjGroupsColor), in milliseconds; told once a minute ("map object horizon: last minute").
-    void NotePass(uint32_t groups, double passMs, double drawMs);
-    /// The map's summary line, its counters started again.
-    void Summary();
 }

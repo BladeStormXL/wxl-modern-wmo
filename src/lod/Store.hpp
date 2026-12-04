@@ -66,8 +66,6 @@ namespace wxl_modern_wmo::lod
         uint32_t movx = 0, portals = 0, files = 0, other = 0;   ///< not drawable by reason
     };
     Counters Now();
-    /// The map's summary line (made, not drawable by reason, resident and peak bytes), its counters started again.
-    void Summary();
     /// Every level group freed and every counter cleared (the tests' alone: in game each root's levels go with the root,
     /// ReleaseRoot from CMap::FreeMapObj, and the device is never made again; GxDevDestroy 0x00682B80 runs only at the exit).
     void Forget();

@@ -20,7 +20,4 @@ namespace wxl_modern_wmo::install
 
     /// The client's BSP queries at a group's face size (InstallQueries.cpp); false when a part is missing.
     bool InstallWidePolys();
-
-    /// The minimap drawn black inside a map object with no minimap tile around the player (MinimapInside.cpp).
-    void InstallMinimapInside(bool on);
 }

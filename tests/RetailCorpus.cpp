@@ -8,7 +8,9 @@
 #include "StockImage.hpp"
 #include "PolyQueries.hpp"
 
+#include "bind/Batches.hpp"
 #include "bind/Counts.hpp"
+#include "bind/Features.hpp"
 #include "bind/FileCheck.hpp"
 #include "bind/GroupChunks.hpp"
 #include "bind/Liquids.hpp"
@@ -18,9 +20,9 @@
 #include "lod/Levels.hpp"
 #include "lod/Store.hpp"
 #include "GroupHeap.hpp"
+#include "LodEnvironment.hpp"
 #include "lod/Select.hpp"
 #include "native/Natives.hpp"
-#include "native/Switches.hpp"
 
 #include "wxl/offsets/CMap.hpp"
 #include "wxl/offsets/CMapObj.hpp"
@@ -171,6 +173,7 @@ int main(int argc, char** argv)
     stock::Stub(off::CMapObjGroup::AllocVertArray, reinterpret_cast<const void*>(&StubAllocVertArray));
     stock::Stub(off::CMapObjGroup::GenLiquidVerts, reinterpret_cast<const void*>(&StubGenLiquidVerts));
     stock::Stub(off::CMapObjGroup::HandleAntiportal, reinterpret_cast<const void*>(&StubHandleAntiportal));
+    lodenv::Install();
     bind::SetLiquidCheck(&AllLiquidsKnown);
     groupheap::Install();
     // The client's shaders on: a material's second texture is loaded with it.

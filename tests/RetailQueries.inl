@@ -177,7 +177,7 @@
             if (capped[bsp[k]])
             {
                 ++g_wide.faceRaysCapped;
-                if (!native::g_switches.largeLeaves)
+                if (!bind::g_features.largeLeaves)
                     continue;
             }
             const uint16_t* v = &g.m_indices[3 * bsp[k]];
@@ -218,7 +218,7 @@
         }
         // A box around the group: every face of the BSP (as many hits as the collision pools hold: 16,384 with
         // LargeLeaves, the client's 8,192 without).
-        if (bsp.size() < (native::g_switches.largeLeaves ? 0x4000u : 0x2000u))
+        if (bsp.size() < (bind::g_features.largeLeaves ? 0x4000u : 0x2000u))
         {
             const CAaBox around{{g.m_bbox.b.x - 1, g.m_bbox.b.y - 1, g.m_bbox.b.z - 1}, {g.m_bbox.t.x + 1, g.m_bbox.t.y + 1, g.m_bbox.t.z + 1}};
             std::vector<uint16_t> found;

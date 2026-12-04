@@ -3,10 +3,11 @@
 
 #include "draw/DecalCache.hpp"
 
+#include "bind/Batches.hpp"
+#include "draw/Config.hpp"
 #include "draw/Decals.hpp"
+#include "draw/DrawSettings.hpp"
 #include "draw/PassTrace.hpp"
-#include "ModernWmoSettings.hpp"
-#include "native/Switches.hpp"
 
 #include "wxl/Log.hpp"
 
@@ -25,7 +26,6 @@ namespace wxl_modern_wmo::draw
             std::vector<uint8_t> flags;
         };
         std::unordered_map<const gen::CMapObjGroup*, Entry> g_entries;
-        DecalCounters g_counters;
         uint32_t g_lookedThisFrame = 0;
         uint64_t g_frameAt = 0;   // when the count was last set back
         int g_toldLimit = -1;
@@ -33,8 +33,9 @@ namespace wxl_modern_wmo::draw
         /// DecalsPerFrame as it is now (followed at once); 0: no limit (and in the tests).
         uint32_t Limit()
         {
-            const int limit = native::g_live ? native::g_live->DecalsPerFrame : 0;
-            if (native::g_live && limit != g_toldLimit) {
+            const ModernWmoDrawSettings* live = Live();
+            const int limit = live ? live->DecalsPerFrame : 0;
+            if (live && limit != g_toldLimit) {
                 g_toldLimit = limit;
                 if (limit > 0)
                     wxl::Log::Info("map object decals: at most {} groups a frame looked at for batches lying on another's surface "
@@ -68,12 +69,10 @@ namespace wxl_modern_wmo::draw
         // drawn without the bias this frame and looked at in the next ones, the first drawn first.
         if (const uint32_t limit = Limit(); limit && g_lookedThisFrame >= limit) {
             // No frame told for a quarter of a second (the pass not observed): the count is set back by the clock.
-            if (GetTickCount64() - g_frameAt > 250) {
+            if (GetTickCount64() - g_frameAt > 250)
                 DecalsFrame();
-            } else {
-                ++g_counters.waited;
+            else
                 return nullptr;
-            }
         }
         ++g_lookedThisFrame;
         Entry& e = g_entries[group];
@@ -81,20 +80,14 @@ namespace wxl_modern_wmo::draw
         std::vector<decals::Batch> list(batches);
         for (uint32_t b = 0; b < batches; ++b) {
             const gen::SMOBatch& batch = group->m_batchList[b];
-            const uint32_t material = native::BatchMaterial(batch, root);
+            const uint32_t material = bind::BatchMaterial(batch, root);
             list[b] = {batch.m_indexStart, batch.m_indexCount,
                        material < static_cast<uint32_t>(root->m_materialsCount) && root->m_materialList[material].m_blendMode != 0};
         }
         e.vertices = vertices, e.indices = indices, e.batches = batches;
         e.flags = decals::Detect(&group->m_vertexList[0].x, vertices, group->m_indices, indices, list.data(), batches);
-        ++g_counters.groups;
-        g_counters.batches += batches;
-        for (const uint8_t f : e.flags)
-            g_counters.flagged += f;
         return e.flags.data();
     }
 
     void ForgetDecals(const gen::CMapObjGroup* group) { g_entries.erase(group); }
-
-    const DecalCounters& DecalCountersNow() { return g_counters; }
 }

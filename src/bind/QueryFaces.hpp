@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "native/Switches.hpp"
+#include "bind/Features.hpp"
 
 #include "wxl/offsets/BspQuery.hpp"
 
@@ -20,7 +20,7 @@ namespace wxl_modern_wmo::bind
     inline uint16_t g_hitFaces[kQueryFaces];
 
     /// The faces a query may test (the client's 8,192 with LargeLeaves off).
-    inline uint32_t TestLimit() { return native::g_switches.largeLeaves ? kQueryFaces : kClientQueryFaces; }
+    inline uint32_t TestLimit() { return g_features.largeLeaves ? kQueryFaces : kClientQueryFaces; }
 
     /// A hit recorded at `at`, mirrored into the client's array while it has room.
     inline void RecordHit(uint32_t at, uint16_t face)

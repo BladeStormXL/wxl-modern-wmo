@@ -11,12 +11,12 @@
 
 #include <cstdint>
 
-struct ModernWmoSettings;
+struct ModernWmoOcclusionSettings;
 
 namespace wxl_modern_wmo::occlusion
 {
     /// The settings (read again every frame: the occlusion follows a change at once).
-    void Configure(const ModernWmoSettings* settings);
+    void Configure(const ModernWmoOcclusionSettings* settings);
     bool Wanted();
 
     /// CWorldScene::RenderMapObjDefGroups (0x007964A0), the map object pass of the world: before and after the client's.

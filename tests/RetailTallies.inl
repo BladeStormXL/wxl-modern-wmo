@@ -119,7 +119,7 @@
         bool seen[limits::kShaderIds] = {};
         for (uint32_t b = 0; b < static_cast<uint32_t>(g.m_batchListCount); ++b)
         {
-            const uint32_t m = native::BatchMaterial(g.m_batchList[b], &root);
+            const uint32_t m = bind::BatchMaterial(g.m_batchList[b], &root);
             if (m >= side->materialCount)
                 continue;
             const uint32_t shader = side->materials[m].shader;

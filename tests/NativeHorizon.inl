@@ -155,7 +155,7 @@
             g_files.insert(name), g_levelFiles[name] = LevelFile(0, 0, false);
         LevelLayer();
         stock::Stub(off::CMapObj::ReadGroup, reinterpret_cast<const void*>(&HorizonReadGroup));
-        lod::Configure(ModernWmoSettings{}, true);
+        lod::Configure(ModernWmoLodSettings{}, true);
         lod::Forget();
         Bytes rootFile = WithLevels(MakeNewerRoot(2), 0x10, 3, {5400, 5401, 6400, 0, 7400, 0}, false);
         static CMapObj root;
@@ -193,12 +193,12 @@
         lod::Tick(1.0f);
         Check(heldListed == 1 && coarsest->refs == 0, "off the horizon 1.5 s: its level given back (kept 0.5 s)");
 
-        lod::Configure(ModernWmoSettings{}, false);   // LOD off: its frame pass not installed
+        lod::Configure(ModernWmoLodSettings{}, false);   // LOD off: its frame pass not installed
         List({&distant});
         Draw(false);
         Check(Reads(&root) == 2 && g_horizonGroups.empty(), "LOD off: the root on the horizon as the client has it (its groups read)");
 
-        lod::Configure(ModernWmoSettings{}, true);
+        lod::Configure(ModernWmoLodSettings{}, true);
         lod::ReleaseRoot(&root);
         bind::ReleaseRoot(&root);
         lod::Forget();

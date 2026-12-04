@@ -58,7 +58,7 @@ World of Warcraft\
 
 | Key | Default | What |
 |---|---|---|
-| `Enabled` | `true` | read map object files of newer clients natively; off: the client's own path, everything below is off |
+| `Enabled` | `true` | read map object files of newer clients natively; off: the client's own path, every other setting is off |
 | `LodDistanceScale` | `0.5` | every level's start (the minimums and radius factors, constants in `lod/Config.hpp`) times this, followed at once (`/wxl set`): under 1 the buildings take their less detailed levels nearer the camera, with fewer draws, the fade across each level's band unchanged; 0.5 puts level 1 at 275 yards (near the first default, 300), level 2 at 450, level 3 at 600; the log's `map object draws, levels` line gives the share of group draws at each level and the colour pass's draws |
 | `LodDistanceMode`, `LodFog1` to `LodFog3` | `1`, `0.62`, `0.69`, `1` | 1: the levels follow the end of the view's fog (wxl-modern-adt's ramp from `RetailViewFogStart` x the far clip in use, read from its settings and `World::s_farClip`): each level's near term is its share of where that fog starts, in place of `LodMin` x `LodDistanceScale` (the radii's term stays), and no level starts past it, so the coarsest is reached where the fog begins at the latest; at 700 yards and 0.7, 304 / 338 / 490 yards (level 1 past the 275 found too near, level 2 a fifth before the 421 found too late); 0: the fixed yards; followed at once, the log gives the starts when the fog's start moves by 10 yards |
 | `LodMemoryMB` | `256` | LOD groups resident at most; past it no further level loads and the base draws |
@@ -149,7 +149,7 @@ no program of the extension is made, and a cross-fade between two LOD levels dra
 |---|---|
 | Services | publishes `wxl.wmo.horizon` version 1 ([WmoHorizonApi.h](src/api/WmoHorizonApi.h), [WmoHorizon.hpp](src/api/WmoHorizon.hpp)); consumes `wxl.fdid` of wxl-db2 (names by FileDataID) and, optional, `wxl.scene.occlusion` of wxl-modern-scene |
 | Events | `OnWmoRootLoad`, `OnWmoGroupLoad` (every root and group with its buffer read, before its chunks are walked) |
-| Hooks and patches | the client's map object loading, query and draw functions replaced (`src/native/`); `CWorldScene::RenderMapObjDefGroups` and `CWorldView::AddOccluder` observed for the occlusion (`src/occlusion/`); `CGMinimapFrame::RenderInside` and `CGMinimapFrame::MinimapTextureCallback` observed for the black minimap inside a map object without tiles (`src/native/MinimapInside.cpp`); the list is in `src/native/Install.cpp` |
+| Hooks and patches | the client's map object loading, query and draw functions replaced (`src/native/`); `CWorldScene::RenderMapObjDefGroups` and `CWorldView::AddOccluder` observed for the occlusion (`src/occlusion/`); `CGMinimapFrame::RenderInside` and `CGMinimapFrame::MinimapTextureCallback` observed for the black minimap inside a map object without tiles (`src/minimap/Inside.cpp`); the list is in `src/native/Install.cpp` |
 | Permissions | `low_level` |
 | Load stage | `engine` (the default) |
 
@@ -162,13 +162,20 @@ src/
 ├── Module.cpp       the extension entry
 ├── format/          the readers: one handler per chunk id, file kind and version (v17/), the chunk walk (no client code)
 ├── gen/             generated baselines of the client functions this extension replaces (held to Wow.exe 12340)
-├── native/          the replacements, each started from its baseline (a `// baseline:` line, checked by ctest)
+├── native/          the replacements, each started from its baseline (a `// baseline:` line, checked by ctest), and the installer
 ├── bind/            what the replacements keep beside the client: a newer root's FileDataID tables, materials, names
 ├── limits/          the client's limits a newer file meets (the stock family of each newer shader id)
 ├── draw/            the colour pass's helpers: batch cull, decals, green placeholder watch, statistics, pass trace
 ├── lod/             levels of detail and the horizon
 ├── occlusion/       the groups the scene's occlusion leaves undrawn: the rule (no client), the pass, the counters
+├── minimap/         the minimap drawn black inside a map object with no tile
 └── api/             the published service headers
+
+Each module reads its own settings, a struct in its own header (`native/NativeSettings.hpp`, `lod/LodSettings.hpp`,
+`draw/DrawSettings.hpp`, `draw/DiagnosticsSettings.hpp`, `occlusion/OcclusionSettings.hpp`,
+`minimap/MinimapSettings.hpp`), all in the one `ModernWmo` section of the ini. A module includes only the modules below it
+(`bind`, then `lod`, then `draw` and `occlusion`); `native/Install.cpp` and `Module.cpp` are the only code that reaches them
+all, and the only code that sets what the readers and the draw switch on.
 programs/            the map object programs (HLSL), not built yet
 tests/               readers, baselines against Wow.exe, draws
 ```

@@ -20,37 +20,32 @@
 // solid black texture in its place (TextureCreateSolid 0x004B9550, the client's own cache of solid textures), the rest of
 // its draw (mask, rotation, scale, states) left as it is.
 
-#include "native/InstallParts.hpp"
+#include "minimap/Inside.hpp"
 
 #include "wxl/Hook.hpp"
 #include "wxl/Log.hpp"
 #include "wxl/offsets/CGMinimapFrame.hpp"
+#include "wxl/offsets/CSimpleFrame.hpp"
+#include "wxl/offsets/MINIMAPINDOOR.hpp"
+#include "wxl/offsets/MINIMAPTILE.hpp"
+#include "wxl/offsets/free/S.hpp"
 #include "wxl/offsets/free/T.hpp"
 
 #include <cstdint>
 #include <cstring>
 
-namespace wxl_modern_wmo::install
+namespace wxl_modern_wmo::minimap
 {
     namespace
     {
         namespace off = wxl::offsets;
 
-        // CGMinimapFrame statics (addresses read in the functions named above).
-        constexpr uintptr_t kTiles = 0x00BEBB10;           // MINIMAPTILE[256]; RenderInsideSortQuads reads +0x90 at 0x00BEBBA0
+        using Tile = off::layout::MINIMAPTILE;
+        // s_tiles holds 256 tiles (0xA400 bytes); RenderInsideSortQuads reads a tile's texture at 0x00BEBBA0.
         constexpr uint32_t kTileCount = 256;
-        constexpr uint32_t kTileStride = 0xA4;
-        constexpr uint32_t kTileTexture = 0x90;
-        constexpr uint32_t kTileFlags = 0x94;
         constexpr uint32_t kTileInUse = 2;                 // set by SetupQuad / MinimapFindTile, cleared when no texture
-        constexpr uintptr_t kIndoorTexture = 0x00BF5F14;   // s_indoor.m_texture, read by RenderInside at 0x005818BD
-        constexpr uintptr_t kMapObjName = 0x00D39330;      // s_mapObjName (MinimapSetMapObjName 0x007F3A70), "World\" cut
-        constexpr uintptr_t kMapObjAreaGroup = 0x00AF4E54; // s_mapObjAreaGroup, the WMOAreaTable group of the player
-        // CGMinimapFrame::s_minimapFrame, the first minimap frame made: MinimapTextureCallback clears the target with the alpha
-        // m_alpha (+0xBC) x m_parentAlpha (+0xBD) / 255 of this one (0x00581D9A..0x00581DB4), not of the frame drawn.
-        constexpr uintptr_t kFirstFrame = 0x00BEBA88;
-        constexpr uint32_t kFrameAlpha = 0xBC;
-        constexpr uint32_t kFrameParentAlpha = 0xBD;
+        // s_indoor.m_texture, read by RenderInside at 0x005818BD.
+        constexpr uintptr_t kIndoorTexture = off::s_indoor + off::MINIMAPINDOOR::fields::m_texture;
 
         void __fastcall RenderInside(void* frame, void* edx, float scale, const void* center, const void* color);
         void __cdecl TextureCallback(uint32_t command, uint32_t width, uint32_t height, uint32_t depth, uint32_t mip,
@@ -74,10 +69,8 @@ namespace wxl_modern_wmo::install
         {
             uint32_t count = 0;
             for (uint32_t i = 0; i < kTileCount; ++i) {
-                const auto* tile = reinterpret_cast<const uint8_t*>(kTiles + i * kTileStride);
-                const uint32_t flags = *reinterpret_cast<const uint32_t*>(tile + kTileFlags);
-                const void* texture = *reinterpret_cast<void* const*>(tile + kTileTexture);
-                if ((flags & kTileInUse) && texture)
+                const Tile& tile = reinterpret_cast<const Tile*>(off::s_tiles)[i];
+                if ((tile.m_flags & kTileInUse) && tile.m_texture)
                     ++count;
             }
             return count;
@@ -96,26 +89,28 @@ namespace wxl_modern_wmo::install
             return g_black;
         }
 
-        /// A frame's alpha as MinimapTextureCallback reads it (m_alpha x m_parentAlpha / 255); -1 without a frame.
+        /// A frame's alpha as MinimapTextureCallback reads it (m_alpha x m_parentAlpha / 255); -1 without a frame. The callback
+        /// clears with the alpha of CGMinimapFrame::s_minimapFrame, the first minimap frame made (0x00581D9A..0x00581DB4), not
+        /// of the frame drawn.
         int ClearAlpha(const void* frame)
         {
             if (!frame)
                 return -1;
-            const auto* f = static_cast<const uint8_t*>(frame);
-            return f[kFrameAlpha] * f[kFrameParentAlpha] / 255;
+            const auto& f = *static_cast<const off::layout::CSimpleFrame*>(frame);
+            return f.m_alpha * f.m_parentAlpha / 255;
         }
 
         /// One line when the map object, its area group or the choice changes.
         void Tell(bool black, uint32_t tiles, const void* frame)
         {
-            const char* name = reinterpret_cast<const char*>(kMapObjName);
-            const int32_t group = *reinterpret_cast<const int32_t*>(kMapObjAreaGroup);
+            const char* name = reinterpret_cast<const char*>(off::s_mapObjName);
+            const int32_t group = *reinterpret_cast<const int32_t*>(off::s_mapObjAreaGroup);
             if (g_lastBlack == static_cast<int>(black) && g_lastGroup == group && std::strncmp(g_lastName, name, sizeof(g_lastName)) == 0)
                 return;
             std::strncpy(g_lastName, name, sizeof(g_lastName) - 1);
             g_lastGroup = group;
             g_lastBlack = black;
-            const void* first = *reinterpret_cast<void* const*>(kFirstFrame);
+            const void* first = *reinterpret_cast<void* const*>(off::CGMinimapFrame::s_minimapFrame);
             wxl::Log::Info("minimap inside a map object: the target's clear alpha {} (the first minimap frame {}), the frame drawn {} "
                            "(alpha {}{})", ClearAlpha(first), first, frame, ClearAlpha(frame),
                            first == frame ? ", the same" : ", another frame");
@@ -153,7 +148,7 @@ namespace wxl_modern_wmo::install
                                      void* user, uint32_t* stride, const void** texels)
         {
             if (command == 1 && ++g_latches == 1) {
-                const void* first = *reinterpret_cast<void* const*>(kFirstFrame);
+                const void* first = *reinterpret_cast<void* const*>(off::CGMinimapFrame::s_minimapFrame);
                 wxl::Log::Info("minimap inside a map object: the client writes its indoor render target ({}x{}) for the first time, "
                                "cleared with the alpha {} of the first minimap frame {}", width, height, ClearAlpha(first), first);
             }
@@ -161,7 +156,7 @@ namespace wxl_modern_wmo::install
         }
     }
 
-    void InstallMinimapInside(bool on)
+    void Install(bool on)
     {
         if (!on) {
             wxl::Log::Info("minimap inside a map object: as the client draws it (MinimapBlackInside off)");

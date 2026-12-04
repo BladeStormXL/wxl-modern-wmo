@@ -3,9 +3,25 @@
 
 #pragma once
 
-#include "ModernWmoSettings.settings.hpp"
+struct ModernWmoDiagnosticsSettings;
+struct ModernWmoDrawSettings;
+struct ModernWmoLodSettings;
+struct ModernWmoMinimapSettings;
+struct ModernWmoNativeSettings;
+struct ModernWmoOcclusionSettings;
 
 namespace wxl_modern_wmo
 {
-    void InstallNative(const ModernWmoSettings& settings);
+    /// The settings of every module, as the extension holds them (they outlive the installer).
+    struct InstallSettings
+    {
+        const ModernWmoNativeSettings& native;
+        const ModernWmoLodSettings& lod;
+        const ModernWmoDrawSettings& draw;
+        const ModernWmoDiagnosticsSettings& diagnostics;
+        const ModernWmoOcclusionSettings& occlusion;
+        const ModernWmoMinimapSettings& minimap;
+    };
+
+    void InstallNative(const InstallSettings& settings);
 }

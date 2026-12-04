@@ -16,13 +16,6 @@ namespace wxl_modern_wmo::draw
     /// The group is freed.
     void ForgetDecals(const gen::CMapObjGroup* group);
 
-    /// Groups looked at, and the batches found (the log).
-    struct DecalCounters
-    {
-        uint32_t groups = 0, batches = 0, flagged = 0;
-        uint32_t waited = 0;   ///< group draws made without the bias while their group waited its turn (DecalsPerFrame)
-    };
     /// A frame passed: DecalsPerFrame groups may be looked at in the next.
     void DecalsFrame();
-    const DecalCounters& DecalCountersNow();
 }

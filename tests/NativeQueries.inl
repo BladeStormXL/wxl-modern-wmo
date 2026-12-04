@@ -184,7 +184,7 @@
         polyq::UseNatives(true);
         // Rays down onto the last faces of the leaf (past the first 8,192 tested), and a box over all of it.
         auto lastRow = [&](bool large) {
-            native::g_switches.largeLeaves = large;
+            bind::g_features.largeLeaves = large;
             uint32_t hits = 0;
             for (uint32_t x = 0; x < 70; ++x)
             {
@@ -195,7 +195,7 @@
             return hits;
         };
         auto box = [&](bool large) {
-            native::g_switches.largeLeaves = large;
+            bind::g_features.largeLeaves = large;
             std::vector<uint16_t> faces;
             polyq::BoxTris(&group, {{-1, -1, -2}, {71, 71, 2}}, faces);
             return faces.size();
@@ -219,16 +219,16 @@
         };
         using TrisFn = void(__fastcall*)(CMapObjGroup*, void*, void*, void*, void*, uint32_t);
         wxl::stock::Unstub(off::CMapObjGroup::GetTrisFromQuery);
-        native::g_switches.largeLeaves = true;
+        bind::g_features.largeLeaves = true;
         hitsOf(100);
         const Tris few = RunTris([&] { reinterpret_cast<TrisFn>(off::CMapObjGroup::GetTrisFromQuery)(&group, nullptr, nullptr, nullptr, &def, 0); });
         const Tris fewNative = RunTris([&] { native::CMapObjGroup_GetTrisFromQuery(&group, nullptr, nullptr, nullptr, &def, 0); });
         hitsOf(9800);
         const Tris many = RunTris([&] { reinterpret_cast<TrisFn>(off::CMapObjGroup::GetTrisFromQuery)(&group, nullptr, nullptr, nullptr, &def, 0); });
         const Tris manyNative = RunTris([&] { native::CMapObjGroup_GetTrisFromQuery(&group, nullptr, nullptr, nullptr, &def, 0); });
-        native::g_switches.largeLeaves = false;
+        bind::g_features.largeLeaves = false;
         const Tris manyOff = RunTris([&] { native::CMapObjGroup_GetTrisFromQuery(&group, nullptr, nullptr, nullptr, &def, 0); });
-        native::g_switches.largeLeaves = true;
+        bind::g_features.largeLeaves = true;
         polyq::RecordBoxQueries();
         Check(few.faces == 100 && few.indices == fewNative.indices && few.faceIndices == fewNative.faceIndices &&
                   few.status == fewNative.status,

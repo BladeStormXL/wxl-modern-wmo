@@ -61,14 +61,14 @@
                   after.flagsCleared == before.flagsCleared + 2,
               "flags without their chunk (MOCV, MOLR beside an MNLR) cleared in the client's field and counted");
         Check((group.m_unkLoadedFlag & 2) != 0, "no portal attenuation for a group without vertex colours");
-        Check(after.wideBatches == before.wideBatches + 2 && native::BatchMaterial(group.m_batchList[1], &root) == 2 &&
+        Check(after.wideBatches == before.wideBatches + 2 && bind::BatchMaterial(group.m_batchList[1], &root) == 2 &&
                   !native::CMapObj_CullBatch(&group.m_batchList[0]) && !native::CMapObj_CullBatch(&group.m_batchList[1]),
               "each batch's material by its wide id, and no box cull for a batch that ships none");
         SMOBatch past{};
         past.m_flags = 2, past.m_tz = 700, past.m_texture = 9;
         SMOBatch byte{};
         byte.m_texture = 2;
-        Check(native::BatchMaterial(past, &root) == 0 && native::BatchMaterial(byte, &root) == 2,
+        Check(bind::BatchMaterial(past, &root) == 0 && bind::BatchMaterial(byte, &root) == 2,
               "a wide id past the root's materials reads the first; the client's byte stays its own");
         CImVector color{};
         uint8_t flag = 1;
@@ -137,7 +137,7 @@
             {Swap(groupFile, "MOVI", "MOVX"), &bind::Counts::wideIndices, "MOVX indices"},
             {Swap(groupFile, "MOBN", "MZZZ"), &bind::Counts::noBsp, "no BSP"},
         };
-        native::g_switches.widePolys = false;   // MPY2 left out as the setting WidePolys off leaves it
+        bind::g_features.widePolys = false;   // MPY2 left out as the setting WidePolys off leaves it
         for (const Case& c : cases)
         {
             auto* copy = static_cast<uint8_t*>(std::malloc(c.file.size()));
@@ -162,7 +162,7 @@
                   what.c_str());
             side->refused[0] = 0;
         }
-        native::g_switches.widePolys = true;
+        bind::g_features.widePolys = true;
 
         // ReadGroup: the group's GFID name; the client's pattern for an id nothing names; an absent file left out once.
         static CMapObjGroup g0, g1;

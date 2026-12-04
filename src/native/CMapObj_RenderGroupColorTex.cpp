@@ -5,7 +5,7 @@
 
 #include "gen/Types.gen.hpp"
 #include "native/Natives.hpp"
-#include "native/Switches.hpp"
+#include "bind/Batches.hpp"
 
 #include <new>
 #include <typeinfo>
@@ -90,7 +90,7 @@ namespace wxl_modern_wmo::native
             }
 
             batch->m_flags |= 0xF0;
-            SMOMaterial& material = self->m_materialList[BatchMaterial(*batch, self)];
+            SMOMaterial& material = self->m_materialList[bind::BatchMaterial(*batch, self)];
             CGxTex* gxTex = stock::TextureGetGxTex(SMOMaterial_Textures(&(material))[0], 1, nullptr);
             stock::GxTexSetWrap(gxTex, static_cast<EGxTexWrapMode>((material.m_flags & 0x40) == 0), static_cast<EGxTexWrapMode>((material.m_flags & 0x80) == 0));
             stock::CGxDevice_RsSet(stock::g_theGxDevicePtr, nullptr, GxRs_Texture0, gxTex);

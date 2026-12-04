@@ -7,7 +7,7 @@
 #include "draw/ShadowMerge.hpp"
 #include "gen/Types.gen.hpp"
 #include "native/Natives.hpp"
-#include "native/Switches.hpp"
+#include "bind/Batches.hpp"
 
 #include "wxl/Log.hpp"
 
@@ -208,7 +208,7 @@ namespace wxl_modern_wmo::native
 
             for (int32_t j = 0; j < group->m_batchListCount; j++) {
                 SMOBatch& smoBatch = group->m_batchList[j];
-                SMOMaterial& material = mapObj->m_materialList[BatchMaterial(smoBatch, mapObj)];
+                SMOMaterial& material = mapObj->m_materialList[bind::BatchMaterial(smoBatch, mapObj)];
                 CGxTex* gxTex = stock::TextureGetGxTex(SMOMaterial_Textures(&(material))[0], 0, nullptr);
 
                 // A batch whose texture is not there yet is left out, as by the client; its gap ends the run.

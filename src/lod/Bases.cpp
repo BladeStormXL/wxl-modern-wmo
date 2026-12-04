@@ -95,7 +95,6 @@ namespace wxl_modern_wmo::lod::bases
             reinterpret_cast<off::CMapObj::ReadGroup_7D85E0Fn>(off::CMapObj::ReadGroup_7D85E0)(root, nullptr, index, 0);
             root->m_mapObjGroupArray[index] = standIn;
             e.reading = true;
-            ++g_counters.readBehind;
         }
 
         /// The kept object back in the slot, the level released, the entry gone.
@@ -135,7 +134,6 @@ namespace wxl_modern_wmo::lod::bases
                 reinterpret_cast<void(__cdecl*)(CMapBaseObjLink*)>(off::CMap::FreeBaseObjLink)(link);
                 if (!(doodad->m_type & 0x200))
                     reinterpret_cast<void(__cdecl*)(CMapDoodadDef*)>(off::CMapDoodadDef::Purge)(doodad);
-                ++g_counters.doodadsFreed;
                 link = next;
             }
         }
@@ -331,7 +329,6 @@ namespace wxl_modern_wmo::lod::bases
         if (!e.held) {
             if (!Acquire(root, index, 1).held) {
                 e.refused = true;
-                ++g_counters.refused;
                 return Way::kBase;
             }
             e.held = true;
@@ -341,7 +338,7 @@ namespace wxl_modern_wmo::lod::bases
             return Way::kWaiting;
         e.kept = slot;
         root->m_mapObjGroupArray[index] = level;
-        ++g_counters.standing, ++g_counters.made;
+        ++g_counters.standing;
         return Way::kStanding;
     }
 

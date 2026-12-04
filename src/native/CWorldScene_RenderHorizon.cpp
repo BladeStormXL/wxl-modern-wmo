@@ -260,9 +260,6 @@ namespace wxl_modern_wmo::native
     // CWorldScene::RenderHorizon, Wow.exe 0x00795F80 (cdecl): arrays sized by the list, levels on the horizon.
     void __cdecl CWorldScene_RenderHorizon(void)
     {
-        // Timed for the minute's line (lod::horizon::NotePass): two counter reads a pass, two more when it draws groups.
-        LARGE_INTEGER passStart, drawStart{}, drawEnd{}, passEnd;
-        QueryPerformanceCounter(&passStart);
         C44Matrix savedProjection = [&] { C44Matrix wxl_t; C44Matrix_ctor(&wxl_t); return wxl_t; }();
         C44Matrix projection = [&] { C44Matrix wxl_t; C44Matrix_ctor(&wxl_t); return wxl_t; }();
         stock::CWorldScene_BuildHorizonProjection(&projection);
@@ -306,14 +303,8 @@ namespace wxl_modern_wmo::native
                     if (!(mapObj->m_groupInfo[i].m_flags & 0x8))
                         continue;
                     CMapObjGroup* group = lod::horizon::Pick(mapObj, static_cast<uint32_t>(i));
-                    if (group) {
-                        ++counters.levels;
-                    } else if (stock::CMapObj_IsGroupLoaded(mapObj, nullptr, i)) {
+                    if (!group && stock::CMapObj_IsGroupLoaded(mapObj, nullptr, i))
                         group = stock::CMapObj_GetGroup(mapObj, nullptr, i, 0);
-                        ++counters.bases;
-                    } else {
-                        ++counters.loading;
-                    }
                     if (group && (group->m_flags & 0x8))
                         groups.push_back(group), matrices.push_back(&def->m_mat);
                 } else if (stock::CMapObj_IsGroupLoaded(mapObj, nullptr, i)) {
@@ -325,7 +316,6 @@ namespace wxl_modern_wmo::native
                     }
                 } else if (!stock::CMapObj_IsGroupLoading(mapObj, nullptr, i)) {
                     stock::CMapObj_ReadGroup(mapObj, nullptr, i);
-                    ++counters.read;
                 }
             }
 
@@ -333,7 +323,6 @@ namespace wxl_modern_wmo::native
         }
 
         const uint32_t count = static_cast<uint32_t>(groups.size());
-        ++counters.frames;
         counters.mostGroups = std::max(counters.mostGroups, count);
 
         if (count) {
@@ -344,21 +333,12 @@ namespace wxl_modern_wmo::native
             GxRsSet(GxRs_Fog, 1);
             GxRsSet(GxRs_Lighting, 0);
             int32_t a5 = -1;
-            QueryPerformanceCounter(&drawStart);
             stock::CMapObj_RenderMapObjGroupsColor(groups.data(), count, matrices.data(), &world, &a5);
-            QueryPerformanceCounter(&drawEnd);
         }
 
         GxXformPop(GxXform_World);
         stock::CGxDevice_RsPop(stock::g_theGxDevicePtr, nullptr);
         stock::GxXformSetViewport(minX, maxX, minY, maxY, minZ, maxZ);
         [&](void* wxl_o) { return reinterpret_cast<void(__fastcall*)(void*, void*, const C44Matrix &)>((*reinterpret_cast<void* const* const*>(wxl_o))[40])(wxl_o, nullptr, savedProjection); }(stock::g_theGxDevicePtr);
-        QueryPerformanceCounter(&passEnd);
-        static LARGE_INTEGER frequency{};   // the counter's frequency does not change while the system runs
-        if (!frequency.QuadPart)
-            QueryPerformanceFrequency(&frequency);
-        const double toMs = frequency.QuadPart ? 1000.0 / static_cast<double>(frequency.QuadPart) : 0.0;
-        lod::horizon::NotePass(count, static_cast<double>(passEnd.QuadPart - passStart.QuadPart) * toMs,
-                               static_cast<double>(drawEnd.QuadPart - drawStart.QuadPart) * toMs);
     }
 }

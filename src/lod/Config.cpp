@@ -5,7 +5,7 @@
 #include "lod/Bases.hpp"
 #include "lod/Doodads.hpp"
 
-#include "ModernWmoSettings.hpp"
+#include "lod/LodSettings.hpp"
 
 #include "lod/ViewFog.hpp"
 
@@ -20,15 +20,15 @@ namespace wxl_modern_wmo::lod
     namespace
     {
         Config g_config;
-        const ModernWmoSettings* g_live = nullptr;   // the settings as /wxl set changes them (LodDistanceScale followed at once)
+        const ModernWmoLodSettings* g_live = nullptr;   // the settings as /wxl set changes them (LodDistanceScale followed at once)
 
-        float ScaleOf(const ModernWmoSettings& s) { return std::clamp(s.LodDistanceScale, 0.1f, 2.0f); }
+        float ScaleOf(const ModernWmoLodSettings& s) { return std::clamp(s.LodDistanceScale, 0.1f, 2.0f); }
         float g_toldFog = -100.0f, g_toldScale = -1.0f;
         int g_toldMode = -1;
 
         /// The fog's rule (LodDistanceMode 1): its shares, made safe as Sanitize would, and where the fog starts (read from
         /// the client in a frame only: at start, the fixed rule until the first frame).
-        void FogOf(const ModernWmoSettings& s, Thresholds& t, bool frame)
+        void FogOf(const ModernWmoLodSettings& s, Thresholds& t, bool frame)
         {
             const bool fog = s.LodDistanceMode == 1;
             const float shares[3] = {s.LodFog1, s.LodFog2, s.LodFog3};
@@ -41,7 +41,7 @@ namespace wxl_modern_wmo::lod
         }
     }
 
-    void Configure(const ModernWmoSettings& s, bool frame)
+    void Configure(const ModernWmoLodSettings& s, bool frame)
     {
         Config c;
         c.enabled = frame;
@@ -59,7 +59,6 @@ namespace wxl_modern_wmo::lod
         c.memoryMb = static_cast<uint32_t>(s.LodMemoryMB > 0 ? s.LodMemoryMB : 0);
         Sanitize(c.thresholds);   // the constants are sane; kept for the scale's clamp and the fog shares
         g_config = c;
-        g_live = &s;
         wxl::Log::Info("map object LOD: every level's start times {} (LodDistanceScale): level 1 from max({} yd, {} radii), level 2 "
                        "from max({} yd, {} radii), level 3 from max({} yd, {} radii)", c.thresholds.scale,
                        c.thresholds.minimum[0] * c.thresholds.scale, c.thresholds.factor[0] * c.thresholds.scale,
@@ -74,6 +73,10 @@ namespace wxl_modern_wmo::lod
         bases::Configure(s.LodBases && c.enabled, s.LodBaseMargin);
         doodads::Configure(s.LodInteriorDoodads && c.enabled, static_cast<uint32_t>(s.LodDoodadsPerFrame > 0 ? s.LodDoodadsPerFrame : 1));
     }
+
+    void Follow(const ModernWmoLodSettings* settings) { g_live = settings; }
+
+    const ModernWmoLodSettings* Live() { return g_live; }
 
     const Config& Current() { return g_config; }
 

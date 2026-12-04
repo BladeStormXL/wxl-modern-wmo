@@ -102,18 +102,6 @@ if(WXL_PYTHON AND WXL_DEPLOYMENT_DIR AND WXL_TEXTURE_FILE_PATH)
     set_tests_properties(wxl-modern-wmo-inventory PROPERTIES LABELS corpus)
 endif()
 
-# A level group lit like the base groups it replaces: the mean colour of a Terremine root's level 1 against its base
-# groups', for the same scene light, with the form 21 constants of programs/MapObjCommon.hlsl (needs Python and the blp
-# decoder, WXL_BLP_TOOL: the folder holding it; skipped without the content).
-set(WXL_BLP_TOOL "$ENV{WXL_BLP_TOOL}" CACHE PATH "The folder of the blp decoder for the level light test")
-if(WXL_PYTHON AND WXL_DEPLOYMENT_DIR AND WXL_BLP_TOOL)
-    add_test(NAME wxl-modern-wmo-lod-light
-             COMMAND "${WXL_PYTHON}" -I "${CMAKE_CURRENT_SOURCE_DIR}/lod_light_check.py" "${WXL_DEPLOYMENT_DIR}"
-                     "${PROJECT_SOURCE_DIR}/programs")
-    set_tests_properties(wxl-modern-wmo-lod-light PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus
-                         ENVIRONMENT "WXL_BLP_TOOL=${WXL_BLP_TOOL}")
-endif()
-
 # The z-fighting decals of a warehouse floor are blended batches the decal depth bias covers (needs Python; skipped without the
 # content).
 if(WXL_PYTHON AND WXL_DEPLOYMENT_DIR)

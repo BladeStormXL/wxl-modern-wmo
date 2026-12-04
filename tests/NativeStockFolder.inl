@@ -27,11 +27,11 @@
         for (int pass = 0; pass < 6; ++pass)
         {
             polyq::UseNatives(pass >= 2);
-            native::g_switches.largeLeaves = pass >= 4;
+            bind::g_features.largeLeaves = pass >= 4;
             polyq::UseDigestCache(pass & 1);
             ran = ran && polyq::AxisRays(&root, 0, rays[pass]) && polyq::BoxTris(&group, group.m_bbox, boxes[pass]);
         }
-        native::g_switches.largeLeaves = true;
+        bind::g_features.largeLeaves = true;
         polyq::UseNatives(false);
         polyq::UseDigestCache(false);
         // A query past the client's 8,192 test faces (here the box over the whole group): LargeLeaves tests every face,

@@ -11,7 +11,6 @@
 #include "bind/Names.hpp"
 #include "bind/FileCheck.hpp"
 #include "native/Natives.hpp"
-#include "native/Switches.hpp"
 
 #include "wxl/Log.hpp"
 #include <cstring>
@@ -121,7 +120,7 @@ namespace wxl_modern_wmo::native
         const uint32_t skyboxId = mosi.size >= 4 ? *reinterpret_cast<const uint32_t*>(mosi.data) : 0;
         bind::RootSide* side = nullptr;
         if (newer) {
-            side = bind::AttachRoot(self, momt.size / sizeof(SMOMaterial), skyboxId && g_switches.skybox);
+            side = bind::AttachRoot(self, momt.size / sizeof(SMOMaterial), skyboxId);
         } else {
             bind::ReleaseRoot(self);
         }

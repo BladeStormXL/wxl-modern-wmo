@@ -13,7 +13,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <unordered_map>
-#include <unordered_set>
 
 namespace wxl_modern_wmo::lod::doodads
 {
@@ -26,8 +25,6 @@ namespace wxl_modern_wmo::lod::doodads
         bool g_enabled = false;
         uint32_t g_perFrame = 64, g_left = 0;
         std::unordered_map<const CMapObjDefGroup*, uint32_t> g_resume;
-        std::unordered_set<const CMapObjDefGroup*> g_deferred;
-        Counters g_counters;
 
         bool Loading() { return *reinterpret_cast<const int32_t*>(off::CMap::bPreload) != 0; }
 
@@ -62,10 +59,7 @@ namespace wxl_modern_wmo::lod::doodads
         const C3Vector& player = *reinterpret_cast<const C3Vector*>(off::World::s_currentWorldPos);
         const C3Vector& camera = *reinterpret_cast<const C3Vector*>(off::CWorldScene::s_camPos);
         const float start = Start(Current().thresholds, 1, g->m_sphere.r);
-        const bool away = std::min(DistanceSquared(g->m_bbox, player), DistanceSquared(g->m_bbox, camera)) > start * start;
-        if (away && g_deferred.insert(g).second)
-            ++g_counters.deferredGroups;
-        return away;
+        return std::min(DistanceSquared(g->m_bbox, player), DistanceSquared(g->m_bbox, camera)) > start * start;
     }
 
     uint32_t Resume(const CMapObj* root, const CMapObjDefGroup* g)
@@ -83,30 +77,15 @@ namespace wxl_modern_wmo::lod::doodads
 
     void Made(const CMapObjDefGroup* g, uint32_t next, uint32_t count, bool done)
     {
-        g_counters.made += count;
         if (g_left != UINT32_MAX)
             g_left -= std::min(g_left, count);
-        if (done) {
+        if (done)
             g_resume.erase(g);
-            g_deferred.erase(g);
-        } else {
+        else
             g_resume[g] = next;
-            ++g_counters.paused;
-        }
     }
 
-    void Forget(const CMapObjDefGroup* g)
-    {
-        g_resume.erase(g);
-        g_deferred.erase(g);
-    }
+    void Forget(const CMapObjDefGroup* g) { g_resume.erase(g); }
 
-    void ForgetAll()
-    {
-        g_resume.clear();
-        g_deferred.clear();
-        g_counters = {};
-    }
-
-    const Counters& Now() { return g_counters; }
+    void ForgetAll() { g_resume.clear(); }
 }

@@ -3,10 +3,10 @@
 
 #include "draw/GreenWatch.hpp"
 
+#include "draw/Config.hpp"
 #include "draw/Gx.hpp"
 #include "lod/Draw.hpp"
 #include "lod/Fade.hpp"
-#include "native/Switches.hpp"
 
 #include "wxl/Log.hpp"
 #include "wxl/offsets/free/H.hpp"
@@ -97,7 +97,7 @@ namespace wxl_modern_wmo::draw::green
         void TellLevel(const Batch& b, CGxTex* green)
         {
             const uint32_t level = lod::g_drawLevel;
-            if (!b.sample || !native::g_switches.debug || g_toldLevels.size() >= 400 || !level)
+            if (!b.sample || !g_config.debug || g_toldLevels.size() >= 400 || !level)
                 return;
             const uint64_t key = (static_cast<uint64_t>(reinterpret_cast<uintptr_t>(b.group)) << 20) ^ b.material;
             if (!g_toldLevels.insert(key).second)
@@ -147,7 +147,7 @@ namespace wxl_modern_wmo::draw::green
         const bool newer = b.fileShader >= 7;
         ++g_draws;
         g_fading += role != lod::fade::Role::kNone;
-        const bool guard = newer && native::g_switches.greenGuard;
+        const bool guard = newer && g_config.greenGuard;
         if (guard)
             for (const uint32_t s : kStages)
                 if (stageMask >> s & 1)

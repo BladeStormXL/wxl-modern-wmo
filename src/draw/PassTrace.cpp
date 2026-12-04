@@ -3,9 +3,9 @@
 
 #include "draw/PassTrace.hpp"
 
-#include "ModernWmoSettings.hpp"
+#include "draw/Config.hpp"
+#include "draw/DiagnosticsSettings.hpp"
 #include "draw/Gx.hpp"
-#include "native/Switches.hpp"
 
 #include "wxl/Log.hpp"
 
@@ -118,7 +118,7 @@ namespace wxl_modern_wmo::draw::trace
 
     void PassBegin()
     {
-        const ::ModernWmoSettings* s = native::g_live;
+        const ModernWmoDiagnosticsSettings* s = LiveDiagnostics();
         const bool on = s && s->PassTrace;
         if (on != g_toldOn || !g_told) {
             g_told = true, g_toldOn = on;
@@ -147,7 +147,7 @@ namespace wxl_modern_wmo::draw::trace
         g_minutePass += ticks, ++g_minuteFrames, g_minuteGroups += g_groups;
         g_minuteWorst = std::max(g_minuteWorst, ticks);
 
-        const ::ModernWmoSettings* s = native::g_live;
+        const ModernWmoDiagnosticsSettings* s = LiveDiagnostics();
         const double slowMs = s ? s->SlowPassMs : 0.0;
         if (g_ticksPerMs > 0.0 && slowMs > 0.0 && Ms(ticks) > slowMs) {
             ++g_minuteSlow, g_minuteSlowTicks += ticks;

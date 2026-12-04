@@ -11,7 +11,7 @@
 #include "bind/Liquids.hpp"
 #include "bind/RootSide.hpp"
 #include "native/Natives.hpp"
-#include "native/Switches.hpp"
+#include "bind/Features.hpp"
 
 #include "wxl/Log.hpp"
 #include "wxl/offsets/CAaBsp.hpp"
@@ -82,7 +82,7 @@ namespace wxl_modern_wmo::native
         }
 
         if (flags & 0x800) {
-            if (g.modr && !(side && side->doodadIds && !g_switches.doodads)) {
+            if (g.modr && !(side && side->doodadIds && !bind::g_features.doodads)) {
                 self->m_doodadRefList = reinterpret_cast<uint16_t*>(g.modr.data);
                 self->m_doodadRefListCount = g.modr.size >> 1;
             } else if (side && g.modr) {
@@ -138,13 +138,12 @@ namespace wxl_modern_wmo::native
                     self->m_liquidType = stock::CMapObjGroup_GetLiquidType(self, nullptr, stock::CMapObjGroup_FindLiquidType(self, nullptr));
                 }
 
-                // A newer liquid: left out with the setting off, or when it names a material its root lacks (the
-                // client's liquid geometry stops the game on one).
-                const bool off = side && !g_switches.liquids;
+                // A newer liquid is left out when it names a material its root lacks (the client's liquid geometry stops
+                // the game on one).
                 const bool noMaterial = side && materialId >= static_cast<uint32_t>(self->m_parent->m_materialsCount);
-                if (off || noMaterial) {
-                    ++(off ? bind::GetCounts().liquidsOff : bind::GetCounts().liquidsNoMaterial);
-                    if (noMaterial && bind::LogFew(g_toldLiquid))
+                if (noMaterial) {
+                    ++bind::GetCounts().liquidsNoMaterial;
+                    if (bind::LogFew(g_toldLiquid))
                         wxl::Log::Info("map objects: {} group {} liquid material {} is past its root's {}: left out",
                                        self->m_parent->m_wmoName, self->m_groupName, materialId, self->m_parent->m_materialsCount);
                     self->m_liquidType = 0;

@@ -5,7 +5,7 @@
 
 #include "gen/Types.gen.hpp"
 #include "native/Natives.hpp"
-#include "native/Switches.hpp"
+#include "bind/Batches.hpp"
 
 #include <new>
 #include <typeinfo>
@@ -179,7 +179,7 @@ namespace wxl_modern_wmo::native
 
             for (int32_t j = 0; j < group->m_batchListCount; j++) {
                 SMOBatch& smoBatch = group->m_batchList[j];
-                CGxTex* gxTex = stock::TextureGetGxTex(SMOMaterial_Textures(&(mapObj->m_materialList[BatchMaterial(smoBatch, mapObj)]))[0], 0, nullptr);
+                CGxTex* gxTex = stock::TextureGetGxTex(SMOMaterial_Textures(&(mapObj->m_materialList[bind::BatchMaterial(smoBatch, mapObj)]))[0], 0, nullptr);
 
                 if (!gxTex) {
                     continue;

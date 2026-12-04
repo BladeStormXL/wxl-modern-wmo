@@ -56,13 +56,4 @@ namespace wxl_modern_wmo::bind::doodadlight
     const gen::C3Vector* Direction(const gen::CMapDoodadDef* doodad);
     void Forget(const gen::CMapDoodadDef* doodad);
     void Clear();
-
-    struct Counters
-    {
-        uint32_t relit = 0, mddi = 0, blackAmbient = 0, flag2 = 0, flag8 = 0, flag40 = 0, flag80 = 0;
-        uint32_t moltDirection = 0, moltColour = 0, moltMissing = 0, directions = 0;
-    };
-    const Counters& Now();
-    /// The map's line of doodads relit by case, its counters started again.
-    void Summary();
 }

@@ -98,7 +98,7 @@
         LevelLayer();
         stock::Stub(off::TextureGetGxTex, reinterpret_cast<const void*>(&LevelGxTex));
         g_texturesLoading = false;
-        lod::Configure(ModernWmoSettings{}, true);
+        lod::Configure(ModernWmoLodSettings{}, true);
         lod::Forget();
 
         // Group 0 exterior with levels 1 and 2; group 1 interior with no level file.
@@ -286,14 +286,14 @@
         lod::Forget();
         const auto plainOn = run(plain, onPlain), stockOn = run(stockRoot, onStock);
         const uint32_t asks = lod::Now().asked;
-        lod::Configure(ModernWmoSettings{}, false);   // LOD off: its frame pass not installed
+        lod::Configure(ModernWmoLodSettings{}, false);   // LOD off: its frame pass not installed
         const auto plainOff = run(plain, onPlain), stockOff = run(stockRoot, onStock);
         bool allBase = true;
         for (size_t i = 0; i < plainOn.size(); ++i)
             allBase &= plainOn[i] == &onPlain.base[i / 5] && stockOn[i] == &onStock.base[i / 5];
         Check(allBase && plainOn == plainOff && stockOn == stockOff && asks == 0 && g_slotsRestored,
               "roots without levels: every group drawn at its base, the same with LOD off, no level asked");
-        lod::Configure(ModernWmoSettings{}, true);
+        lod::Configure(ModernWmoLodSettings{}, true);
         bind::ReleaseRoot(&plain);
         lod::Forget();
         shaders = shadersBefore;

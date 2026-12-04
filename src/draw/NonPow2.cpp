@@ -7,13 +7,13 @@
 
 #include "wxl/Hook.hpp"
 #include "wxl/Log.hpp"
-
-#include <windows.h>
+#include "wxl/offsets/CGxDeviceD3d.hpp"
+#include "wxl/offsets/free/G.hpp"
+#include "wxl/offsets/free/T.hpp"
 
 #include <cctype>
 #include <cstdint>
 #include <cstring>
-#include <string>
 
 namespace wxl_modern_wmo::draw::nonpow2
 {
@@ -21,27 +21,24 @@ namespace wxl_modern_wmo::draw::nonpow2
 
     namespace
     {
-        // GxTexCreate(target, width, height, depth, format, dataFormat, flags, userArg, userFunc, name, texId&), Wow.exe
-        // 0x00681D90, cdecl (its disassembly: the arguments at ebp+8 to ebp+0x30, CGxTexFlags one dword by value).
-        constexpr uintptr_t kGxTexCreate = 0x00681D90;
-        // CGxDevice::TexCreate, the device's vtable at 0xE4 (GxTexCreate calls it there), thiscall with the same arguments.
-        constexpr uint32_t kTexCreateSlot = 0xE4 / 4;
+        namespace off = wxl::offsets;
+
+        // GxTexCreate(target, width, height, depth, format, dataFormat, flags, userArg, userFunc, name, texId&) at
+        // GxTexCreate_681D90, cdecl (its disassembly: the arguments at ebp+8 to ebp+0x30, CGxTexFlags one dword by value). It
+        // calls CGxDevice::TexCreate through the device's vtable (slot TexCreate, byte 0xE4), thiscall with the same arguments.
         constexpr uint32_t kFormatsLast = 0xD;   // GxTexCreate: format and dataFormat at most 13
 
         int32_t __cdecl GxTexCreate(uint32_t target, uint32_t width, uint32_t height, uint32_t depth, uint32_t format, uint32_t dataFormat,
                                     uint32_t flags, void* userArg, void* userFunc, const char* name, CGxTex** texId);
         wxl::Hook<decltype(&GxTexCreate)> g_hook;
-        // TextureAllocGxTex(target, width, height, depth, format, flags, userArg, userFunc, dataFormat, name), Wow.exe
-        // 0x004B6760, cdecl: the one that knows the texture's name; it reaches GxTexCreate through its CGxTexParms form
-        // (0x00681EE0), which hands GxTexCreate an empty name.
-        constexpr uintptr_t kTextureAllocGxTex = 0x004B6760;
+        // TextureAllocGxTex(target, width, height, depth, format, flags, userArg, userFunc, dataFormat, name), cdecl: the one
+        // that knows the texture's name; it reaches GxTexCreate through its CGxTexParms form (GxTexCreate_681EE0), which hands
+        // GxTexCreate an empty name.
         CGxTex* __cdecl TextureAllocGxTex(uint32_t target, uint32_t width, uint32_t height, uint32_t depth, uint32_t format, uint32_t flags,
                                           void* userArg, void* userFunc, uint32_t dataFormat, const char* name);
         wxl::Hook<decltype(&TextureAllocGxTex)> g_alloc;
         thread_local const char* t_level = nullptr;   // the level texture TextureAllocGxTex is making (its name)
         bool g_on = false;
-        uint64_t g_made = 0, g_refused = 0, g_logAt = 0;
-        std::string g_names;
 
         bool Pow2(uint32_t v) { return (v & (v - 1)) == 0; }
 
@@ -78,20 +75,13 @@ namespace wxl_modern_wmo::draw::nonpow2
                             height <= caps.m_texMaxSize[0] && format <= kFormatsLast && dataFormat <= kFormatsLast && userFunc &&
                             !(mipsGen && (!caps.m_generateMipMaps || (format >= 6 && format <= 8))) &&
                             !((flags & 7) == 5 && !caps.m_texFilterAnisotropic);
-            if (!ok) {
-                ++g_refused;
+            if (!ok)
                 return g_hook(target, width, height, depth, format, dataFormat, flags, userArg, userFunc, name, texId);
-            }
             using TexCreateFn = int32_t(__fastcall*)(CGxDevice*, void*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t,
                                                      void*, void*, const char*, CGxTex**);
-            const auto create = reinterpret_cast<TexCreateFn>((*reinterpret_cast<void* const* const*>(device))[kTexCreateSlot]);
-            const int32_t made = create(device, nullptr, target, width, height, depth, format, dataFormat, flags, userArg, userFunc, name, texId);
-            if (made) {
-                ++g_made;
-                if (g_names.size() < 400)
-                    g_names += std::string(g_names.empty() ? "" : ", ") + name + " " + std::to_string(width) + "x" + std::to_string(height);
-            }
-            return made;
+            void* const* vtable = *reinterpret_cast<void* const* const*>(device);
+            const auto create = reinterpret_cast<TexCreateFn>(vtable[off::CGxDeviceD3d::vftable_slot::TexCreate]);
+            return create(device, nullptr, target, width, height, depth, format, dataFormat, flags, userArg, userFunc, name, texId);
         }
     }
 
@@ -114,27 +104,11 @@ namespace wxl_modern_wmo::draw::nonpow2
         g_on = on;
         if (!on)
             return false;
-        const bool put = g_hook.Attach("GxTexCreate", kGxTexCreate, &GxTexCreate) &&
-                         g_alloc.Attach("TextureAllocGxTex", kTextureAllocGxTex, &TextureAllocGxTex);
+        const bool put = g_hook.Attach("GxTexCreate", off::GxTexCreate_681D90, &GxTexCreate) &&
+                         g_alloc.Attach("TextureAllocGxTex", off::TextureAllocGxTex, &TextureAllocGxTex);
         wxl::Log::Info("map objects: a level's textures of a size not a power of two {} (LevelTexturesNonPow2)",
                        put ? "made by the device (GxTexCreate's power-of-two test left out for them)"
                            : "left to the client: GxTexCreate is not observed (they load as its green placeholder)");
         return put;
-    }
-
-    void Frame()
-    {
-        const uint64_t now = GetTickCount64();
-        if (!g_logAt)
-            g_logAt = now + 60000;
-        if (now < g_logAt)
-            return;
-        g_logAt = now + 60000;
-        if (g_made || g_refused)
-            wxl::Log::Info("map objects: the last minute, {} level textures of a size not a power of two made by the device, {} refused by "
-                           "the client's other tests{}{}",
-                           g_made, g_refused, g_names.empty() ? "" : ": ", g_names);
-        g_made = g_refused = 0;
-        g_names.clear();
     }
 }
