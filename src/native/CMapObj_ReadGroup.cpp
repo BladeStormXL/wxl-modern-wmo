@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CMapObj::ReadGroup, wrapped: a newer root's group left out, or not in the archives, is not read again but kept loaded
 // and empty (counted once, the first few logged); one its GFID names is read by the client under that name
-// (ReadGroupFileName); every other group is the client's read.
+// (ReadGroupFileName, given to CMap::SafeOpen by the client's call redirected to OpenGroupFile); every other group is
+// the client's read.
 
 
 #include "client/Types.hpp"
@@ -11,6 +12,7 @@
 #include "bind/FileCheck.hpp"
 #include "bind/Names.hpp"
 #include "bind/RootSide.hpp"
+#include "native/ClientPatches.hpp"
 #include "native/Natives.hpp"
 
 #include "wxl/Log.hpp"
@@ -18,6 +20,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "wxl/offsets/CMap.hpp"
 #include "wxl/offsets/CMapObj.hpp"
 
 namespace wxl_modern_wmo::native
@@ -49,6 +52,14 @@ namespace wxl_modern_wmo::native
             const int stem = static_cast<int>(dot - root->m_wmoName);
             const int n = std::snprintf(out, sizeof out, "%.*s_%03u.wmo", stem, root->m_wmoName, index);
             return n > 0 && static_cast<size_t>(n) < sizeof out;
+        }
+
+        /// What the client's ReadGroup calls in place of CMap::SafeOpen (cdecl, the client's three arguments): its open
+        /// under the name ReadGroupFileName gives for its own.
+        int32_t __cdecl OpenGroupFile(const char* name, SFileImpl** file, int32_t flag)
+        {
+            using SafeOpen = int32_t(__cdecl*)(const char*, SFileImpl**, int32_t);
+            return reinterpret_cast<SafeOpen>(::wxl::offsets::CMap::SafeOpen)(ReadGroupFileName(name), file, flag);
         }
 
         /// The client's read of the group with its open under `byId` (ReadGroupFileName), the rest as the client has it.
@@ -108,5 +119,15 @@ namespace wxl_modern_wmo::native
             return;
         }
         original::CMapObj_ReadGroup(self, edx, index, preLoad);
+    }
+}
+
+namespace wxl_modern_wmo::patch
+{
+    Site ReadGroupOpenSite()
+    {
+        // 0x007D866F: call CMap::SafeOpen (name buffer, &handle, 1).
+        return Redirect("CMapObj::ReadGroup: open", ::wxl::offsets::CMapObj::ReadGroup_7D85E0 + 0x8F, ::wxl::offsets::CMap::SafeOpen,
+                        reinterpret_cast<uintptr_t>(&native::OpenGroupFile));
     }
 }

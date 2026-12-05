@@ -83,7 +83,7 @@ namespace
         return there;
     }
     int32_t __stdcall StubClose(void*) { return 1; }
-    /// The name as the installer's hook of CMap::SafeOpen passes it on: a newer group's GFID name for the client's ReadGroup.
+    /// The name as the client's ReadGroup opens it once its call is redirected: a newer group's GFID name for its own.
     int32_t __cdecl StubSafeOpen(const char* name, void** file)
     {
         g_opened = Canonical(native::ReadGroupFileName(name));

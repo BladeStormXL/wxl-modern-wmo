@@ -22,6 +22,11 @@ namespace wxl_modern_wmo::bind
     /// The faces a query may test (the client's 8,192 with LargeLeaves off).
     inline uint32_t TestLimit() { return g_features.largeLeaves ? kQueryFaces : kClientQueryFaces; }
 
+    /// The hits CMapObjGroup::GetTrisFromQuery makes a batch of, more giving none: as many as the collision pools hold
+    /// faces (16,384) with LargeLeaves, the client's 8,192 without.
+    inline constexpr uint32_t kPoolFaces = 0x4000;
+    inline uint32_t HitLimit() { return g_features.largeLeaves ? kPoolFaces : kClientQueryFaces; }
+
     /// A hit recorded at `at`, mirrored into the client's array while it has room.
     inline void RecordHit(uint32_t at, uint16_t face)
     {

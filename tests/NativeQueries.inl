@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The native test's BSP queries: MPY2 faces, a leaf past 8,192 faces, the query result reader.
+// The native test's BSP queries: MPY2 faces, a leaf past 8,192 faces, the query result reader corrected in place.
 // Part of NativeStockTest.cpp: inside its anonymous namespace, after its helpers.
 
     /// A group with MPY2 faces: made, its faces read at 4 bytes by Wow.exe's own queries through the native face
@@ -132,7 +132,7 @@
         return f;
     }
 
-    /// One query's hits through a GetTrisFromQuery (Wow.exe's or the native), from the client's empty pools.
+    /// One query's hits through GetTrisFromQuery (Wow.exe's own or corrected in place), from the client's empty pools.
     struct Tris
     {
         uint32_t faces = 0, status = 0;
@@ -158,7 +158,8 @@
     }
 
     /// A leaf past the client's 8,192 faces: every face tested and found with LargeLeaves, the client's cap without;
-    /// the result read by GetTrisFromQuery as Wow.exe's within the client's 8,192 hits, and past them up to the pools.
+    /// the result read by GetTrisFromQuery corrected in place as Wow.exe's own within the client's 8,192 hits, and past
+    /// them up to the pools.
     void LargeLeaf()
     {
         Bytes rootFile = MakeNewerRoot(1);
@@ -206,8 +207,8 @@
                                                   "not by the client's cap");
         Check(boxLarge == 9800 && boxClient == 8192, "a box over the leaf: its 9,800 faces with LargeLeaves, the client's 8,192 without");
 
-        // GetTrisFromQuery over 100 hits: Wow.exe's and the native give the same batch; over 9,800: Wow.exe's none,
-        // the native all of them (the pools hold 16,384 faces).
+        // GetTrisFromQuery over 100 hits: Wow.exe's own and corrected in place give the same batch; over 9,800: Wow.exe's
+        // none, corrected all of them (the pools hold 16,384 faces), none with LargeLeaves off (its limit written again).
         static CMapObjDef def;
         std::memset(&def, 0, sizeof def);
         def.m_owner = &root;
@@ -218,24 +219,30 @@
             Global<uint32_t>(off::BspQuery::testFaceSub) = 0;
         };
         using TrisFn = void(__fastcall*)(CMapObjGroup*, void*, void*, void*, void*, uint32_t);
+        const auto client = [&] { reinterpret_cast<TrisFn>(off::CMapObjGroup::GetTrisFromQuery)(&group, nullptr, nullptr, nullptr, &def, 0); };
+        const auto corrected = [&] {
+            const test::Patched patched(patch::QueryResultSites(bind::HitLimit()));
+            if (patched)
+                client();
+        };
         wxl::stock::Unstub(off::CMapObjGroup::GetTrisFromQuery);
         bind::g_features.largeLeaves = true;
         hitsOf(100);
-        const Tris few = RunTris([&] { reinterpret_cast<TrisFn>(off::CMapObjGroup::GetTrisFromQuery)(&group, nullptr, nullptr, nullptr, &def, 0); });
-        const Tris fewNative = RunTris([&] { native::CMapObjGroup_GetTrisFromQuery(&group, nullptr, nullptr, nullptr, &def, 0); });
+        const Tris few = RunTris(client);
+        const Tris fewCorrected = RunTris(corrected);
         hitsOf(9800);
-        const Tris many = RunTris([&] { reinterpret_cast<TrisFn>(off::CMapObjGroup::GetTrisFromQuery)(&group, nullptr, nullptr, nullptr, &def, 0); });
-        const Tris manyNative = RunTris([&] { native::CMapObjGroup_GetTrisFromQuery(&group, nullptr, nullptr, nullptr, &def, 0); });
+        const Tris many = RunTris(client);
+        const Tris manyCorrected = RunTris(corrected);
         bind::g_features.largeLeaves = false;
-        const Tris manyOff = RunTris([&] { native::CMapObjGroup_GetTrisFromQuery(&group, nullptr, nullptr, nullptr, &def, 0); });
+        const Tris manyOff = RunTris(corrected);
         bind::g_features.largeLeaves = true;
         polyq::RecordBoxQueries();
-        Check(few.faces == 100 && few.indices == fewNative.indices && few.faceIndices == fewNative.faceIndices &&
-                  few.status == fewNative.status,
-              "GetTrisFromQuery: the native's batch is Wow.exe's within the client's 8,192 hits");
-        Check(many.faces == 0 && manyNative.faces == 9800 && manyNative.faceIndices.size() == 9800 && manyNative.faceIndices[9799] == 9799 &&
-                  manyOff.faces == 0,
-              "past 8,192 hits: Wow.exe's none, the native all 9,800 (none with LargeLeaves off)");
+        Check(few.faces == 100 && few.indices == fewCorrected.indices && few.faceIndices == fewCorrected.faceIndices &&
+                  few.status == fewCorrected.status,
+              "GetTrisFromQuery corrected in place: its batch is Wow.exe's own within the client's 8,192 hits");
+        Check(many.faces == 0 && manyCorrected.faces == 9800 && manyCorrected.faceIndices.size() == 9800 &&
+                  manyCorrected.faceIndices[9799] == 9799 && manyOff.faces == 0 && manyOff.status == many.status,
+              "past 8,192 hits: Wow.exe's own none, corrected all 9,800 from our arrays (none with LargeLeaves off)");
         polyq::UseNatives(false);
         bind::ReleaseRoot(&root);
     }

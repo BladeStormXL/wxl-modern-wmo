@@ -11,7 +11,7 @@ namespace wxl_modern_wmo::bind
         bool doodads = true;       ///< a root's doodads named by FileDataID placed (MODI, MDDI)
         bool widePolys = true;     ///< a group's MPY2 faces (4 bytes) read by every face reader, not left out
         bool largeLeaves = true;   ///< BSP queries test every face of a leaf past the client's 8,192
-        bool groupFileIds = true;  ///< a newer root's groups opened by their GFID names (CMap::SafeOpen observed)
+        bool groupFileIds = true;  ///< a newer root's groups opened by their GFID names (ReadGroup's open redirected)
     };
 
     inline Features g_features;

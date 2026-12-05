@@ -410,16 +410,6 @@ namespace wxl_modern_wmo
         wxl::Hook<decltype(&native::CMapObj_ReadGroup)> g_readGroup;
         wxl::Hook<decltype(&native::CMapObj_CullBatch)> g_cullBatch;
 
-        // The open of the client's ReadGroup under a newer group's GFID name (native::ReadGroupFileName; observed, then
-        // passed on).
-        int32_t __cdecl SafeOpen(const char* name, client::SFileImpl** file);
-        wxl::Hook<decltype(&SafeOpen)> g_safeOpen;
-
-        int32_t __cdecl SafeOpen(const char* name, client::SFileImpl** file)
-        {
-            return g_safeOpen(native::ReadGroupFileName(name), file);
-        }
-
         // Each replacement is the whole function: the hooks' next links are never called.
         wxl::Hook<decltype(&native::CMapObj_CreateMaterial)> g_createMaterial;
         wxl::Hook<decltype(&native::CMapObjGroup_CreateDataPointers)> g_dataPointers;
@@ -427,13 +417,10 @@ namespace wxl_modern_wmo
         wxl::Hook<decltype(&native::CMapObjGroup_QueryLighting)> g_queryLighting;
         wxl::Hook<decltype(&native::CMapObj_CreateRefs)> g_createRefs;
         wxl::Hook<decltype(&native::CMapObj_UnifiedRender)> g_unifiedRender;
-        wxl::Hook<decltype(&native::CMapObj_ExteriorRender)> g_exteriorRender;
-        wxl::Hook<decltype(&native::CMapObj_InteriorRender)> g_interiorRender;
-        wxl::Hook<decltype(&native::CMapObj_RenderGroupColorTex)> g_colorTex;
-        wxl::Hook<decltype(&native::CMapObj_RenderMapObjGroupsColor)> g_groupsColor;
         wxl::Hook<decltype(&native::CMapObj_RenderMapObjGroupsShadowMap)> g_groupsShadow;
         wxl::Hook<decltype(&native::CMap_PrepareMapObjDefs)> g_prepareDefs;
 
+        using install::Patch;
         using install::Replace;
         using install::Wrap;
 
@@ -484,13 +471,14 @@ namespace wxl_modern_wmo
                  native::original::CMapObj_CreateMaterials);
             Replace(g_createMaterial, "CMapObj::CreateMaterial", off::CMapObj::CreateMaterial, &native::CMapObj_CreateMaterial);
             // The groups by tag and every reader of what a newer group lacks: batch boxes, vertex colours. A group opened
-            // by its GFID name only once CMap::SafeOpen is observed: until then, and without it, by the client's name.
+            // by its GFID name only once ReadGroup's call of CMap::SafeOpen is redirected: until then, and without it, by
+            // the client's name.
             bind::g_features.groupFileIds = false;
             if (Wrap(g_readGroup, "CMapObj::ReadGroup", off::CMapObj::ReadGroup_7D85E0, &native::CMapObj_ReadGroup,
                      native::original::CMapObj_ReadGroup)) {
-                bind::g_features.groupFileIds = g_safeOpen.Attach("CMap::SafeOpen", off::CMap::SafeOpen, &SafeOpen);
+                bind::g_features.groupFileIds = Patch("CMapObj::ReadGroup's open", {patch::ReadGroupOpenSite()});
                 if (!bind::g_features.groupFileIds)
-                    wxl::Log::Warn("map objects: CMap::SafeOpen is not observed: a newer root's groups are opened by the client's names only");
+                    wxl::Log::Warn("map objects: ReadGroup's open is not redirected: a newer root's groups are opened by the client's names only");
             }
             Replace(g_dataPointers, "CMapObjGroup::CreateDataPointers", off::CMapObjGroup::CreateDataPointers,
                     &native::CMapObjGroup_CreateDataPointers);
@@ -500,14 +488,12 @@ namespace wxl_modern_wmo
                  native::original::CMapObj_CullBatch);
             Replace(g_queryLighting, "CMapObjGroup::QueryLighting", off::CMapObjGroup::QueryLighting_,
                     &native::CMapObjGroup_QueryLighting);
-            // Every reader of a batch's material: the wide id where a newer file keeps it.
+            // Every reader of a batch's material: the wide id where a newer file keeps it (the classic draws corrected
+            // in place).
             Replace(g_unifiedRender, "CMapObj::UnifiedRender", off::CMapObj::UnifiedRender, &native::CMapObj_UnifiedRender);
-            Replace(g_exteriorRender, "CMapObj::ExteriorRender", off::CMapObj::ExteriorRender, &native::CMapObj_ExteriorRender);
-            Replace(g_interiorRender, "CMapObj::InteriorRender", off::CMapObj::InteriorRender, &native::CMapObj_InteriorRender);
-            Replace(g_colorTex, "CMapObj::RenderGroupColorTex", off::CMapObj::RenderGroupColorTex,
-                    &native::CMapObj_RenderGroupColorTex);
-            Replace(g_groupsColor, "CMapObj::RenderMapObjGroupsColor", off::CMapObj::RenderMapObjGroupsColor,
-                    &native::CMapObj_RenderMapObjGroupsColor);
+            if (!Patch("the classic draws' batch material", patch::BatchMaterialSites()))
+                wxl::Log::Warn("map objects: the classic draws read a batch's material from its byte: a newer group's wide materials "
+                               "are not drawn there");
             Replace(g_groupsShadow, "CMapObj::RenderMapObjGroupsShadowMap", off::CMapObj::RenderMapObjGroupsShadowMap,
                     &native::CMapObj_RenderMapObjGroupsShadowMap);
             // The horizon: every listed group drawn, roots with levels at their coarsest.

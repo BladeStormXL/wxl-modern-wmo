@@ -3,6 +3,7 @@
 // stock root and group of $WXL_STOCK_WMO), newer files by tag, and Wow.exe's own BSP ray query over what they fill.
 
 #include "Check.hpp"
+#include "PatchedImage.hpp"
 #include "StockImage.hpp"
 #include "WmoFixture.hpp"
 #include "PolyQueries.hpp"
@@ -23,6 +24,7 @@
 #include "bind/Features.hpp"
 #include "bind/RootSide.hpp"
 #include "lod/LodSettings.hpp"
+#include "native/ClientPatches.hpp"
 #include "native/Natives.hpp"
 #include "bind/Ambient.hpp"
 
@@ -62,6 +64,7 @@ namespace
     namespace off = wxl::offsets;
     namespace native = wxl_modern_wmo::native;
     namespace bind = wxl_modern_wmo::bind;
+    namespace patch = wxl_modern_wmo::patch;
     using namespace fixture;
     using test::Check;
 
@@ -103,7 +106,7 @@ namespace
     /// The reference the green placeholder's watch takes on the texture (draw/GreenWatch.cpp, HandleDuplicate 0x0047BF70):
     /// the stand-in handles of StubLoadTexture are no objects of the client's, so Wow.exe's own would write past them.
     uint32_t __cdecl StubDuplicate(uint32_t handle) { return handle; }
-    /// The name as the installer's hook of CMap::SafeOpen passes it on: a newer group's GFID name for the client's ReadGroup.
+    /// The name as the client's ReadGroup opens it once its call is redirected: a newer group's GFID name for its own.
     int32_t __cdecl StubSafeOpen(const char* name, void** file)
     {
         g_opened = native::ReadGroupFileName(name);

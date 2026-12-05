@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The draw test's made-up groups: the interior and unified draws beside Wow.exe's, the outdoor gate.
+// The draw test's made-up groups: the interior draw corrected in place and the unified draw beside Wow.exe's, the outdoor
+// gate.
 // Part of DrawTest.cpp: inside its anonymous namespace, after its helpers.
 
     /// The rule as the 1.2 module read it, here from a group file's MOGP header.
@@ -82,7 +83,7 @@
             for (int32_t lighting : {0, 2})
                 for (int32_t shaders : {0, 1})
                     same = same && DrawsAgree(root, group, groupFile, index, lighting, shaders);
-        Check(same, "CMapObj::InteriorRender: Wow.exe's draw calls, render states and globals on a classic interior group "
+        Check(same, "CMapObj::InteriorRender corrected in place: Wow.exe's draw calls, render states and globals on a classic interior group "
                     "(lighting on and off, shaders on and off, both passes)");
         Check(GateAgrees(root, 0, true), "the outdoor gate opens from an indoor group with transition batches, its near band at -10000");
         Bytes exterior = MakeBox(Layout::Client, 0);

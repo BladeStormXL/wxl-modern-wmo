@@ -19,8 +19,8 @@ namespace wxl_modern_wmo::native
     // The groups: read by GFID name (a wrap), made by tag, their batches (CullBatch: a wrap), their lighting (SelectLights:
     // a wrap).
     void __fastcall CMapObj_ReadGroup(client::CMapObj* self, void* edx, uint32_t index, bool preLoad);
-    /// The name CMap::SafeOpen opens for the client's ReadGroup: a newer group's GFID name in place of the client's own
-    /// name while CMapObj_ReadGroup has the client read it by that name, else `name` itself.
+    /// The name the client's ReadGroup opens (its call of CMap::SafeOpen redirected): a newer group's GFID name in place
+    /// of the client's own name while CMapObj_ReadGroup has the client read it by that name, else `name` itself.
     const char* ReadGroupFileName(const char* name);
     void __fastcall CMapObjGroup_Create(client::CMapObjGroup* self, void* edx);
     void __fastcall CMapObjGroup_CreateDataPointers(client::CMapObjGroup* self, void* edx, client::SIffChunk* dataChunk);
@@ -32,20 +32,17 @@ namespace wxl_modern_wmo::native
     void __fastcall CMapDoodadDef_SelectLights(client::CMapDoodadDef* self, void* edx, client::CM2Lighting* lighting);
     void __cdecl CWorldScene_RenderHorizon();
 
-    // The draws that read a batch's material.
+    // The draws that read a batch's material (the classic draws read it through the client's code corrected in place:
+    // ClientPatches.hpp).
     void __fastcall CMapObj_UnifiedRender(client::CMapObj* self, void* edx, client::CMapObjGroup* group, uint32_t index);
-    void __fastcall CMapObj_InteriorRender(client::CMapObj* self, void* edx, client::CMapObjGroup* group, uint32_t index);
-    void __fastcall CMapObj_ExteriorRender(client::CMapObj* self, void* edx, client::CMapObjGroup* group, uint32_t index);
-    void __fastcall CMapObj_RenderGroupColorTex(client::CMapObj* self, void* edx, client::CMapObjGroup* group, uint32_t index);
-    void __cdecl CMapObj_RenderMapObjGroupsColor(client::CMapObjGroup** groups, uint32_t count, client::C44Matrix** matrices,
-                                                 const client::C44Matrix* world, int32_t* a5);
     void __cdecl CMapObj_RenderMapObjGroupsShadowMap(void* groups, uint32_t count, void* groupData,
                                                      const client::C44Matrix& translation, client::CFrustum& frustum);
 
     bool __fastcall CMapObjGroup_QueryLighting(client::CMapObjGroup* self, void* edx, const client::C3Vector& point, uint16_t face,
                                                client::CImVector* color, uint8_t* flag);
 
-    // The face readers of every BSP query of a group, at the record size of the faces walked (MOPY or MPY2).
+    // The face readers of every BSP query of a group, at the record size of the faces walked (MOPY or MPY2); the
+    // query's result read by the client's CMapObjGroup::GetTrisFromQuery, corrected in place (ClientPatches.hpp).
     void __fastcall BspQuery_Segment_operator(client::BspQuery_Segment* self, void* edx, uint16_t face);
     bool __fastcall BspQuery_Segment_GetFaceIndicesUsingCache(client::BspQuery_Segment* self, void* edx, const client::CAaBsp& aaBsp,
                                                               const client::CAaBspNode* node);
@@ -57,14 +54,13 @@ namespace wxl_modern_wmo::native
                                                              const client::CAaBsp& aaBsp, const client::CAaBspNode* node);
     void __fastcall BspQuery_Volume_operator_007C7660(client::BspQuery_Volume_CWFrustum* self, void* edx, uint16_t face);
     void __fastcall BspQuery_dtor(client::BspQuery* self, void* edx);
-    void __fastcall CMapObjGroup_GetTrisFromQuery(client::CMapObjGroup* self, void* edx, client::World::TriData* triData, client::BspQuery* query,
-                                                  client::CMapObjDef* mapObjDef, uint32_t statusFlags);
     void __fastcall CAaBspDigestCache_GenerateDigest(client::CAaBspDigestCache* self, void* edx, client::CAaBspNodeDigest* digest,
                                                      const client::CAaBsp& bsp, const client::CAaBspNode* node, client::SMOPoly* faces,
                                                      const client::C3Vector* vertices, const uint16_t* faceVertexIndices);
     int32_t __fastcall CMapObjDef_GetGroundType(client::CMapObjDef* self, void* edx, uint32_t groupNum, uint16_t faceIndex);
 
-    // The debug draws of a group's faces by their flags.
+    // The debug draws of a group's faces by their flags (wraps): the record size given to the client's face step,
+    // corrected in place (PatchFaceStep.cpp).
     void __stdcall CMapObj_RenderGroupCollidableFaces(client::CMapObjGroup* mapObjGroup);
     void __fastcall CMapObj_RenderGroupCollisionFaces(client::CMapObj* self, void* edx, client::CMapObjGroup* group, uint32_t index);
     void __fastcall CMapObj_RenderGroupDetailFaces(client::CMapObj* self, void* edx, client::CMapObjGroup* group, uint32_t index);
@@ -79,5 +75,10 @@ namespace wxl_modern_wmo::native
         extern decltype(&native::CMapObj_ReadGroup) CMapObj_ReadGroup;
         extern decltype(&native::CMapObj_CullBatch) CMapObj_CullBatch;
         extern decltype(&native::CMapDoodadDef_SelectLights) CMapDoodadDef_SelectLights;
+        extern decltype(&native::CMapObj_RenderGroupCollidableFaces) CMapObj_RenderGroupCollidableFaces;
+        extern decltype(&native::CMapObj_RenderGroupCollisionFaces) CMapObj_RenderGroupCollisionFaces;
+        extern decltype(&native::CMapObj_RenderGroupDetailFaces) CMapObj_RenderGroupDetailFaces;
+        extern decltype(&native::CMapObj_RenderGroupRenderFaces) CMapObj_RenderGroupRenderFaces;
+        extern decltype(&native::CMapObj_RenderGroupTransFaces) CMapObj_RenderGroupTransFaces;
     }
 }

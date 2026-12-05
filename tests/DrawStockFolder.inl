@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The draw test's pass over every stock group: Wow.exe's draws beside the natives, the outdoor gate.
+// The draw test's pass over every stock group: Wow.exe's draws beside the natives and beside the same corrected in place,
+// the outdoor gate.
 // Part of DrawTest.cpp: inside its anonymous namespace, after its helpers.
 
     std::string Lower(std::string s)
@@ -59,7 +60,7 @@
                     static_cast<unsigned long long>(interiors));
         Check(groups && gateSame == groups, "every stock group: the outdoor gate opens exactly where the 1.2 rule opens it");
         Check(interiors && drawsSame == interiors,
-              "every classic stock interior group: the native InteriorRender gives Wow.exe's draw calls, states and globals");
+              "every classic stock interior group: InteriorRender corrected in place gives Wow.exe's draw calls, states and globals");
         std::printf("stock folder: %llu unified groups drawn\n", static_cast<unsigned long long>(unifiedGroups));
         Check(unifiedGroups && unifiedSame == unifiedGroups,
               "every unified stock group: the native UnifiedRender gives Wow.exe's draw calls, states and globals");

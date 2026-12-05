@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// CMapObj::InteriorRender and CMapObj::UnifiedRender beside Wow.exe's own (made-up groups, and every classic interior
-// and every unified group of $WXL_STOCK_WMO), and CMapObj::ExteriorRender, CMapObj::RenderGroupColorTex and
-// CMapObj::RenderMapObjGroupsColor beside Wow.exe's own on a made-up MOPY group: the same draw calls in the same order,
-// the same render states and globals. A newer root's batches of newer shaders drawn through the client's stock families
-// where our programs are not made (no program, stream or vertex format of ours reaches the device), and by our
-// programs, compiled here, where they are (skipped without the shader compiler). And the outdoor gate's rule over every
-// stock group, against the rule written from the group files.
+// CMapObj::UnifiedRender beside Wow.exe's own, and Wow.exe's CMapObj::InteriorRender corrected in place beside its
+// own (made-up groups, and every classic interior and every unified group of $WXL_STOCK_WMO); Wow.exe's
+// CMapObj::ExteriorRender, CMapObj::RenderGroupColorTex, CMapObj::RenderMapObjGroupsColor and two debug draws of faces
+// corrected in place beside their own on a made-up MOPY group, and reading an MPY2 group's wide materials and faces:
+// the same draw calls in the same order, the same render states and globals. A newer root's batches of newer shaders
+// drawn through the client's stock families where our programs are not made (no program, stream or vertex format of
+// ours reaches the device), and by our programs, compiled here, where they are (skipped without the shader compiler).
+// And the outdoor gate's rule over every stock group, against the rule written from the group files.
 
 #include "Check.hpp"
+#include "PatchedImage.hpp"
 #include "StockImage.hpp"
 #include "WmoFixture.hpp"
 
+#include "bind/Batches.hpp"
 #include "bind/Counts.hpp"
 #include "bind/Names.hpp"
 #include "bind/OutdoorGate.hpp"
@@ -22,6 +25,7 @@
 #include "draw/Streams.hpp"
 #include "limits/Shaders.hpp"
 #include "lod/Fade.hpp"
+#include "native/ClientPatches.hpp"
 #include "native/Natives.hpp"
 
 #include "wxl/offsets/CGxDevice.hpp"
@@ -41,6 +45,7 @@
 #include "wxl/offsets/CGxShader.hpp"
 #include "wxl/offsets/VBBList.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cctype>
 #include <cstdio>
@@ -61,6 +66,7 @@ namespace
     namespace limits = wxl_modern_wmo::limits;
     namespace draw = wxl_modern_wmo::draw;
     namespace lod = wxl_modern_wmo::lod;
+    namespace patch = wxl_modern_wmo::patch;
     using namespace fixture;
     using test::Check;
 
@@ -252,7 +258,18 @@ namespace
 
     using Render = void(__fastcall*)(CMapObj*, void*, CMapObjGroup*, uint32_t);
 
-    /// One group drawn by Wow.exe's InteriorRender and by the native one, each from the same state: equal traces.
+    /// `run` with the client's code corrected in the image by `sites`; nothing run when the image's bytes there are not
+    /// the ones expected.
+    template <class Run>
+    void Corrected(std::vector<patch::Site> sites, Run run)
+    {
+        const test::Patched patched(std::move(sites));
+        if (patched)
+            run();
+    }
+
+    /// One group drawn by Wow.exe's InteriorRender and by the same corrected in place, each from the same state: equal
+    /// traces.
     bool DrawsAgree(CMapObj& root, CMapObjGroup& group, Bytes& file, uint32_t index, int32_t lighting, int32_t shaders)
     {
         const Bytes before = file;
@@ -263,7 +280,8 @@ namespace
         const Bytes fileA = file;
         file = before;
         ResetState(lighting, shaders);
-        native::CMapObj_InteriorRender(&root, nullptr, &group, index);
+        Corrected(patch::BatchMaterialSites(),
+                  [&] { reinterpret_cast<Render>(off::CMapObj::InteriorRender)(&root, nullptr, &group, index); });
         const bool same = traceA == g_trace && stateA == Snapshot() && fileA == file && !traceA.empty();
         static int told = 0;
         if (!same && told++ < 3)
