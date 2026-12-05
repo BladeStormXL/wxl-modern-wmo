@@ -357,7 +357,7 @@ namespace wxl_modern_wmo::native
         }
 
         for (int32_t i = 0; i < self->m_batchListCount; ++i)
-            CMapObj_CreateMaterialAt(root, nullptr, bind::BatchMaterial(self->m_batchList[i], root));
+            CMapObj_CreateMaterial(root, nullptr, bind::BatchMaterial(self->m_batchList[i], root));
 
         self->m_unkLoadedFlag |= kLoaded;
         if ((root->m_header->m_flags & kRootNoAttenuation) || (side && !self->m_colorVertexList))

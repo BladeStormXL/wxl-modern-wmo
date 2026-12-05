@@ -27,6 +27,7 @@
 #include "native/ClientPatches.hpp"
 #include "native/Natives.hpp"
 #include "bind/Ambient.hpp"
+#include "draw/Programs.hpp"
 
 #include "wxl/offsets/CMap.hpp"
 #include "wxl/offsets/VBBList.hpp"
@@ -278,6 +279,8 @@ namespace
         return same;
     }
 
+#include "CleanroomRootTest.inl"
+
     void ClientFiles()
     {
         static CMapObj a, b;
@@ -288,6 +291,7 @@ namespace
                 for (bool mcvp : {true, false})
                     same = same && RootsAgree(MakeRoot(sky, nan, mcvp, 2), a, b, fa, fb);
         Check(same, "CMapObj::Load and CreateMaterials by tag: Wow.exe's fields and bytes for every client root made up");
+        CleanroomLoad();
         static CMapObj parent;
         static SMOHeader header;
         parent.m_header = &header;
@@ -359,6 +363,7 @@ namespace
 #include "CleanroomLightingTest.inl"
 #include "CleanroomVolumeTest.inl"
 #include "CleanroomGroupTest.inl"
+#include "CleanroomRefsTest.inl"
 #include "NativeLevels.inl"
 #include "NativeLodBases.inl"
 #include "NativeLodDraw.inl"
@@ -418,6 +423,8 @@ int main(int argc, char** argv)
     CleanroomLighting();
     CleanroomVolumeBox();
     CleanroomVolumeFrustum();
+    CleanroomMaterial();
+    CleanroomRefs();
     LodLevels();
     LodLifetime();
     LodDraw();

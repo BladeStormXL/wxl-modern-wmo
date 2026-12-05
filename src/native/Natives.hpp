@@ -13,8 +13,7 @@ namespace wxl_modern_wmo::native
     // The root: its chunks by tag, its materials (a wrap).
     void __fastcall CMapObj_Load(client::CMapObj* self, void* edx);
     void __fastcall CMapObj_CreateMaterials(client::CMapObj* self, void* edx);
-    void __fastcall CMapObj_CreateMaterial(client::CMapObj* self, void* edx, uint8_t texture);
-    void __fastcall CMapObj_CreateMaterialAt(client::CMapObj* self, void* edx, uint32_t texture);
+    void __fastcall CMapObj_CreateMaterial(client::CMapObj* self, void* edx, uint32_t texture);
 
     // The groups: read by GFID name (a wrap), made by tag, their batches (CullBatch: a wrap), their lighting (SelectLights:
     // a wrap).
