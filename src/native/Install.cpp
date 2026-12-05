@@ -3,16 +3,11 @@
 
 #include "native/Install.hpp"
 
-#include <algorithm>
-#include <vector>
 #include "native/InstallParts.hpp"
 
 #include "bind/Ambient.hpp"
 #include "bind/DoodadLight.hpp"
 #include "bind/Features.hpp"
-#include "bind/OutdoorGate.hpp"
-#include "bind/Placement.hpp"
-#include "bind/SplitGroups.hpp"
 #include "bind/Polys.hpp"
 #include "bind/RootSide.hpp"
 #include "draw/BatchCull.hpp"
@@ -40,7 +35,6 @@
 #include "native/NativeSettings.hpp"
 #include "native/Natives.hpp"
 #include "occlusion/Groups.hpp"
-#include "occlusion/OcclusionSettings.hpp"
 #include "wxl/offsets/FrameTime.hpp"
 
 #include "wxl/Hook.hpp"
@@ -58,12 +52,8 @@
 #include "wxl/offsets/CMapObjDef.hpp"
 #include "wxl/offsets/CMapDoodadDef.hpp"
 #include "wxl/offsets/CWorldScene.hpp"
-#include "wxl/offsets/CWorldView.hpp"
-#include "wxl/offsets/CGxDevice.hpp"
-#include "wxl/offsets/CShaderEffect.hpp"
-#include "wxl/offsets/free/G.hpp"
 
-namespace wxl_modern_wmo
+namespace wxl_modern_wmo::install
 {
     namespace
     {
@@ -88,8 +78,6 @@ namespace wxl_modern_wmo
         void __cdecl FreeMapObj(client::CMapObj* root);
         void __cdecl PostloadCallback(void* root);
         void __fastcall LoadRaised(client::CMapObj* root, void* edx);
-        void __fastcall RenderWithCallback(client::CMapObjDef* def, void* edx, void* groups);
-        void __cdecl CullSortTable(void* rect);
         void __fastcall CreateRaised(client::CMapObjGroup* group, void* edx);
 
         // A root's side follows the client's root (observed, then passed on).
@@ -144,156 +132,10 @@ namespace wxl_modern_wmo
             native::CMapObjGroup_Create(group, edx);
         }
 
-        // The exterior reopened from open-sided interiors: after the client's traversal of the viewer's groups, and
-        // before its sort table cull (observed, then passed on).
-        wxl::Hook<decltype(&RenderWithCallback)> g_renderWithCallback;
-        wxl::Hook<decltype(&CullSortTable)> g_cullSortTable;
-
-        bool g_outdoorGate = false, g_splitGroups = false;   // set when their hooks are made
-        std::vector<uint32_t> g_starts, g_family;
-
-        uint32_t GroupsOf(const client::CMapObj* root) { return std::min<uint32_t>(512u, static_cast<uint32_t>(std::max(0, root->m_groupInfoCount))); }
-
-        void __fastcall RenderWithCallback(client::CMapObjDef* def, void* edx, void* groups)
-        {
-            // A viewer standing in a split child (no portal) starts the traversal from its parent too.
-            auto* list = static_cast<client::TSBaseArray_unsignedint*>(groups);
-            const bind::RootSide* side = g_splitGroups && def && def->m_owner ? bind::SideOf(def->m_owner) : nullptr;
-            if (side && side->split && list && list->m_data) {
-                bind::split::ViewerStarts(side->splitParentPlus1, GroupsOf(def->m_owner), list->m_data, list->m_count, g_starts);
-                if (g_starts.size() != list->m_count) {
-                    client::TSBaseArray_unsignedint starts{static_cast<uint32_t>(g_starts.size()), static_cast<uint32_t>(g_starts.size()), g_starts.data()};
-                    g_renderWithCallback(def, edx, &starts);
-                    if (g_outdoorGate)
-                        bind::AfterViewerTraversal(def, groups);
-                    return;
-                }
-            }
-            g_renderWithCallback(def, edx, groups);
-            if (g_outdoorGate)
-                bind::AfterViewerTraversal(def, groups);
-        }
-
-        // CMapObjDef::GroupRenderCallback (wxl::offsets::CWorldScene::AddMapObjDefGroupToSortTable, cdecl: the group's index, the def), which the client's portal
-        // traversal calls for each group it reaches (the def group linked to the render list with the current portal
-        // frustum): called again for the rest of a split group's family (observed, then passed on).
-        void __cdecl GroupCallback(uint32_t index, client::CMapObjDef* def);
-        wxl::Hook<decltype(&GroupCallback)> g_groupCallback;
-        inline const auto CMapObj_GetGroup = reinterpret_cast<client::CMapObjGroup*(__fastcall*)(client::CMapObj*, void*, int32_t, int32_t)>(wxl::offsets::CMapObj::GetGroup);
-
-        void __cdecl GroupCallback(uint32_t index, client::CMapObjDef* def)
-        {
-            g_groupCallback(index, def);
-            if (!g_splitGroups || !def || !def->m_owner)
-                return;
-            const bind::RootSide* side = bind::SideOf(def->m_owner);
-            if (!side || !side->split)
-                return;
-            client::CMapObj* root = def->m_owner;
-            bind::split::Family(side->splitParentPlus1, GroupsOf(root), index, g_family);
-            auto& groups = def->m_defGroups;
-            const bool dynamic = groups.m_count == 0xFFFFFFFFu;
-            const uint32_t defCount = dynamic ? groups.m_dynamic.m_count : groups.m_count;
-            for (const uint32_t g : g_family) {
-                // What the client checks before it calls back for a group: its def group there, the group made.
-                if (g >= defCount || side->Refused(g))
-                    continue;
-                const client::CMapObjDefGroup* defGroup = dynamic ? groups.m_dynamic.m_data[g] : groups.m_inline[g];
-                if (!defGroup || defGroup->m_groupNum != g || !CMapObj_GetGroup(root, nullptr, static_cast<int32_t>(g), 0))
-                    continue;
-                // Seen only through the view the one reached is seen through: the client's current frustum (the portal's,
-                // or the whole view for the viewer's own groups), in the world as the def group's box.
-                const bool outside =
-                                     reinterpret_cast<wxl::offsets::CWorldScene::FrustumCullFn>(wxl::offsets::CWorldScene::FrustumCull)(
-                                         const_cast<client::CAaBox*>(&defGroup->m_bbox));
-                draw::NoteSplitMember(outside);
-                if (outside)
-                    continue;
-                g_groupCallback(g, def);
-            }
-        }
-
-        void __cdecl CullSortTable(void* rect)
-        {
-            bind::BeforeCullSortTable();
-            g_cullSortTable(rect);
-        }
-
         void __cdecl PostloadCallback(void* root)
         {
             g_postload(root);
             bind::ApplyGlobalAmbient(static_cast<client::CMapObj*>(root));
-        }
-
-        // A placement whose matrix carries a uniform scale (made so by the terrain extension): the radii the client
-        // prepares from the root, and each doodad's own size (observed, then passed on).
-        void __cdecl PrepareMapObjDef(client::CMapObjDef* def, client::CMapObj* root);
-        client::CMapDoodadDef* __cdecl CreateDoodadDef(uint32_t ref, client::SMODoodadDef* placement, char* name, uint32_t key,
-                                                    client::C44Matrix* parent, uint16_t doodadSet);
-
-        wxl::Hook<decltype(&PrepareMapObjDef)> g_prepareMapObjDef;
-        wxl::Hook<decltype(&CreateDoodadDef)> g_createDoodadDef;
-
-        void __cdecl PrepareMapObjDef(client::CMapObjDef* def, client::CMapObj* root)
-        {
-            g_prepareMapObjDef(def, root);
-            bind::ScaleBounds(def);
-        }
-
-        client::CMapDoodadDef* __cdecl CreateDoodadDef(uint32_t ref, client::SMODoodadDef* placement, char* name, uint32_t key,
-                                                    client::C44Matrix* parent, uint16_t doodadSet)
-        {
-            client::CMapDoodadDef* doodad = g_createDoodadDef(ref, placement, name, key, parent, doodadSet);
-            if (doodad && placement && parent)
-                bind::ScaleDoodad(doodad, placement->m_scale, *parent);
-            return doodad;
-        }
-
-        // A placement's group drawn at its LOD level: the level group in the root's slot for the client's draw, the base
-        // put back after; nothing for an interior group dropped at its level. A scaled placement drawn without
-        // programs: its normals renormalised by the device, as the client does for a scaled model (observed: the
-        // state pushed around the client's draw of the group, then popped).
-        void __fastcall RenderGroup(client::CMapObj* root, void* edx, uint32_t group, uint32_t matrix, uint32_t frustums);
-        wxl::Hook<decltype(&RenderGroup)> g_renderGroup;
-
-        void __fastcall RenderGroup(client::CMapObj* root, void* edx, uint32_t group, uint32_t matrix, uint32_t frustums)
-        {
-            namespace off = wxl::offsets;
-            namespace trace = draw::trace;
-            const auto* m = reinterpret_cast<const client::C44Matrix*>(static_cast<uintptr_t>(matrix));
-            // PassTrace: the hook whole, the occlusion and the client's draw in it (the level choice is what is left).
-            const uint64_t start = trace::On() ? trace::Now() : 0;
-            const auto hidden = [&](const lod::Pick& pick) {
-                const trace::Scope timed(trace::Part::kOcclusion);
-                return occlusion::Hidden(root, group, m, pick);
-            };
-            lod::DrawPicked(root, group, m, hidden, [&] {
-                const trace::Scope timed(trace::Part::kClientGroup);
-                if (*reinterpret_cast<int32_t*>(off::CShaderEffect::s_enableShaders) || !m ||
-                    !bind::NeedsNormalize(*m))
-                    return g_renderGroup(root, edx, group, matrix, frustums);
-                void* device = *reinterpret_cast<void**>(off::g_theGxDevicePtr);
-                reinterpret_cast<off::CGxDevice::RsPushFn>(off::CGxDevice::RsPush)(device, nullptr);
-                reinterpret_cast<off::GxRsSet_408BF0Fn>(off::GxRsSet_408BF0)(client::GxRs_NormalizeNormals, 1);
-                g_renderGroup(root, edx, group, matrix, frustums);
-                reinterpret_cast<off::CGxDevice::RsPopFn>(off::CGxDevice::RsPop)(device, nullptr);
-            });
-            if (start) {
-                const uint64_t ticks = trace::Now() - start;
-                trace::Add(trace::Part::kGroupHook, ticks);
-                trace::Group(root, group, ticks);
-            }
-        }
-
-        void InstallScale()
-        {
-            namespace off = wxl::offsets;
-            const bool made = g_prepareMapObjDef.Attach("CMap::PrepareMapObjDef", off::CMap::PrepareMapObjDef,
-                                                        &PrepareMapObjDef) &&
-                              g_createDoodadDef.Attach("CMap::CreateDoodadDef", off::CMap::CreateDoodadDef_7BEF40,
-                                                       &CreateDoodadDef);
-            if (!made)
-                wxl::Log::Warn("map objects: a scaled placement's bounds and doodads are left as the client makes them (a hook point refused)");
         }
 
         // A doodad the client frees takes its light direction with it (observed, then passed on).
@@ -310,76 +152,6 @@ namespace wxl_modern_wmo
         wxl::Hook<decltype(&native::CWorldScene_RenderHorizon)> g_renderHorizon;
         // The horizon drawn here holds as many groups as are listed: the scene is told there is no bound for its producers.
         wxl::Service<wxl::Scene> g_scene;
-
-        // A freed def group gives its LOD holds back (observed, then passed on).
-        void __cdecl FreeMapObjDefGroup(client::CMapObjDefGroup* group);
-        wxl::Hook<decltype(&FreeMapObjDefGroup)> g_freeMapObjDefGroup;
-
-        void __cdecl FreeMapObjDefGroup(client::CMapObjDefGroup* group)
-        {
-            lod::ForgetDefGroup(group);
-            lod::doodads::Forget(group);
-            g_freeMapObjDefGroup(group);
-        }
-
-        // The map object pass of the world framed for the occlusion (its camera before, the depth taken after) and timed
-        // (observed, then passed on); the segments of antiportal groups given to the client's own occluders, counted.
-        void __cdecl RenderMapObjDefGroups();
-        wxl::Hook<decltype(&RenderMapObjDefGroups)> g_renderMapObjDefGroups;
-        void __cdecl AddOccluder(const client::C3Vector& a, const client::C3Vector& b);
-        wxl::Hook<decltype(&AddOccluder)> g_addOccluder;
-
-        void __cdecl RenderMapObjDefGroups()
-        {
-            LARGE_INTEGER t0, t1;
-            static LARGE_INTEGER f{};   // the counter's frequency does not change while the system runs
-            if (!f.QuadPart)
-                QueryPerformanceFrequency(&f);
-            occlusion::BeginPass();
-            draw::trace::PassBegin();
-            draw::DecalsFrame();
-            QueryPerformanceCounter(&t0);
-            const uint64_t start = draw::trace::Now();
-            g_renderMapObjDefGroups();
-            const uint64_t ticks = draw::trace::Now() - start;
-            QueryPerformanceCounter(&t1);
-            draw::trace::PassEnd(ticks);
-            occlusion::EndPass(f.QuadPart ? static_cast<double>(t1.QuadPart - t0.QuadPart) * 1e6 / static_cast<double>(f.QuadPart) : 0.0);
-        }
-
-        void __cdecl AddOccluder(const client::C3Vector& a, const client::C3Vector& b)
-        {
-            occlusion::NoteClientOccluder();
-            g_addOccluder(a, b);
-        }
-
-        void InstallOcclusion(const ModernWmoOcclusionSettings& s)
-        {
-            occlusion::Configure(&s);
-            if (!g_renderMapObjDefGroups.Attach("CWorldScene::RenderMapObjDefGroups", wxl::offsets::CWorldScene::RenderMapObjDefGroups,
-                                                &RenderMapObjDefGroups))
-                wxl::Log::Warn("map objects: CWorldScene::RenderMapObjDefGroups is not observed: no occlusion, the pass not timed");
-            g_addOccluder.Attach("CWorldView::AddOccluder", wxl::offsets::CWorldView::AddOccluder, &AddOccluder);
-        }
-
-        // The group draw observed for scaled normals, LOD levels and the occlusion; LOD off when it is refused.
-        void InstallRenderGroup()
-        {
-            const bool lod = lod::Current().enabled;
-            if (g_renderGroup.Attach("CMapObj::RenderGroup", wxl::offsets::CMapObj::RenderGroup, &RenderGroup)) {
-                // Without it, a freed def group's holds are given back after a second unseen, or when its address is
-                // drawn again for another group.
-                if (lod && !g_freeMapObjDefGroup.Attach("CMap::FreeMapObjDefGroup", wxl::offsets::CMap::FreeMapObjDefGroup,
-                                                        &FreeMapObjDefGroup))
-                    wxl::Log::Warn("map objects: CMap::FreeMapObjDefGroup is not observed: a freed placement's LOD holds are given back after a second unseen");
-                return;
-            }
-            wxl::Log::Warn("map objects: a scaled placement's normals are left as the client draws them without programs (a hook point refused)");
-            if (lod) {
-                wxl::Log::Warn("map objects: CMapObj::RenderGroup is not observed: no LOD levels drawn");
-                lod::Disable();
-            }
-        }
 
         // A group the client frees takes what is kept by group with it (observed, then passed on).
         void __cdecl FreeMapObjGroup(client::CMapObjGroup* group);
@@ -420,13 +192,12 @@ namespace wxl_modern_wmo
         wxl::Hook<decltype(&native::CMapObj_RenderMapObjGroupsShadowMap)> g_groupsShadow;
         wxl::Hook<decltype(&native::CMap_PrepareMapObjDefs)> g_prepareDefs;
 
-        using install::Patch;
-        using install::Replace;
-        using install::Wrap;
-
         void InstallRoots(const InstallSettings& s);
     }
+}
 
+namespace wxl_modern_wmo
+{
     void InstallNative(const InstallSettings& s)
     {
         // The settings followed at once are read from the modules' own copies of the references.
@@ -436,12 +207,15 @@ namespace wxl_modern_wmo
             return;
         // LOD off until its frame pass is installed with the groups.
         lod::Disable();
-        InstallRoots(s);
-        InstallOcclusion(s.occlusion);
-        InstallRenderGroup();
+        install::InstallRoots(s);
+        install::InstallOcclusion(s.occlusion);
+        install::InstallRenderGroup();
         minimap::Install(s.minimap.MinimapBlackInside);
     }
+}
 
+namespace wxl_modern_wmo::install
+{
     namespace
     {
         void InstallRoots(const InstallSettings& s)

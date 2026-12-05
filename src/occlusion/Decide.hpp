@@ -2,7 +2,7 @@
 // Which map object groups may be left undrawn, with no client: the rule over a group's state (in a cross-fade, moving,
 // an interior one, checked seen not long ago), the groups found seen by the scene's check and drawn again for a while,
 // the box a group is tested by, and the camera the client draws the map objects with. The client side (occlusion/
-// Groups.cpp) feeds them.
+// Groups.cpp, Hidden.cpp, Undrawn.cpp) feeds them.
 
 #pragma once
 

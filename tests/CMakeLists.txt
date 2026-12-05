@@ -46,7 +46,7 @@ set(WXL_STOCK_WMO "$ENV{WXL_STOCK_WMO}" CACHE PATH "A folder of the client's own
 # $WXL_WOW_EXE; WXL_STOCK_WMO adds every stock file).
 file(GLOB WXL_MODERN_WMO_NATIVE CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/native/*.cpp" "${PROJECT_SOURCE_DIR}/src/bind/*.cpp"
      "${PROJECT_SOURCE_DIR}/src/draw/*.cpp" "${PROJECT_SOURCE_DIR}/src/lod/*.cpp")
-list(FILTER WXL_MODERN_WMO_NATIVE EXCLUDE REGEX "/Install.cpp$")
+list(FILTER WXL_MODERN_WMO_NATIVE EXCLUDE REGEX "/Install(Draw|Traversal)?.cpp$")
 wxl_add_stock_test(wxl-modern-wmo-native SOURCES NativeStockTest.cpp ${WXL_MODERN_WMO_NATIVE}
                    LINK WarcraftXL::sdk)
 target_include_directories(wxl-modern-wmo-native PRIVATE "${PROJECT_SOURCE_DIR}/src")
