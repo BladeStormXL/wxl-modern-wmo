@@ -25,7 +25,7 @@ namespace wxl_modern_wmo::native
     void __fastcall CMapObjGroup_CreateDataPointers(client::CMapObjGroup* self, void* edx, client::SIffChunk* dataChunk);
     void __fastcall CMapObjGroup_CreateOptionalDataPointers(client::CMapObjGroup* self, void* edx, client::SIffChunk* dataChunk);
     bool __cdecl CMapObj_CullBatch(client::SMOBatch* batch);
-    void __cdecl CMap_PrepareMapObjDefs(bool addToScene);
+    void __cdecl CMap_PrepareMapObjDefs(uint32_t addToScene);
     void __cdecl CMapObj_CreateRefs(client::CMapObj* mapObj, client::CMapObjGroup* mapObjGroup, client::CMapObjDef* mapObjDef,
                                     client::CMapObjDefGroup* mapObjDefGroup);
     void __fastcall CMapDoodadDef_SelectLights(client::CMapDoodadDef* self, void* edx, client::CM2Lighting* lighting);

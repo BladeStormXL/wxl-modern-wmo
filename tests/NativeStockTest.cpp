@@ -40,6 +40,7 @@
 #include "wxl/offsets/CMapObjGroup.hpp"
 #include "wxl/offsets/CWorldScene.hpp"
 #include "wxl/offsets/CShaderEffect.hpp"
+#include "wxl/offsets/DayNight.hpp"
 #include "NativeOffsets.hpp"
 #include "wxl/offsets/free/H.hpp"
 #include "wxl/offsets/free/S.hpp"
@@ -368,6 +369,8 @@ namespace
 #include "NativeLodBases.inl"
 #include "NativeLodDraw.inl"
 #include "NativeStockFolder.inl"
+#include "CleanroomPrepareTest.inl"
+#include "CleanroomHorizonTest.inl"
 }
 
 int main(int argc, char** argv)
@@ -428,6 +431,8 @@ int main(int argc, char** argv)
     LodLevels();
     LodLifetime();
     LodDraw();
+    CleanroomPrepare();
+    CleanroomHorizon();
     if (const char* folder = std::getenv("WXL_STOCK_WMO"); folder && *folder)
         StockFolder(folder);
     else
