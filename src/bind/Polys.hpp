@@ -42,14 +42,13 @@ namespace wxl_modern_wmo::bind
         return reinterpret_cast<uint8_t*>(faces)[face * size];
     }
 
-    /// A face's material: MOPY's byte as the client reads it; MPY2's u16, the SDK's kWidePolyNoMaterial for none or past the
-    /// root's materials.
+    /// A face's material: MOPY's byte, MPY2's u16; none (the record size's own value) when past the root's materials.
     inline uint32_t FaceMaterial(const client::SMOPoly* faces, uint32_t face, uint32_t size, uint32_t materials)
     {
         namespace wmo = ::wxl::formats::wmo;
         const auto* p = reinterpret_cast<const uint8_t*>(faces) + face * size;
         if (size == wmo::kPolySize)
-            return p[1];
+            return p[1] < materials ? p[1] : wmo::kPolyNoMaterial;
         const uint32_t m = static_cast<uint32_t>(p[2] | p[3] << 8);
         return m < materials ? m : wmo::kWidePolyNoMaterial;
     }

@@ -68,7 +68,7 @@ namespace wxl_modern_wmo::native
         float distance = 0.0f;
         if (!intersect(&self->m_ray, self->m_vertexList, corners, &distance, nullptr, kIntersectTolerance))
             return;
-        if (distance < 0.0f || distance > self->m_maxT)
+        if (!(distance >= 0.0f && distance <= self->m_maxT))   // NaN never taken
             return;
 
         self->m_maxT = distance;
