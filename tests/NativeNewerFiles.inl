@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The native test's newer files: roots and groups by tag, Wow.exe's rays over them, the attenuation.
+// The native test's newer files: roots and groups by tag, Wow.exe's rays over them.
 // Part of NativeStockTest.cpp: inside its anonymous namespace, after its helpers.
 
     void NewerFiles()
@@ -220,55 +220,4 @@
         std::vector<std::tuple<bool, float, int32_t>> ha, hb;
         const bool okA = RaysHit(&ra, 0, &ha), okB = RaysHit(&rb, 0, &hb);
         Check(okA && okB && ha == hb, "Wow.exe's BSP ray query: the same hits over Wow.exe's group and the native one");
-    }
-
-    /// The portal attenuation of a group's transparent vertices: the native one gives Wow.exe's colours exactly.
-    void Attenuation()
-    {
-        static CMapObj root;
-        std::memset(&root, 0, sizeof root);
-        Bytes rf = MakeRoot(true, false, false, 2);
-        root.m_pWmoData = rf.data();
-        root.m_wmoFileSize = static_cast<int32_t>(rf.size());
-        native::CMapObj_Load(&root, nullptr);
-        const float verts[4][3] = {{0, -1, -1}, {0, 1, -1}, {0, 1, 1}, {0, -1, 1}};
-        std::memcpy(root.m_portalVertexList, verts, sizeof verts);
-        root.m_portalList[0].m_startVertex = 0;
-        root.m_portalList[0].m_count = 4;
-        root.m_portalList[0].m_plane.n = {1, 0, 0};
-        root.m_portalList[0].m_plane.d = 0;
-        root.m_portalRefList[0].m_portalIndex = 0;
-        root.m_portalRefList[0].m_groupIndex = 1;
-        root.m_portalRefList[0].m_side = 1;
-        bool same = true;
-        size_t bytes = 0;
-        for (uint32_t exterior : {0x8u, 0x0u})
-            for (float y : {0.25f, 3.0f})
-            {
-                root.m_groupInfo[1].m_flags = exterior;
-                std::vector<C3Vector> points;
-                for (int i = 0; i < 64; ++i)
-                    points.push_back({static_cast<float>(i) * 0.137f - 4.5f, static_cast<float>(i % 7) * 0.31f - y, 0.25f + 0.01f * i});
-                Bytes ca = Fill(4 * points.size(), 17), cb = ca;
-                SMOBatch batch{};
-                batch.m_vertexEnd = static_cast<uint16_t>(points.size() - 1);
-                static CMapObjGroup a, b;
-                for (CMapObjGroup* g : {&a, &b})
-                {
-                    std::memset(g, 0, sizeof *g);
-                    g->m_transparencyBatchesCount = 1;
-                    g->m_batchList = &batch;
-                    g->m_vertexList = points.data();
-                    g->m_portalCount = 1;
-                }
-                a.m_colorVertexList = reinterpret_cast<CImVector*>(ca.data());
-                b.m_colorVertexList = reinterpret_cast<CImVector*>(cb.data());
-                reinterpret_cast<CMapObjGroup*(__fastcall*)(CMapObj*, void*, CMapObjGroup*)>(off::CMapObj::AttenTransVerts)(&root, nullptr, &a);
-                native::CMapObj_AttenTransVerts(&root, nullptr, &b);
-                same = same && ca == cb && a.m_unkLoadedFlag == b.m_unkLoadedFlag;
-                bytes += ca.size();
-            }
-        std::string what = "CMapObj::AttenTransVerts: Wow.exe's colours bit for bit through a portal (" + std::to_string(bytes) +
-                           " colour bytes, exterior and interior neighbours)";
-        Check(same, what.c_str());
     }

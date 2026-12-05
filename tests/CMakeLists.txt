@@ -66,9 +66,10 @@ string(REPLACE ";" "\\;" WXL_CORPUS_FILE_DIRS "${WXL_CORPUS_FILES}")
 set_tests_properties(wxl-modern-wmo-retail-corpus PROPERTIES LABELS corpus
                      ENVIRONMENT "WXL_CORPUS_DIR=${WXL_CORPUS_DIRS};WXL_LISTFILE=${WXL_LISTFILE};WXL_CORPUS_FILES=${WXL_CORPUS_FILE_DIRS}")
 
-# The classic path's interior draw and the unified draw beside Wow.exe's own, a newer root's batches drawn through the
-# client's stock families and by our programs (compiled by the test; that part skipped without d3dcompiler_47.dll), and
-# the outdoor gate's rule over stock groups (skipped without $WXL_WOW_EXE; WXL_STOCK_WMO adds every stock group).
+# The classic path's interior, exterior and colour draws and the unified draw beside Wow.exe's own, a newer root's batches
+# drawn through the client's stock families and by our programs (compiled by the test; that part skipped without
+# d3dcompiler_47.dll), and the outdoor gate's rule over stock groups (skipped without $WXL_WOW_EXE; WXL_STOCK_WMO adds every
+# stock group).
 wxl_add_stock_test(wxl-modern-wmo-draw SOURCES DrawTest.cpp ${WXL_MODERN_WMO_NATIVE}
                    LINK WarcraftXL::sdk)
 target_include_directories(wxl-modern-wmo-draw PRIVATE "${PROJECT_SOURCE_DIR}/src")

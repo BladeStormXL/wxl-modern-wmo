@@ -103,9 +103,10 @@ namespace
     /// The reference the green placeholder's watch takes on the texture (draw/GreenWatch.cpp, HandleDuplicate 0x0047BF70):
     /// the stand-in handles of StubLoadTexture are no objects of the client's, so Wow.exe's own would write past them.
     uint32_t __cdecl StubDuplicate(uint32_t handle) { return handle; }
+    /// The name as the installer's hook of CMap::SafeOpen passes it on: a newer group's GFID name for the client's ReadGroup.
     int32_t __cdecl StubSafeOpen(const char* name, void** file)
     {
-        g_opened = name;
+        g_opened = native::ReadGroupFileName(name);
         *file = reinterpret_cast<void*>(2);
         return 1;
     }
@@ -407,7 +408,6 @@ int main(int argc, char** argv)
     LodLevels();
     LodLifetime();
     LodDraw();
-    Attenuation();
     if (const char* folder = std::getenv("WXL_STOCK_WMO"); folder && *folder)
         StockFolder(folder);
     else

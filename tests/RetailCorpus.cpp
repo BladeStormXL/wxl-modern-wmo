@@ -83,9 +83,10 @@ namespace
         return there;
     }
     int32_t __stdcall StubClose(void*) { return 1; }
+    /// The name as the installer's hook of CMap::SafeOpen passes it on: a newer group's GFID name for the client's ReadGroup.
     int32_t __cdecl StubSafeOpen(const char* name, void** file)
     {
-        g_opened = Canonical(name);
+        g_opened = Canonical(native::ReadGroupFileName(name));
         *file = reinterpret_cast<void*>(2);
         return 1;
     }
@@ -173,6 +174,9 @@ int main(int argc, char** argv)
     stock::Stub(off::CMapObjGroup::AllocVertArray, reinterpret_cast<const void*>(&StubAllocVertArray));
     stock::Stub(off::CMapObjGroup::GenLiquidVerts, reinterpret_cast<const void*>(&StubGenLiquidVerts));
     stock::Stub(off::CMapObjGroup::HandleAntiportal, reinterpret_cast<const void*>(&StubHandleAntiportal));
+    // The client's ReadGroup makes a preloaded group through CMapObjGroup::Create: the native one, as the installer's hook
+    // has it.
+    stock::Stub(off::CMapObjGroup::Create, reinterpret_cast<const void*>(&native::CMapObjGroup_Create));
     lodenv::Install();
     bind::SetLiquidCheck(&AllLiquidsKnown);
     groupheap::Install();

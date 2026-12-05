@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CMapObj::InteriorRender and CMapObj::UnifiedRender beside Wow.exe's own (made-up groups, and every classic interior
-// and every unified group of $WXL_STOCK_WMO): the same draw calls in the same order, the same render states and
-// globals. A newer root's batches of newer shaders drawn through the client's stock families where our programs are not
-// made (no program, stream or vertex format of ours reaches the device), and by our programs, compiled here, where they
-// are (skipped without the shader compiler). And the outdoor gate's rule over every stock group, against the rule
-// written from the group files.
+// and every unified group of $WXL_STOCK_WMO), and CMapObj::ExteriorRender, CMapObj::RenderGroupColorTex and
+// CMapObj::RenderMapObjGroupsColor beside Wow.exe's own on a made-up MOPY group: the same draw calls in the same order,
+// the same render states and globals. A newer root's batches of newer shaders drawn through the client's stock families
+// where our programs are not made (no program, stream or vertex format of ours reaches the device), and by our
+// programs, compiled here, where they are (skipped without the shader compiler). And the outdoor gate's rule over every
+// stock group, against the rule written from the group files.
 
 #include "Check.hpp"
 #include "StockImage.hpp"
@@ -328,6 +329,7 @@ namespace
     }
 
 #include "DrawMadeUp.inl"
+#include "DrawClassic.inl"
 #include "DrawRetail.inl"
 #include "DrawPrograms.inl"
 #include "DrawStockFolder.inl"
@@ -402,6 +404,7 @@ int main(int argc, char** argv)
     stock::Stub(off::CMapObjGroup::GenLiquidVerts, reinterpret_cast<const void*>(+[](void*, void*) {}));
     MadeUp();
     MadeUpUnified();
+    ClassicDraws();
     RetailStock();
     RetailPrograms();
     if (const char* folder = std::getenv("WXL_STOCK_WMO"); folder && *folder)

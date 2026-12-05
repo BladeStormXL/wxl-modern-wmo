@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The native copies of the client's map object functions, with Wow.exe's own conventions and parameters.
+// The native functions in place of the client's map object functions, with Wow.exe's own conventions and parameters:
+// whole copies, or wraps that pass on to the client's own (their originals below).
 
 #pragma once
 
@@ -9,14 +10,18 @@
 
 namespace wxl_modern_wmo::native
 {
-    // The root: its chunks by tag, its materials.
+    // The root: its chunks by tag, its materials (a wrap).
     void __fastcall CMapObj_Load(client::CMapObj* self, void* edx);
     void __fastcall CMapObj_CreateMaterials(client::CMapObj* self, void* edx);
     void __fastcall CMapObj_CreateMaterial(client::CMapObj* self, void* edx, uint8_t texture);
     void __fastcall CMapObj_CreateMaterialAt(client::CMapObj* self, void* edx, uint32_t texture);
 
-    // The groups: read by GFID name, made by tag, their batches, their lighting.
+    // The groups: read by GFID name (a wrap), made by tag, their batches (CullBatch: a wrap), their lighting (SelectLights:
+    // a wrap).
     void __fastcall CMapObj_ReadGroup(client::CMapObj* self, void* edx, uint32_t index, bool preLoad);
+    /// The name CMap::SafeOpen opens for the client's ReadGroup: a newer group's GFID name in place of the client's own
+    /// name while CMapObj_ReadGroup has the client read it by that name, else `name` itself.
+    const char* ReadGroupFileName(const char* name);
     void __fastcall CMapObjGroup_Create(client::CMapObjGroup* self, void* edx);
     void __fastcall CMapObjGroup_CreateDataPointers(client::CMapObjGroup* self, void* edx, client::SIffChunk* dataChunk);
     void __fastcall CMapObjGroup_CreateOptionalDataPointers(client::CMapObjGroup* self, void* edx, client::SIffChunk* dataChunk);
@@ -37,7 +42,6 @@ namespace wxl_modern_wmo::native
     void __cdecl CMapObj_RenderMapObjGroupsShadowMap(void* groups, uint32_t count, void* groupData,
                                                      const client::C44Matrix& translation, client::CFrustum& frustum);
 
-    client::CMapObjGroup* __fastcall CMapObj_AttenTransVerts(client::CMapObj* self, void* edx, client::CMapObjGroup* group);
     bool __fastcall CMapObjGroup_QueryLighting(client::CMapObjGroup* self, void* edx, const client::C3Vector& point, uint16_t face,
                                                client::CImVector* color, uint8_t* flag);
 
@@ -66,4 +70,14 @@ namespace wxl_modern_wmo::native
     void __fastcall CMapObj_RenderGroupDetailFaces(client::CMapObj* self, void* edx, client::CMapObjGroup* group, uint32_t index);
     void __fastcall CMapObj_RenderGroupRenderFaces(client::CMapObj* self, void* edx, client::CMapObjGroup* group, uint32_t index);
     void __fastcall CMapObj_RenderGroupTransFaces(client::CMapObj* self, void* edx, client::CMapObjGroup* group, uint32_t index);
+
+    /// The client's functions the wraps pass on to (each defined beside its wrap): Wow.exe's own addresses until the
+    /// installer points them at the hooks' trampolines.
+    namespace original
+    {
+        extern decltype(&native::CMapObj_CreateMaterials) CMapObj_CreateMaterials;
+        extern decltype(&native::CMapObj_ReadGroup) CMapObj_ReadGroup;
+        extern decltype(&native::CMapObj_CullBatch) CMapObj_CullBatch;
+        extern decltype(&native::CMapDoodadDef_SelectLights) CMapDoodadDef_SelectLights;
+    }
 }

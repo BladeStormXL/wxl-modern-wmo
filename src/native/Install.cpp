@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The client's map object functions replaced whole by the native ones, group by group (low_level).
+// The client's map object functions replaced whole by the native ones or wrapped by them, group by group (low_level).
 
 #include "native/Install.hpp"
 
@@ -405,15 +405,26 @@ namespace wxl_modern_wmo
             return g_freeVB(group, edx);
         }
 
-        // Each replacement is the whole function: the hooks' next links are never called.
+        // The wraps pass on to the client's own through their hooks' trampolines (native::original).
         wxl::Hook<decltype(&native::CMapObj_CreateMaterials)> g_createMaterials;
-        wxl::Hook<decltype(&native::CMapObj_CreateMaterial)> g_createMaterial;
         wxl::Hook<decltype(&native::CMapObj_ReadGroup)> g_readGroup;
+        wxl::Hook<decltype(&native::CMapObj_CullBatch)> g_cullBatch;
+
+        // The open of the client's ReadGroup under a newer group's GFID name (native::ReadGroupFileName; observed, then
+        // passed on).
+        int32_t __cdecl SafeOpen(const char* name, client::SFileImpl** file);
+        wxl::Hook<decltype(&SafeOpen)> g_safeOpen;
+
+        int32_t __cdecl SafeOpen(const char* name, client::SFileImpl** file)
+        {
+            return g_safeOpen(native::ReadGroupFileName(name), file);
+        }
+
+        // Each replacement is the whole function: the hooks' next links are never called.
+        wxl::Hook<decltype(&native::CMapObj_CreateMaterial)> g_createMaterial;
         wxl::Hook<decltype(&native::CMapObjGroup_CreateDataPointers)> g_dataPointers;
         wxl::Hook<decltype(&native::CMapObjGroup_CreateOptionalDataPointers)> g_optionalPointers;
-        wxl::Hook<decltype(&native::CMapObj_CullBatch)> g_cullBatch;
         wxl::Hook<decltype(&native::CMapObjGroup_QueryLighting)> g_queryLighting;
-        wxl::Hook<decltype(&native::CMapObj_AttenTransVerts)> g_attenTransVerts;
         wxl::Hook<decltype(&native::CMapObj_CreateRefs)> g_createRefs;
         wxl::Hook<decltype(&native::CMapObj_UnifiedRender)> g_unifiedRender;
         wxl::Hook<decltype(&native::CMapObj_ExteriorRender)> g_exteriorRender;
@@ -424,6 +435,7 @@ namespace wxl_modern_wmo
         wxl::Hook<decltype(&native::CMap_PrepareMapObjDefs)> g_prepareDefs;
 
         using install::Replace;
+        using install::Wrap;
 
         void InstallRoots(const InstallSettings& s);
     }
@@ -468,19 +480,26 @@ namespace wxl_modern_wmo
             // client's positional walk.
             if (!Replace(g_freeMapObj, "CMap::FreeMapObj", off::CMap::FreeMapObj, &FreeMapObj))
                 return;
-            Replace(g_createMaterials, "CMapObj::CreateMaterials", off::CMapObj::CreateMaterials, &native::CMapObj_CreateMaterials);
+            Wrap(g_createMaterials, "CMapObj::CreateMaterials", off::CMapObj::CreateMaterials, &native::CMapObj_CreateMaterials,
+                 native::original::CMapObj_CreateMaterials);
             Replace(g_createMaterial, "CMapObj::CreateMaterial", off::CMapObj::CreateMaterial, &native::CMapObj_CreateMaterial);
-            // The groups by tag and every reader of what a newer group lacks: batch boxes, vertex colours.
-            Replace(g_readGroup, "CMapObj::ReadGroup", off::CMapObj::ReadGroup_7D85E0, &native::CMapObj_ReadGroup);
+            // The groups by tag and every reader of what a newer group lacks: batch boxes, vertex colours. A group opened
+            // by its GFID name only once CMap::SafeOpen is observed: until then, and without it, by the client's name.
+            bind::g_features.groupFileIds = false;
+            if (Wrap(g_readGroup, "CMapObj::ReadGroup", off::CMapObj::ReadGroup_7D85E0, &native::CMapObj_ReadGroup,
+                     native::original::CMapObj_ReadGroup)) {
+                bind::g_features.groupFileIds = g_safeOpen.Attach("CMap::SafeOpen", off::CMap::SafeOpen, &SafeOpen);
+                if (!bind::g_features.groupFileIds)
+                    wxl::Log::Warn("map objects: CMap::SafeOpen is not observed: a newer root's groups are opened by the client's names only");
+            }
             Replace(g_dataPointers, "CMapObjGroup::CreateDataPointers", off::CMapObjGroup::CreateDataPointers,
                     &native::CMapObjGroup_CreateDataPointers);
             Replace(g_optionalPointers, "CMapObjGroup::CreateOptionalDataPointers",
                     off::CMapObjGroup::CreateOptionalDataPointers, &native::CMapObjGroup_CreateOptionalDataPointers);
-            Replace(g_cullBatch, "CMapObj::CullBatch", off::CMapObj::CullBatch, &native::CMapObj_CullBatch);
+            Wrap(g_cullBatch, "CMapObj::CullBatch", off::CMapObj::CullBatch, &native::CMapObj_CullBatch,
+                 native::original::CMapObj_CullBatch);
             Replace(g_queryLighting, "CMapObjGroup::QueryLighting", off::CMapObjGroup::QueryLighting_,
                     &native::CMapObjGroup_QueryLighting);
-            Replace(g_attenTransVerts, "CMapObj::AttenTransVerts", off::CMapObj::AttenTransVerts,
-                    &native::CMapObj_AttenTransVerts);
             // Every reader of a batch's material: the wide id where a newer file keeps it.
             Replace(g_unifiedRender, "CMapObj::UnifiedRender", off::CMapObj::UnifiedRender, &native::CMapObj_UnifiedRender);
             Replace(g_exteriorRender, "CMapObj::ExteriorRender", off::CMapObj::ExteriorRender, &native::CMapObj_ExteriorRender);
@@ -535,8 +554,8 @@ namespace wxl_modern_wmo
             // ... and light them as an interior doodad's light is chosen (the client's direction for every other).
             const bool lighting = bind::g_features.doodads &&
                 g_freeDoodadDef.Attach("CMap::FreeDoodadDef", off::CMap::FreeDoodadDef, &FreeDoodadDef) &&
-                Replace(g_selectLights, "CMapDoodadDef::SelectLights", off::CMapDoodadDef::SelectLights,
-                        &native::CMapDoodadDef_SelectLights);
+                Wrap(g_selectLights, "CMapDoodadDef::SelectLights", off::CMapDoodadDef::SelectLights,
+                     &native::CMapDoodadDef_SelectLights, native::original::CMapDoodadDef_SelectLights);
             bind::doodadlight::Configure(lighting);
             Replace(g_postload, "CMapObj::PostloadCallback", off::CMapObj::PostloadCallback, &PostloadCallback);
         }
