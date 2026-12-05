@@ -87,11 +87,6 @@ namespace wxl_modern_wmo::install
         wxl::Hook<decltype(&native::BspQuery_dtor)> g_queryEnd;
         wxl::Hook<decltype(&native::CAaBspDigestCache_GenerateDigest)> g_digest;
         wxl::Hook<decltype(&native::CMapObjDef_GetGroundType)> g_groundType;
-        wxl::Hook<decltype(&native::CMapObj_RenderGroupCollidableFaces)> g_drawCollidable;
-        wxl::Hook<decltype(&native::CMapObj_RenderGroupCollisionFaces)> g_drawCollision;
-        wxl::Hook<decltype(&native::CMapObj_RenderGroupDetailFaces)> g_drawDetail;
-        wxl::Hook<decltype(&native::CMapObj_RenderGroupRenderFaces)> g_drawRender;
-        wxl::Hook<decltype(&native::CMapObj_RenderGroupTransFaces)> g_drawTrans;
     }
 
     /// Every face reader of the client, every query scope and the query's result reader (its faces in our arrays);
@@ -129,15 +124,15 @@ namespace wxl_modern_wmo::install
                        &native::CAaBspDigestCache_GenerateDigest) &&
                Replace(g_groundType, "CMapObjDef::GetGroundType", off::CMapObjDef::GetGroundType,
                        &native::CMapObjDef_GetGroundType) &&
-               Wrap(g_drawCollidable, "CMapObj::RenderGroupCollidableFaces", off::CMapObj::RenderGroupCollidableFaces,
+               Wrap("CMapObj::RenderGroupCollidableFaces", off::CMapObj::RenderGroupCollidableFaces,
                     &native::CMapObj_RenderGroupCollidableFaces, native::original::CMapObj_RenderGroupCollidableFaces) &&
-               Wrap(g_drawCollision, "CMapObj::RenderGroupCollisionFaces", off::CMapObj::RenderGroupCollisionFaces,
+               Wrap("CMapObj::RenderGroupCollisionFaces", off::CMapObj::RenderGroupCollisionFaces,
                     &native::CMapObj_RenderGroupCollisionFaces, native::original::CMapObj_RenderGroupCollisionFaces) &&
-               Wrap(g_drawDetail, "CMapObj::RenderGroupDetailFaces", off::CMapObj::RenderGroupDetailFaces,
+               Wrap("CMapObj::RenderGroupDetailFaces", off::CMapObj::RenderGroupDetailFaces,
                     &native::CMapObj_RenderGroupDetailFaces, native::original::CMapObj_RenderGroupDetailFaces) &&
-               Wrap(g_drawRender, "CMapObj::RenderGroupRenderFaces", off::CMapObj::RenderGroupRenderFaces,
+               Wrap("CMapObj::RenderGroupRenderFaces", off::CMapObj::RenderGroupRenderFaces,
                     &native::CMapObj_RenderGroupRenderFaces, native::original::CMapObj_RenderGroupRenderFaces) &&
-               Wrap(g_drawTrans, "CMapObj::RenderGroupTransFaces", off::CMapObj::RenderGroupTransFaces,
+               Wrap("CMapObj::RenderGroupTransFaces", off::CMapObj::RenderGroupTransFaces,
                     &native::CMapObj_RenderGroupTransFaces, native::original::CMapObj_RenderGroupTransFaces) &&
                Patch("the debug draws' face step", patch::FaceStepSites()) &&
                Patch("CMapObjGroup::GetTrisFromQuery", patch::QueryResultSites(bind::HitLimit()));

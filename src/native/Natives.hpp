@@ -66,8 +66,8 @@ namespace wxl_modern_wmo::native
     void __fastcall CMapObj_RenderGroupRenderFaces(client::CMapObj* self, void* edx, client::CMapObjGroup* group, uint32_t index);
     void __fastcall CMapObj_RenderGroupTransFaces(client::CMapObj* self, void* edx, client::CMapObjGroup* group, uint32_t index);
 
-    /// The client's functions the wraps pass on to (each defined beside its wrap): Wow.exe's own addresses until the
-    /// installer points them at the hooks' trampolines.
+    /// The links the wraps pass on through (each defined beside its wrap): Wow.exe's own addresses until the installer
+    /// attaches the wraps, then the next link of each chain, which the core keeps up to date.
     namespace original
     {
         extern decltype(&native::CMapObj_CreateMaterials) CMapObj_CreateMaterials;

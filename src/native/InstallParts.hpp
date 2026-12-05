@@ -27,17 +27,16 @@ namespace wxl_modern_wmo::install
         return false;
     }
 
-    /// A wrap attached with its trampoline: `original`, the client's function the wrap passes on to, becomes the
-    /// hook's original.
-    template <class H, class F>
-    bool Wrap(H& hook, const char* name, uintptr_t address, F* with, F*& original)
+    /// A wrap attached on the client's function, its way on being `original` itself: the variable the wrap calls, where
+    /// the core writes the chain's next link and rewrites it whenever the chain changes. It keeps the client's function
+    /// when the attach fails.
+    template <class F>
+    bool Wrap(const char* name, uintptr_t address, F* with, F*& original)
     {
-        if (!hook.Attach(name, address, with)) {
-            wxl::Log::Warn("{}: not wrapped", name);
-            return false;
-        }
-        original = hook.Original();
-        return true;
+        if (wxl::AttachLink(name, address, with, original))
+            return true;
+        wxl::Log::Warn("{}: not wrapped", name);
+        return false;
     }
 
     /// The sites of `group` written whole: none when the client's bytes at one of them are not the ones expected or a

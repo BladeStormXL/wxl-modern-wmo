@@ -148,7 +148,6 @@ namespace wxl_modern_wmo::install
             g_freeDoodadDef(doodad);
         }
 
-        wxl::Hook<decltype(&native::CMapDoodadDef_SelectLights)> g_selectLights;
         wxl::Hook<decltype(&native::CWorldScene_RenderHorizon)> g_renderHorizon;
         // The horizon drawn here holds as many groups as are listed: the scene is told there is no bound for its producers.
         wxl::Service<wxl::Scene> g_scene;
@@ -176,11 +175,6 @@ namespace wxl_modern_wmo::install
             draw::streams::FreeBlock(group);
             return g_freeVB(group, edx);
         }
-
-        // The wraps pass on to the client's own through their hooks' trampolines (native::original).
-        wxl::Hook<decltype(&native::CMapObj_CreateMaterials)> g_createMaterials;
-        wxl::Hook<decltype(&native::CMapObj_ReadGroup)> g_readGroup;
-        wxl::Hook<decltype(&native::CMapObj_CullBatch)> g_cullBatch;
 
         // Each replacement is the whole function: the hooks' next links are never called.
         wxl::Hook<decltype(&native::CMapObj_CreateMaterial)> g_createMaterial;
@@ -241,14 +235,14 @@ namespace wxl_modern_wmo::install
             // client's positional walk.
             if (!Replace(g_freeMapObj, "CMap::FreeMapObj", off::CMap::FreeMapObj, &FreeMapObj))
                 return;
-            Wrap(g_createMaterials, "CMapObj::CreateMaterials", off::CMapObj::CreateMaterials, &native::CMapObj_CreateMaterials,
+            Wrap("CMapObj::CreateMaterials", off::CMapObj::CreateMaterials, &native::CMapObj_CreateMaterials,
                  native::original::CMapObj_CreateMaterials);
             Replace(g_createMaterial, "CMapObj::CreateMaterial", off::CMapObj::CreateMaterial, &native::CMapObj_CreateMaterial);
             // The groups by tag and every reader of what a newer group lacks: batch boxes, vertex colours. A group opened
             // by its GFID name only once ReadGroup's call of CMap::SafeOpen is redirected: until then, and without it, by
             // the client's name.
             bind::g_features.groupFileIds = false;
-            if (Wrap(g_readGroup, "CMapObj::ReadGroup", off::CMapObj::ReadGroup_7D85E0, &native::CMapObj_ReadGroup,
+            if (Wrap("CMapObj::ReadGroup", off::CMapObj::ReadGroup_7D85E0, &native::CMapObj_ReadGroup,
                      native::original::CMapObj_ReadGroup)) {
                 bind::g_features.groupFileIds = Patch("CMapObj::ReadGroup's open", {patch::ReadGroupOpenSite()});
                 if (!bind::g_features.groupFileIds)
@@ -258,7 +252,7 @@ namespace wxl_modern_wmo::install
                     &native::CMapObjGroup_CreateDataPointers);
             Replace(g_optionalPointers, "CMapObjGroup::CreateOptionalDataPointers",
                     off::CMapObjGroup::CreateOptionalDataPointers, &native::CMapObjGroup_CreateOptionalDataPointers);
-            Wrap(g_cullBatch, "CMapObj::CullBatch", off::CMapObj::CullBatch, &native::CMapObj_CullBatch,
+            Wrap("CMapObj::CullBatch", off::CMapObj::CullBatch, &native::CMapObj_CullBatch,
                  native::original::CMapObj_CullBatch);
             Replace(g_queryLighting, "CMapObjGroup::QueryLighting", off::CMapObjGroup::QueryLighting_,
                     &native::CMapObjGroup_QueryLighting);
@@ -314,8 +308,8 @@ namespace wxl_modern_wmo::install
             // ... and light them as an interior doodad's light is chosen (the client's direction for every other).
             const bool lighting = bind::g_features.doodads &&
                 g_freeDoodadDef.Attach("CMap::FreeDoodadDef", off::CMap::FreeDoodadDef, &FreeDoodadDef) &&
-                Wrap(g_selectLights, "CMapDoodadDef::SelectLights", off::CMapDoodadDef::SelectLights,
-                     &native::CMapDoodadDef_SelectLights, native::original::CMapDoodadDef_SelectLights);
+                Wrap("CMapDoodadDef::SelectLights", off::CMapDoodadDef::SelectLights, &native::CMapDoodadDef_SelectLights,
+                     native::original::CMapDoodadDef_SelectLights);
             bind::doodadlight::Configure(lighting);
             Replace(g_postload, "CMapObj::PostloadCallback", off::CMapObj::PostloadCallback, &PostloadCallback);
         }
