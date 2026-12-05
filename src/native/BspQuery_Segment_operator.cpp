@@ -1,76 +1,80 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// BspQuery_Segment::operator(): a face's flags and material read at the record size of the faces walked (MOPY or MPY2),
-// the faces tested and hit in our arrays.
+// One face of a BSP leaf in a segment query (the nearest face a segment crosses), when the leaf has no digest. The
+// face is left alone when its bits (MOPY's flags and material bytes, MPY2's flags byte) share one with the query's
+// ignore flags, or when its material class (opaque: no material or a material without blending; blended otherwise) is
+// one the query ignores. Once the test limit is reached, such a face only sets the overflow bit of the word the query
+// points at. Otherwise it is recorded in our test list, marked visited (0x80) at the group's face record size and
+// intersected with the query's ray; a crossing no nearer than zero and no farther than the best one so far makes it
+// the query's single hit, the caller's segment fraction set from its distance.
 
+#include "native/Natives.hpp"
 
-#include "client/Types.hpp"
-#include "bind/QueryFaces.hpp"
 #include "bind/Polys.hpp"
+#include "bind/QueryFaces.hpp"
 
-#include <new>
-#include <typeinfo>
 #include "wxl/offsets/BspQuery.hpp"
 #include "wxl/offsets/NTempest.hpp"
 
+#include <cstdint>
+
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::client;
-
     namespace
     {
-        namespace stock
+        constexpr uint8_t kFaceVisited = 0x80;         ///< flags byte: tested by the current query
+        constexpr uint16_t kIgnoreBlended = 0x100;     ///< m_faceIgnoreFlags: faces of a blended material left alone
+        constexpr uint16_t kIgnoreOpaque = 0x200;      ///< m_faceIgnoreFlags: faces without material or blending left alone
+        constexpr int32_t kQueryOverflow = 0x1;        ///< set in *m_overflowFlags when the test limit stops a face
+
+        constexpr float kIntersectTolerance = 0.002f;
+
+        /// NTempest::Intersect (cdecl): whether the ray crosses the triangle of `vertices` named by three `corners`,
+        /// with its distance along the ray.
+        using IntersectFn = bool(__cdecl*)(const client::C3Ray* ray, const client::C3Vector* vertices, const uint16_t* corners,
+                                           float* distance, client::C2Vector* uv, float tolerance);
+
+        /// Whether the query ignores the face's material class. The root's material list is not read for a face
+        /// without material.
+        bool IgnoredClass(const client::BspQuery_Segment& query, uint16_t face, uint32_t recordSize)
         {
-            inline const auto NTempest_Intersect_00983490 = reinterpret_cast<bool(__cdecl*)(const C3Ray &, const C3Vector *, const uint16_t *, float *, C2Vector *, float)>(::wxl::offsets::NTempest::Intersect_983490);
-            inline auto& BspQuery_testFaceSub = *reinterpret_cast<uint32_t*>(::wxl::offsets::BspQuery::testFaceSub);
-            inline auto& BspQuery_hitFaceSub = *reinterpret_cast<uint32_t*>(::wxl::offsets::BspQuery::hitFaceSub);
+            const uint32_t material = bind::FaceMaterial(query.m_faces, face, recordSize, bind::g_polyQuery.materials);
+            const bool opaque = bind::NoMaterial(material, recordSize) || query.m_materials[material].m_blendMode == 0;
+            return (query.m_faceIgnoreFlags & (opaque ? kIgnoreOpaque : kIgnoreBlended)) != 0;
         }
     }
 
-    // BspQuery_Segment::operator (wxl::offsets::BspQuery_Segment::operator_call, thiscall).
-    void __fastcall BspQuery_Segment_operator(BspQuery_Segment* self, void* /* edx */, uint16_t face)
+    void __fastcall BspQuery_Segment_operator(client::BspQuery_Segment* self, void*, uint16_t face)
     {
-        const uint32_t size = bind::g_polyQuery.size;
-        uint16_t polyBits = bind::FaceBits(self->m_faces, face, size);
+        const uint32_t recordSize = bind::g_polyQuery.size;
+        if (self->m_faceIgnoreFlags & bind::FaceFlags(self->m_faces, face, recordSize))
+            return;
+        if (IgnoredClass(*self, face, recordSize))
+            return;
 
-        if (self->m_faceIgnoreFlags & polyBits) {
+        auto& testedCount = *reinterpret_cast<uint32_t*>(wxl::offsets::BspQuery::testFaceSub);
+        if (testedCount >= bind::TestLimit())
+        {
+            if (self->m_overflowFlags)
+                *self->m_overflowFlags |= kQueryOverflow;
             return;
         }
 
-        uint32_t materialId = bind::FaceMaterial(self->m_faces, face, size, bind::g_polyQuery.materials);
-        uint16_t ignoreMask = (bind::NoMaterial(materialId, size) || !self->m_materials[materialId].m_blendMode) ? 0x200 : 0x100;
+        bind::g_testFaces[testedCount] = face;
+        ++testedCount;
+        bind::FaceFlags(self->m_faces, face, recordSize) |= kFaceVisited;
 
-        if (self->m_faceIgnoreFlags & ignoreMask) {
+        const auto intersect = reinterpret_cast<IntersectFn>(wxl::offsets::NTempest::Intersect_983490);
+        const uint16_t* corners = self->m_indices + 3u * face;
+        float distance = 0.0f;
+        if (!intersect(&self->m_ray, self->m_vertexList, corners, &distance, nullptr, kIntersectTolerance))
             return;
-        }
-
-        if (stock::BspQuery_testFaceSub >= bind::TestLimit()) {
-            if (self->m_overflowFlags) {
-                *self->m_overflowFlags |= 1;
-            }
-
+        if (distance < 0.0f || distance > self->m_maxT)
             return;
-        }
 
-        bind::g_testFaces[stock::BspQuery_testFaceSub++] = face;
-        bind::FaceFlags(self->m_faces, face, size) |= 0x80;
-
-        float t = 0.0f;
-
-        if (!stock::NTempest_Intersect_00983490(self->m_ray, self->m_vertexList, &self->m_indices[3 * face], &t, nullptr, 0.0020000001f)) {
-            return;
-        }
-
-        if (t < 0.0f || t > self->m_maxT) {
-            return;
-        }
-
-        self->m_maxT = t;
+        self->m_maxT = distance;
         bind::RecordHit(0, face);
-        stock::BspQuery_hitFaceSub = 1;
-        *self->m_hitT = t * self->m_oosegMag;
-
-        if (*self->m_hitT > self->m_origHitT) {
-            *self->m_hitT = self->m_origHitT;
-        }
+        *reinterpret_cast<uint32_t*>(wxl::offsets::BspQuery::hitFaceSub) = 1;
+        const float fraction = distance * self->m_oosegMag;
+        *self->m_hitT = fraction > self->m_origHitT ? self->m_origHitT : fraction;
     }
 }

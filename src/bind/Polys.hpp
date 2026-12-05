@@ -42,14 +42,6 @@ namespace wxl_modern_wmo::bind
         return reinterpret_cast<uint8_t*>(faces)[face * size];
     }
 
-    /// The face's 16 bits the client tests ignore flags against: MOPY's flags and material bytes; MPY2's flags
-    /// byte alone (its upper flag bits carry the file's own meanings, its material is no byte).
-    inline uint16_t FaceBits(const client::SMOPoly* faces, uint32_t face, uint32_t size)
-    {
-        const auto* p = reinterpret_cast<const uint8_t*>(faces) + face * size;
-        return size == wxl::formats::wmo::kPolySize ? static_cast<uint16_t>(p[0] | p[1] << 8) : p[0];
-    }
-
     /// A face's material: MOPY's byte as the client reads it; MPY2's u16, the SDK's kWidePolyNoMaterial for none or past the
     /// root's materials.
     inline uint32_t FaceMaterial(const client::SMOPoly* faces, uint32_t face, uint32_t size, uint32_t materials)

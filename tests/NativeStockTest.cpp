@@ -354,6 +354,8 @@ namespace
 #include "NativeNewerFiles.inl"
 #include "NativeQueries.inl"
 #include "CleanroomQueriesTest.inl"
+#include "CleanroomSegmentTest.inl"
+#include "CleanroomDigestTest.inl"
 #include "CleanroomLightingTest.inl"
 #include "NativeLevels.inl"
 #include "NativeLodBases.inl"
@@ -407,6 +409,9 @@ int main(int argc, char** argv)
     CleanroomQueryEnd();
     CleanroomGroundType();
     CleanroomSegmentLink();
+    CleanroomSegment();
+    CleanroomLinkFaces();
+    CleanroomDigest();
     CleanroomLighting();
     LodLevels();
     LodLifetime();

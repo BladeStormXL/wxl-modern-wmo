@@ -1,171 +1,150 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// BspQuery_Segment::GetFaceIndicesUsingCache: a face's flags and material read at the record size of the faces walked,
-// the faces tested and hit in our arrays.
+// One BSP leaf of a segment query (the nearest face a segment crosses) through the client's digest of that leaf,
+// its faces in digest order. A face is left alone when its digest flags or its current flags byte (read at the
+// group's face record size) share a bit with the query's ignore flags, or when its material class (opaque: no
+// material or a material without blending; blended otherwise) is one the query ignores. The first face met once the
+// test limit is reached sets the overflow bit of the word the query points at and ends the leaf. Every other face is
+// recorded in our test list and marked visited (0x80); one whose three vertices lie past one side of the segment's
+// box (grown by 0.01) goes no further, the others are intersected with the query's ray, and a crossing no nearer than
+// zero and no farther than the best one so far makes the face the query's single hit, the caller's segment fraction
+// set from its distance. False, with nothing done, when there is no digest cache or no digest for the leaf.
 
+#include "native/Natives.hpp"
 
-#include "client/Types.hpp"
-#include "bind/QueryFaces.hpp"
 #include "bind/Polys.hpp"
+#include "bind/QueryFaces.hpp"
 
-#include <new>
-#include <typeinfo>
 #include "wxl/offsets/BspQuery.hpp"
 #include "wxl/offsets/CAaBspDigestCache.hpp"
 #include "wxl/offsets/NTempest.hpp"
 #include "wxl/offsets/free/G.hpp"
 
+#include <algorithm>
+#include <cstdint>
+
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::client;
-
     namespace
     {
-        namespace stock
+        constexpr uint8_t kFaceVisited = 0x80;         ///< flags byte: tested by the current query
+        constexpr uint16_t kIgnoreBlended = 0x100;     ///< m_faceIgnoreFlags: faces of a blended material left alone
+        constexpr uint16_t kIgnoreOpaque = 0x200;      ///< m_faceIgnoreFlags: faces without material or blending left alone
+        constexpr int32_t kQueryOverflow = 0x1;        ///< set in *m_overflowFlags when the test limit ends the leaf
+
+        constexpr float kBoxMargin = 0.01f;
+        constexpr float kIntersectTolerance = 0.002f;
+
+        /// CAaBspDigestCache::GetDigest (thiscall): the digest of a leaf, null when the leaf has none.
+        using GetDigestFn = const client::CAaBspNodeDigest*(__fastcall*)(client::CAaBspDigestCache* self, void* edx,
+                                                                       const client::CAaBsp* bsp, const client::CAaBspNode* node,
+                                                                       client::SMOPoly* faces, client::C3Vector* vertices,
+                                                                       uint16_t* indices);
+
+        /// NTempest::Intersect (cdecl): whether the ray crosses the triangle of `vertices` named by three `corners`,
+        /// with its distance along the ray.
+        using IntersectFn = bool(__cdecl*)(const client::C3Ray* ray, const client::C3Vector* vertices, const uint16_t* corners,
+                                           float* distance, client::C2Vector* uv, float tolerance);
+
+        /// The segment's axis-aligned box grown by kBoxMargin on every side.
+        struct SegmentBox
         {
-            inline const auto CAaBspDigestCache_GetDigest = reinterpret_cast<CAaBspNodeDigest *(__fastcall*)(CAaBspDigestCache*, void*, const CAaBsp &, const CAaBspNode *, SMOPoly *, const C3Vector *, const uint16_t *)>(::wxl::offsets::CAaBspDigestCache::GetDigest);
-            inline const auto NTempest_Intersect_00983490 = reinterpret_cast<bool(__cdecl*)(const C3Ray &, const C3Vector *, const uint16_t *, float *, C2Vector *, float)>(::wxl::offsets::NTempest::Intersect_983490);
-            inline auto& g_BspDigestCache = *reinterpret_cast<CAaBspDigestCache **>(::wxl::offsets::g_BspDigestCache);
-            inline auto& BspQuery_testFaceSub = *reinterpret_cast<uint32_t*>(::wxl::offsets::BspQuery::testFaceSub);
-            inline auto& BspQuery_hitFaceSub = *reinterpret_cast<uint32_t*>(::wxl::offsets::BspQuery::hitFaceSub);
+            float lo[3];
+            float hi[3];
+
+            explicit SegmentBox(const client::C3Segment& seg)
+            {
+                const float b[3] = {seg.b.x, seg.b.y, seg.b.z};
+                const float t[3] = {seg.t.x, seg.t.y, seg.t.z};
+                for (int axis = 0; axis < 3; ++axis)
+                {
+                    lo[axis] = std::min(b[axis], t[axis]) - kBoxMargin;
+                    hi[axis] = std::max(b[axis], t[axis]) + kBoxMargin;
+                }
+            }
+
+            /// One bit per side of the box the point lies strictly past (low then high, x, y, z).
+            uint32_t Outside(const client::C3Vector& p) const
+            {
+                const float v[3] = {p.x, p.y, p.z};
+                uint32_t sides = 0;
+                for (int axis = 0; axis < 3; ++axis)
+                {
+                    sides |= v[axis] < lo[axis] ? 1u << (2 * axis) : 0u;
+                    sides |= v[axis] > hi[axis] ? 2u << (2 * axis) : 0u;
+                }
+                return sides;
+            }
+        };
+
+        /// Whether the query ignores the face's material class. The root's material list is not read for a face
+        /// without material.
+        bool IgnoredClass(const client::BspQuery_Segment& query, uint16_t face, uint32_t recordSize)
+        {
+            const uint32_t material = bind::FaceMaterial(query.m_faces, face, recordSize, bind::g_polyQuery.materials);
+            const bool opaque = bind::NoMaterial(material, recordSize) || query.m_materials[material].m_blendMode == 0;
+            return (query.m_faceIgnoreFlags & (opaque ? kIgnoreOpaque : kIgnoreBlended)) != 0;
         }
     }
 
-    // BspQuery_Segment::GetFaceIndicesUsingCache (wxl::offsets::BspQuery_Segment::GetFaceIndicesUsingCache, thiscall).
-    bool __fastcall BspQuery_Segment_GetFaceIndicesUsingCache(BspQuery_Segment* self, void* /* edx */, const CAaBsp & aaBsp, const CAaBspNode * node)
+    bool __fastcall BspQuery_Segment_GetFaceIndicesUsingCache(client::BspQuery_Segment* self, void*, const client::CAaBsp& aaBsp,
+                                                              const client::CAaBspNode* node)
     {
-        if (!stock::g_BspDigestCache) {
+        client::CAaBspDigestCache* cache = *reinterpret_cast<client::CAaBspDigestCache**>(wxl::offsets::g_BspDigestCache);
+        if (!cache)
             return false;
-        }
-
-        CAaBspNodeDigest* digest = stock::CAaBspDigestCache_GetDigest(stock::g_BspDigestCache, nullptr, aaBsp, node, self->m_faces, self->m_vertexList, self->m_indices);
-
-        if (!digest) {
+        const auto getDigest = reinterpret_cast<GetDigestFn>(wxl::offsets::CAaBspDigestCache::GetDigest);
+        const client::CAaBspNodeDigest* digest =
+            getDigest(cache, nullptr, &aaBsp, node, self->m_faces, self->m_vertexList, self->m_indices);
+        if (!digest)
             return false;
-        }
 
-        float maxX = self->m_seg.t.x;
-        float maxY = self->m_seg.t.y;
-        float minX = self->m_seg.b.x;
-        float maxZ = self->m_seg.t.z;
+        const auto intersect = reinterpret_cast<IntersectFn>(wxl::offsets::NTempest::Intersect_983490);
+        auto& testedCount = *reinterpret_cast<uint32_t*>(wxl::offsets::BspQuery::testFaceSub);
+        auto& hitCount = *reinterpret_cast<uint32_t*>(wxl::offsets::BspQuery::hitFaceSub);
+        const uint32_t limit = bind::TestLimit();
+        const uint32_t recordSize = bind::g_polyQuery.size;
+        const SegmentBox box(self->m_seg);
+        constexpr uint32_t kDigestFaces = sizeof(client::CAaBspNodeDigest::m_faceIndices) / sizeof(uint16_t);
+        const uint32_t faces = std::min<uint32_t>(digest->m_nFaces, kDigestFaces);
 
-        if (minX > maxX) {
-            minX = self->m_seg.t.x;
-            maxX = self->m_seg.b.x;
-        }
-
-        float minY = self->m_seg.b.y;
-
-        if (minY > maxY) {
-            minY = self->m_seg.t.y;
-            maxY = self->m_seg.b.y;
-        }
-
-        float minZ = self->m_seg.b.z;
-
-        if (minZ > maxZ) {
-            minZ = self->m_seg.t.z;
-            maxZ = self->m_seg.b.z;
-        }
-
-        minX -= 0.0099999998f;
-        maxX += 0.0099999998f;
-        minY -= 0.0099999998f;
-        maxY += 0.0099999998f;
-        minZ -= 0.0099999998f;
-        maxZ += 0.0099999998f;
-
-        uint8_t outcodes[450];
-
-        for (uint32_t i = 0; i < digest->m_nVertices; i++) {
-            const C3Vector& vertex = digest->m_vertices[i];
-            uint8_t code = 0;
-
-            if (minX > vertex.x) {
-                code = 0x20;
-            }
-
-            if (maxX < vertex.x) {
-                code |= 0x10;
-            }
-
-            if (minY > vertex.y) {
-                code |= 0x8;
-            }
-
-            if (maxY < vertex.y) {
-                code |= 0x4;
-            }
-
-            if (minZ > vertex.z) {
-                code |= 0x2;
-            }
-
-            if (maxZ < vertex.z) {
-                code |= 0x1;
-            }
-
-            outcodes[i] = code;
-        }
-
-        for (uint32_t i = 0; i < digest->m_nFaces; i++) {
-            uint16_t ignore = self->m_faceIgnoreFlags;
-            uint16_t face = digest->m_faceIndices[i];
-
-            if (ignore & digest->m_faceFlags[i]) {
+        for (uint32_t k = 0; k < faces; ++k)
+        {
+            const uint16_t face = digest->m_faceIndices[k];
+            uint8_t& flagsByte = bind::FaceFlags(self->m_faces, face, recordSize);
+            if ((self->m_faceIgnoreFlags & digest->m_faceFlags[k]) || (self->m_faceIgnoreFlags & flagsByte))
                 continue;
-            }
-
-            const uint32_t size = bind::g_polyQuery.size;
-            uint8_t& flags = bind::FaceFlags(self->m_faces, face, size);
-
-            if (ignore & flags) {
+            if (IgnoredClass(*self, face, recordSize))
                 continue;
-            }
-
-            const uint32_t materialId = bind::FaceMaterial(self->m_faces, face, size, bind::g_polyQuery.materials);
-            uint16_t ignoreMask = (bind::NoMaterial(materialId, size) || !self->m_materials[materialId].m_blendMode) ? 0x200 : 0x100;
-
-            if (ignore & ignoreMask) {
-                continue;
-            }
-
-            if (stock::BspQuery_testFaceSub >= bind::TestLimit()) {
-                if (self->m_overflowFlags) {
-                    *self->m_overflowFlags |= 1;
-                }
-
+            if (testedCount >= limit)
+            {
+                if (self->m_overflowFlags)
+                    *self->m_overflowFlags |= kQueryOverflow;
                 break;
             }
 
-            bind::g_testFaces[stock::BspQuery_testFaceSub++] = face;
-            flags |= 0x80;
+            bind::g_testFaces[testedCount] = face;
+            ++testedCount;
+            flagsByte = static_cast<uint8_t>(flagsByte | kFaceVisited);
 
-            const uint16_t* verts = &digest->m_faceVertexIndices[3 * i];
-
-            if (outcodes[verts[0]] & outcodes[verts[1]] & outcodes[verts[2]] & 0x3F) {
+            const uint16_t* corners = &digest->m_faceVertexIndices[3 * k];
+            const uint32_t outside = box.Outside(digest->m_vertices[corners[0]]) &
+                                     box.Outside(digest->m_vertices[corners[1]]) &
+                                     box.Outside(digest->m_vertices[corners[2]]);
+            if (outside)
                 continue;
-            }
 
-            float t = 0.0f;
-
-            if (!stock::NTempest_Intersect_00983490(self->m_ray, digest->m_vertices, verts, &t, nullptr, 0.0020000001f)) {
+            float distance = 0.0f;
+            if (!intersect(&self->m_ray, digest->m_vertices, corners, &distance, nullptr, kIntersectTolerance))
                 continue;
-            }
-
-            if (t < 0.0f || t > self->m_maxT) {
+            if (distance < 0.0f || distance > self->m_maxT)
                 continue;
-            }
 
-            self->m_maxT = t;
+            self->m_maxT = distance;
             bind::RecordHit(0, face);
-            stock::BspQuery_hitFaceSub = 1;
-            *self->m_hitT = t * self->m_oosegMag;
-
-            if (*self->m_hitT > self->m_origHitT) {
-                *self->m_hitT = self->m_origHitT;
-            }
+            hitCount = 1;
+            const float fraction = distance * self->m_oosegMag;
+            *self->m_hitT = fraction > self->m_origHitT ? self->m_origHitT : fraction;
         }
-
         return true;
     }
 }

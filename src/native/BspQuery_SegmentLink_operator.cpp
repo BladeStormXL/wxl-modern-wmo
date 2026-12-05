@@ -1,77 +1,78 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// BspQuery_SegmentLink::operator(): a face's flags read at the record size of the faces walked,
-// the faces tested and hit in our arrays.
+// One face of a BSP leaf in a segment link query (nearest interior and ground faces along a segment), when the leaf
+// has no digest: a face whose flags byte (read at the group's face record size) shares a bit with the query's ignore
+// flags, or met once the test limit is reached, is left alone; otherwise it is recorded in our test list, marked
+// visited (0x80) and intersected with the query's ray, and by its flags may become the nearest interior face, the
+// nearest ground face, or both.
 
+#include "native/Natives.hpp"
 
-#include "client/Types.hpp"
-#include "bind/QueryFaces.hpp"
 #include "bind/Polys.hpp"
+#include "bind/QueryFaces.hpp"
 
-#include <new>
-#include <typeinfo>
 #include "wxl/offsets/BspQuery.hpp"
 #include "wxl/offsets/NTempest.hpp"
 
+#include <cstdint>
+
 namespace wxl_modern_wmo::native
 {
-    using namespace wxl_modern_wmo::client;
-
     namespace
     {
-        namespace stock
-        {
-            inline const auto NTempest_Intersect_00983490 = reinterpret_cast<bool(__cdecl*)(const C3Ray &, const C3Vector *, const uint16_t *, float *, C2Vector *, float)>(::wxl::offsets::NTempest::Intersect_983490);
-            inline auto& BspQuery_testFaceSub = *reinterpret_cast<uint32_t*>(::wxl::offsets::BspQuery::testFaceSub);
-        }
+        // A face's flags byte (SMOPoly::m_flags; the low byte of MPY2's u16).
+        constexpr uint8_t kFaceVisited = 0x80;     ///< tested by the current query
+        constexpr uint8_t kFaceRender = 0x20;      ///< F_RENDER: an interior and a ground face
+        constexpr uint8_t kFaceCollision = 0x08;   ///< F_COLLISION: an interior face
+        constexpr uint8_t kFaceDetail = 0x04;      ///< F_DETAIL: a ground face
+
+        constexpr float kIntersectTolerance = 0.002f;
+
+        /// NTempest::Intersect (cdecl): whether the ray crosses the triangle of `vertices` named by three `corners`,
+        /// with its distance along the ray.
+        using IntersectFn = bool(__cdecl*)(const client::C3Ray* ray, const client::C3Vector* vertices, const uint16_t* corners,
+                                           float* distance, client::C2Vector* uv, float tolerance);
     }
 
-    // BspQuery_SegmentLink::operator (wxl::offsets::BspQuery_SegmentLink::operator_call, thiscall).
-    void __fastcall BspQuery_SegmentLink_operator(BspQuery_SegmentLink* self, void* /* edx */, uint16_t face)
+    void __fastcall BspQuery_SegmentLink_operator(client::BspQuery_SegmentLink* self, void*, uint16_t face)
     {
-        const uint32_t size = bind::g_polyQuery.size;
-        uint8_t flags = bind::FaceFlags(self->m_faces, face, size);
-
-        if (flags & self->m_faceIgnoreFlags) {
+        uint8_t& flagsByte = bind::FaceFlags(self->m_faces, face, bind::g_polyQuery.size);
+        const uint8_t flags = flagsByte;
+        if (self->m_faceIgnoreFlags & flags)
             return;
-        }
 
-        if (stock::BspQuery_testFaceSub >= bind::TestLimit()) {
+        auto& testedCount = *reinterpret_cast<uint32_t*>(wxl::offsets::BspQuery::testFaceSub);
+        if (testedCount >= bind::TestLimit())
             return;
-        }
 
-        bind::g_testFaces[stock::BspQuery_testFaceSub++] = face;
-        bind::FaceFlags(self->m_faces, face, size) |= 0x80;
+        bind::g_testFaces[testedCount] = face;
+        ++testedCount;
+        flagsByte = static_cast<uint8_t>(flags | kFaceVisited);
 
-        float t = 0.0f;
-
-        if (!stock::NTempest_Intersect_00983490(self->m_ray, self->m_vertexList, &self->m_indices[3 * face], &t, nullptr, 0.0020000001f)) {
+        const auto intersect = reinterpret_cast<IntersectFn>(wxl::offsets::NTempest::Intersect_983490);
+        const uint16_t* corners = self->m_indices + 3u * face;
+        float distance = 0.0f;
+        if (!intersect(&self->m_ray, self->m_vertexList, corners, &distance, nullptr, kIntersectTolerance))
             return;
+        if (!(distance >= 0.0f))   // negative, or not a number
+            return;
+
+        bool interior = false, ground = false;
+        if (flags & kFaceRender)
+            interior = ground = true;
+        else if (flags & kFaceCollision)
+            interior = true;
+        else if (flags & kFaceDetail)
+            ground = true;
+
+        if (interior && distance <= self->m_interiorT)
+        {
+            self->m_interiorT = distance;
+            self->m_interiorFace = face;
         }
-
-        if (flags & 0x20) {
-            if (t < 0.0f) {
-                return;
-            }
-
-            if (t <= self->m_interiorT) {
-                self->m_interiorT = t;
-                self->m_interiorFace = face;
-            }
-
-            if (t <= self->m_groundT) {
-                self->m_groundFace = face;
-                self->m_groundT = t;
-            }
-        } else if (flags & 0x8) {
-            if (t >= 0.0f && t <= self->m_interiorT) {
-                self->m_interiorFace = face;
-                self->m_interiorT = t;
-            }
-        } else if (flags & 0x4) {
-            if (t >= 0.0f && t <= self->m_groundT) {
-                self->m_groundFace = face;
-                self->m_groundT = t;
-            }
+        if (ground && distance <= self->m_groundT)
+        {
+            self->m_groundT = distance;
+            self->m_groundFace = face;
         }
     }
 }
