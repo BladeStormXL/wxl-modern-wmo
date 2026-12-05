@@ -357,6 +357,8 @@ namespace
 #include "CleanroomSegmentTest.inl"
 #include "CleanroomDigestTest.inl"
 #include "CleanroomLightingTest.inl"
+#include "CleanroomVolumeTest.inl"
+#include "CleanroomGroupTest.inl"
 #include "NativeLevels.inl"
 #include "NativeLodBases.inl"
 #include "NativeLodDraw.inl"
@@ -401,6 +403,7 @@ int main(int argc, char** argv)
     loading.m_terminator.m_prevLink = &loading.m_terminator;
     loading.m_terminator.m_next = reinterpret_cast<CMapObjGroup*>(reinterpret_cast<uintptr_t>(&loading.m_terminator) | 1);
     ClientFiles();
+    CleanroomGroupCreate();
     NewerFiles();
     RaysAgree();
     polyq::RecordBoxQueries();
@@ -413,6 +416,8 @@ int main(int argc, char** argv)
     CleanroomLinkFaces();
     CleanroomDigest();
     CleanroomLighting();
+    CleanroomVolumeBox();
+    CleanroomVolumeFrustum();
     LodLevels();
     LodLifetime();
     LodDraw();

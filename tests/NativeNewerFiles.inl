@@ -7,6 +7,7 @@
         bind::SetNameSource(&FakeNames);
         g_files = {"world\\a.blp", "world\\b.blp", "world\\c.blp", "world\\d.blp", "world\\e.blp", "world\\doodad.m2",
                    "world\\new.m3", "world\\sky\\sky.m2"};
+        bind::ForgetFiles(); // the presence answers kept by an earlier case knew another file list
         Bytes rootFile = MakeNewerRoot(2);
         static CMapObj root;
         std::memset(&root, 0, sizeof root);
