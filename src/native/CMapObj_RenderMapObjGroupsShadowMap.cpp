@@ -1,27 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// CMapObj::RenderMapObjGroupsShadowMap: a batch's material by its wide id where a newer file keeps it there, and
-// (ShadowMerge) a group's batches that cut no texel and follow each other in the index buffer drawn as one.
+// CMapObj::RenderMapObjGroupsShadowMap replaced whole: the depth of a list of map object groups drawn into a shadow map.
+// For each group the device's world matrix is set (the group's matrix times the translation given) and the group's box
+// tested in the frustum given; a visible group with batches has its buffers set and is drawn, in one untextured draw
+// when all its batches are opaque, else batch by batch with its first texture and an alpha threshold of 224/255 for
+// the alpha-keyed ones. Ours: the wide batch material; consecutive batches in the index buffer that cut no texel drawn
+// as one (draw/ShadowMerge.hpp); that merge's line in the log once a minute.
 
-
-#include "draw/ShadowMerge.hpp"
-#include "client/Types.hpp"
-#include "native/Natives.hpp"
 #include "bind/Batches.hpp"
+#include "client/Types.hpp"
+#include "draw/Gx.hpp"
+#include "draw/ShadowMerge.hpp"
+#include "native/Natives.hpp"
+#include "native/UnifiedRenderStock.hpp"
 
 #include "wxl/Log.hpp"
+#include "wxl/offsets/CFrustum.hpp"
+#include "wxl/offsets/CShaderEffect.hpp"
+#include "wxl/offsets/CWorldMath.hpp"
+#include "wxl/offsets/free/O.hpp"
 
 #include <windows.h>
 
-#include <new>
-#include <typeinfo>
-#include "wxl/offsets/CFrustum.hpp"
-#include "wxl/offsets/CGxDevice.hpp"
-#include "wxl/offsets/CMapObjGroup.hpp"
-#include "wxl/offsets/CShaderEffect.hpp"
-#include "wxl/offsets/CWorldMath.hpp"
-#include "wxl/offsets/free/G.hpp"
-#include "wxl/offsets/free/O.hpp"
-#include "wxl/offsets/free/T.hpp"
+#include <bit>
+#include <cstdint>
+#include <cstring>
 
 namespace wxl_modern_wmo::native
 {
@@ -29,210 +31,160 @@ namespace wxl_modern_wmo::native
 
     namespace
     {
-        namespace stock
-        {
-            inline const auto CGxDevice_IRsDirty = reinterpret_cast<void(__fastcall*)(CGxDevice*, void*, EGxRenderState)>(::wxl::offsets::CGxDevice::IRsDirty);
-            inline auto& g_theGxDevicePtr = *reinterpret_cast<CGxDevice **>(::wxl::offsets::g_theGxDevicePtr);
-            inline const auto CGxDevice_RsPush = reinterpret_cast<void(__fastcall*)(CGxDevice*, void*)>(::wxl::offsets::CGxDevice::RsPush);
-            inline const auto op_mul_004C1F00 = reinterpret_cast<C44Matrix*(__cdecl*)(C44Matrix*, const C44Matrix &, const C44Matrix &)>(::wxl::offsets::operator_mul_4C1F00);
-            inline const auto CWorldMath_TransformAABox = reinterpret_cast<void(__cdecl*)(C44Matrix &, CAaBox &, CAaBox &)>(::wxl::offsets::CWorldMath::TransformAABox_7F9430);
-            inline const auto CFrustum_Cull = reinterpret_cast<uint32_t(__fastcall*)(CFrustum*, void*, const CAaBox &)>(::wxl::offsets::CFrustum::Cull);
-            inline const auto CMapObjGroup_AllocVB = reinterpret_cast<void(__fastcall*)(CMapObjGroup*, void*)>(::wxl::offsets::CMapObjGroup::AllocVB);
-            inline const auto CMapObjGroup_SetIndexVB = reinterpret_cast<void(__fastcall*)(CMapObjGroup*, void*)>(::wxl::offsets::CMapObjGroup::SetIndexVB);
-            inline const auto CMapObjGroup_SetVertexVB = reinterpret_cast<void(__fastcall*)(CMapObjGroup*, void*)>(::wxl::offsets::CMapObjGroup::SetVertexVB);
-            inline const auto CShaderEffect_UpdateWorldViewMatrix = reinterpret_cast<void(__cdecl*)()>(::wxl::offsets::CShaderEffect::UpdateWorldViewMatrix);
-            inline const auto CShaderEffect_SetAlphaRef = reinterpret_cast<void(__cdecl*)(float)>(::wxl::offsets::CShaderEffect::SetAlphaRef);
-            inline const auto CShaderEffect_SetDefaultShaders = reinterpret_cast<void(__cdecl*)(uint32_t)>(::wxl::offsets::CShaderEffect::SetDefaultShaders);
-            inline const auto TextureGetGxTex = reinterpret_cast<CGxTex *(__cdecl*)(CTexture *, int32_t, CStatus *)>(::wxl::offsets::TextureGetGxTex);
-            inline const auto CGxDevice_RsSet = reinterpret_cast<void(__fastcall*)(CGxDevice*, void*, EGxRenderState, void *)>(::wxl::offsets::CGxDevice::RsSet);
-            inline const auto CGxDevice_RsPop = reinterpret_cast<void(__fastcall*)(CGxDevice*, void*)>(::wxl::offsets::CGxDevice::RsPop);
-        }
-    }
+        namespace off = ::wxl::offsets;
+        using calls::At;
 
-    // SMOMaterial::Textures, inlined in Wow.exe: a function of its own here.
-    static CTexture ** __cdecl SMOMaterial_Textures(SMOMaterial* self)
-    {
-        return reinterpret_cast<CTexture**>(&self->m_runTimeData[4 - 2 * sizeof(CTexture*) / sizeof(uint32_t)]);
-    }
+        /// The alpha threshold of an alpha-keyed batch, 224/255.
+        constexpr float kAlphaKeyRef = std::bit_cast<float>(0x3F60E0E1u);
+        /// The pixel register of the shadow pass's constants (1, 0, 0, the alpha threshold).
+        constexpr uint32_t kConstantsRegister = 2;
+        /// A group all of whose batches are opaque (CMapObjGroup::m_unkLoadedFlag).
+        constexpr uint32_t kAllOpaque = 0x4;
+        /// The blend mode of an alpha-keyed batch: its texture cuts texels.
+        constexpr uint32_t kAlphaKey = 1;
+        /// CFrustum::Cull's answer for a box wholly outside.
+        constexpr int32_t kOutside = 0;
+        constexpr uint64_t kMinute = 60000;
 
-    // C44Matrix::operator=, inlined in Wow.exe: a function of its own here.
-    static C44Matrix & __cdecl C44Matrix_op_set(C44Matrix* self, const C44Matrix & m)
-    {
-        self->a0 = m.a0;
-        self->a1 = m.a1;
-        self->a2 = m.a2;
-        self->a3 = m.a3;
-        self->b0 = m.b0;
-        self->b1 = m.b1;
-        self->b2 = m.b2;
-        self->b3 = m.b3;
-        self->c0 = m.c0;
-        self->c1 = m.c1;
-        self->c2 = m.c2;
-        self->c3 = m.c3;
-        self->d0 = m.d0;
-        self->d1 = m.d1;
-        self->d2 = m.d2;
-        self->d3 = m.d3;
-        return *self;
-    }
+        bool g_merge = true;
 
-    // TSBaseArray<CGxAppRenderState>::operator[], inlined in Wow.exe: a function of its own here.
-    static CGxAppRenderState & __cdecl TSBaseArray_CGxAppRenderState_operator(TSBaseArray_CGxAppRenderState* self, uint32_t index)
-    {
-        using T [[maybe_unused]] = CGxAppRenderState;
-        return self->m_data[index];
-    }
+        // The minute's counters.
+        uint64_t g_groups = 0;         // groups drawn batch by batch
+        uint64_t g_batches = 0;        // batches drawn
+        uint64_t g_draws = 0;          // draws made for them
+        uint64_t g_opaqueGroups = 0;   // groups drawn in one draw by the client's own rule
+        uint64_t g_logAt = 0;
 
-    // GxRsSet, inlined in Wow.exe: a function of its own here.
-    static void __cdecl GxRsSet(EGxRenderState which, int32_t value)
-    {
-        if (!stock::g_theGxDevicePtr->m_context) {
-            return;
-        }
-
-        CGxAppRenderState& state = TSBaseArray_CGxAppRenderState_operator(&(stock::g_theGxDevicePtr->m_appRenderStates), which);
-
-        if (state.m_value.m_data.p != reinterpret_cast<void*>(static_cast<intptr_t>(value))) {
-            stock::CGxDevice_IRsDirty(stock::g_theGxDevicePtr, nullptr, which);
-            state.m_value.m_data.p = reinterpret_cast<void*>(static_cast<intptr_t>(value));
-        }
-    }
-
-    namespace
-    {
-        // The shadow draws of the map object groups drawn batch by batch, before and after the merge, logged each minute.
-        uint64_t g_batchesDrawn = 0;
-        uint64_t g_drawsMade    = 0;
-        uint64_t g_groupsDrawn  = 0;
-        uint64_t g_oneDrawGroups = 0; ///< the client's own one-draw groups (all their batches cut no texel)
-        uint64_t g_logAt        = 0;
-
-        void LogMerge()
+        void LogMinute()
         {
             const uint64_t now = GetTickCount64();
-            if (!g_logAt) g_logAt = now + 60000;
-            if (now < g_logAt) return;
-            g_logAt = now + 60000;
-            if (!g_batchesDrawn && !g_oneDrawGroups) return;
-            wxl::Log::Info("shadow merge: map object groups drawn batch by batch into the shadow maps in the last minute: {} "
-                           "groups, {} batch draws made as {} ({:.0f}% fewer: batches that cut no texel and follow each "
-                           "other in the index buffer drawn as one); {} groups drawn in one draw by the client itself",
-                           g_groupsDrawn, g_batchesDrawn, g_drawsMade,
-                           g_batchesDrawn ? 100.0 * double(g_batchesDrawn - g_drawsMade) / double(g_batchesDrawn) : 0.0,
-                           g_oneDrawGroups);
-            g_batchesDrawn = g_drawsMade = g_groupsDrawn = g_oneDrawGroups = 0;
+            if (!g_logAt)
+                g_logAt = now + kMinute;
+            if (now < g_logAt)
+                return;
+            g_logAt += kMinute;
+            if (g_batches || g_opaqueGroups)
+            {
+                const uint64_t fewer = g_batches ? (100 * (g_batches - g_draws) + g_batches / 2) / g_batches : 0;
+                wxl::Log::Info("shadow merge: map object groups drawn batch by batch into the shadow maps in the last minute: {} groups, "
+                               "{} batch draws made as {} ({}% fewer: batches that cut no texel and follow each other in the index "
+                               "buffer drawn as one); {} groups drawn in one draw by the client itself",
+                               g_groups, g_batches, g_draws, fewer, g_opaqueGroups);
+            }
+            g_groups = g_batches = g_draws = g_opaqueGroups = 0;
         }
-    }
 
-    // CMapObj::RenderMapObjGroupsShadowMap (wxl::offsets::CMapObj::RenderMapObjGroupsShadowMap, cdecl).
-    void __cdecl CMapObj_RenderMapObjGroupsShadowMap(void * groups, uint32_t count, void * groupData, const C44Matrix & translation, CFrustum & frustum)
-    {
-        CAaBox box;
-        box.b.x = 0.0f;
-        box.b.y = 0.0f;
-        box.b.z = 0.0f;
-        box.t.x = 0.0f;
-        box.t.y = 0.0f;
-        box.t.z = 0.0f;
-        LogMerge();
-        stock::CGxDevice_RsPush(stock::g_theGxDevicePtr, nullptr);
-        float constants[4] = { 1.0f, 0.0f, 0.0f, 0.0f };
-        CMapObjGroup** groupList = static_cast<CMapObjGroup**>(groups);
-        C44Matrix** matrices = static_cast<C44Matrix**>(groupData);
+        void PixelConstants(float alphaRef)
+        {
+            const float row[4] = {1.0f, 0.0f, 0.0f, alphaRef};
+            draw::gx::PixelConstants(kConstantsRegister, row, 1);
+        }
 
-        for (uint32_t i = 0; i < count; i++) {
-            C44Matrix* matrix = matrices[i];
-            CMapObjGroup* group = groupList[i];
-            CMapObj* mapObj = group->m_parent;
-            C44Matrix world = [&] { C44Matrix wxl_r; stock::op_mul_004C1F00(&wxl_r, *matrix, translation); return wxl_r; }();
-            CGxMatrixStack& stack = stock::g_theGxDevicePtr->m_xforms[GxXform_World];
-            stack.m_dirty = 1;
-            stack.m_flags[stack.m_level] &= ~F_Identity;
-            C44Matrix_op_set(&(stack.m_mtx[stack.m_level]), world);
-            stock::CWorldMath_TransformAABox(*matrix, group->m_bbox, box);
+        /// The device's world matrix: the group's times the translation, copied bit for bit.
+        void SetWorld(const C44Matrix* groupMatrix, const C44Matrix& translation)
+        {
+            C44Matrix product;
+            At<C44Matrix*(__cdecl*)(C44Matrix*, const C44Matrix*, const C44Matrix*)>(off::operator_mul_4C1F00)(&product, groupMatrix,
+                                                                                                                &translation);
+            CGxMatrixStack& world = calls::Device()->m_xforms[GxXform_World];
+            world.m_dirty = 1;
+            world.m_flags[world.m_level] &= ~static_cast<uint32_t>(F_Identity);
+            std::memcpy(&world.m_mtx[world.m_level], &product, sizeof product);
+        }
 
-            if (!group->m_batchListCount || !stock::CFrustum_Cull(&(frustum), nullptr, box)) {
-                continue;
-            }
+        void DrawRun(const draw::ShadowRun& run, CGxTex* texture)
+        {
+            calls::RsSet(GxRs_Texture0, texture);
+            PixelConstants(run.cuts ? kAlphaKeyRef : 0.0f);
+            calls::DrawBatch(calls::Triangles(run.start, run.count, run.minVertex, run.maxVertex));
+            g_batches += run.batches;
+            ++g_draws;
+        }
 
-            group->m_timer = 0.0f;
-            stock::CMapObjGroup_AllocVB(group, nullptr);
-            stock::CMapObjGroup_SetIndexVB(group, nullptr);
-            stock::CMapObjGroup_SetVertexVB(group, nullptr);
-            stock::CShaderEffect_UpdateWorldViewMatrix();
+        /// A group of opaque batches: one untextured draw of its whole index range.
+        void DrawOpaque(const CMapObjGroup* group)
+        {
+            At<void(__cdecl*)(float)>(off::CShaderEffect::SetAlphaRef)(0.0f);
+            At<void(__cdecl*)(uint32_t)>(off::CShaderEffect::SetDefaultShaders)(0);
+            calls::SetState(GxRs_Texture0, 0);
+            PixelConstants(0.0f);
+            // The count wraps as the client's does when the range is reversed.
+            calls::DrawBatch(calls::Triangles(group->m_indexMin, group->m_indexMax - group->m_indexMin + 1, group->m_vertexMin,
+                                              group->m_vertexMax));
+            ++g_opaqueGroups;
+        }
 
-            if (group->m_unkLoadedFlag & 0x4) {
-                ++g_oneDrawGroups;
-                stock::CShaderEffect_SetAlphaRef(0.0f);
-                stock::CShaderEffect_SetDefaultShaders(0);
-                GxRsSet(GxRs_Texture0, 0);
-                constants[3] = 0.0f;
-                [&](void* wxl_o) { return reinterpret_cast<void(__fastcall*)(void*, void*, EGxShTarget, uint32_t, const float *, uint32_t)>((*reinterpret_cast<void* const* const*>(wxl_o))[70])(wxl_o, nullptr, GxSh_Pixel, 2, constants, 1); }(stock::g_theGxDevicePtr);
-                CGxBatch batch;
-                batch.m_primType = GxPrim_Triangles;
-                batch.m_start = group->m_indexMin;
-                batch.m_count = group->m_indexMax - group->m_indexMin + 1;
-                batch.m_minIndex = group->m_vertexMin;
-                batch.m_maxIndex = group->m_vertexMax;
-                [&](void* wxl_o) { return reinterpret_cast<void(__fastcall*)(void*, void*, CGxBatch *, int32_t)>((*reinterpret_cast<void* const* const*>(wxl_o))[42])(wxl_o, nullptr, &batch, 1); }(stock::g_theGxDevicePtr);
-                continue;
-            }
-
-            stock::CShaderEffect_SetAlphaRef(0.87843138f);
-            stock::CShaderEffect_SetDefaultShaders(0);
-
-            // A run is drawn with its first batch's texture. The batches that cut no texel draw with an alpha
-            // reference of 0, which keeps every texel whatever the texture holds: the client's own one-draw path for a
-            // group of such batches binds no texture at all.
-            const auto drawRun = [&](const draw::ShadowRun& run, CGxTex* gxTex) {
-                stock::CGxDevice_RsSet(stock::g_theGxDevicePtr, nullptr, GxRs_Texture0, gxTex);
-                constants[3] = run.cuts ? 0.87843138f : 0.0f;
-                [&](void* wxl_o) { return reinterpret_cast<void(__fastcall*)(void*, void*, EGxShTarget, uint32_t, const float *, uint32_t)>((*reinterpret_cast<void* const* const*>(wxl_o))[70])(wxl_o, nullptr, GxSh_Pixel, 2, constants, 1); }(stock::g_theGxDevicePtr);
-                CGxBatch batch;
-                batch.m_primType = GxPrim_Triangles;
-                batch.m_start = run.start;
-                batch.m_count = run.count;
-                batch.m_minIndex = run.minVertex;
-                batch.m_maxIndex = run.maxVertex;
-                [&](void* wxl_o) { return reinterpret_cast<void(__fastcall*)(void*, void*, CGxBatch *, int32_t)>((*reinterpret_cast<void* const* const*>(wxl_o))[42])(wxl_o, nullptr, &batch, 1); }(stock::g_theGxDevicePtr);
-                g_batchesDrawn += run.batches;
-                ++g_drawsMade;
-            };
-
-            ++g_groupsDrawn;
-            draw::ShadowRuns runs(true);
+        /// Another group: batch by batch with its first texture, consecutive ones that cut no texel as one draw.
+        void DrawBatches(const CMapObjGroup* group)
+        {
+            At<void(__cdecl*)(float)>(off::CShaderEffect::SetAlphaRef)(kAlphaKeyRef);
+            At<void(__cdecl*)(uint32_t)>(off::CShaderEffect::SetDefaultShaders)(0);
+            ++g_groups;
+            const CMapObj* root = group->m_parent;
+            const uint32_t count = group->m_batchListCount > 0 ? static_cast<uint32_t>(group->m_batchListCount) : 0u;
+            draw::ShadowRuns runs(g_merge);
             draw::ShadowRun done{};
-            CGxTex* runTex = nullptr;
-
-            for (int32_t j = 0; j < group->m_batchListCount; j++) {
-                SMOBatch& smoBatch = group->m_batchList[j];
-                SMOMaterial& material = mapObj->m_materialList[bind::BatchMaterial(smoBatch, mapObj)];
-                CGxTex* gxTex = stock::TextureGetGxTex(SMOMaterial_Textures(&(material))[0], 0, nullptr);
-
-                // A batch whose texture is not there yet is left out, as by the client; its gap ends the run.
-                if (!gxTex) {
+            CGxTex* runTexture = nullptr;
+            for (uint32_t i = 0; i < count; ++i)
+            {
+                const SMOBatch& batch = group->m_batchList[i];
+                const SMOMaterial& material = root->m_materialList[bind::BatchMaterial(batch, root)];
+                CGxTex* const texture =
+                    calls::TextureGetGxTex(reinterpret_cast<CTexture*>(static_cast<uintptr_t>(material.m_runTimeData[2])), 0);
+                if (!texture)
                     continue;
-                }
-
-                const draw::ShadowBatch shadow{ smoBatch.m_indexStart, smoBatch.m_indexCount, smoBatch.m_vertexStart,
-                                                smoBatch.m_vertexEnd, material.m_blendMode == 1 };
-                switch (runs.Add(static_cast<uint32_t>(j), shadow, done)) {
+                const draw::ShadowBatch shadowBatch{batch.m_indexStart, batch.m_indexCount, batch.m_vertexStart, batch.m_vertexEnd,
+                                                    material.m_blendMode == kAlphaKey};
+                switch (runs.Add(i, shadowBatch, done))
+                {
                 case draw::Step::Joined:
                     break;
                 case draw::Step::Closed:
-                    drawRun(done, runTex);
-                    runTex = gxTex;
+                    DrawRun(done, runTexture);
+                    runTexture = texture;
                     break;
                 case draw::Step::Started:
-                    runTex = gxTex;
+                    runTexture = texture;
                     break;
                 }
             }
-
-            if (runs.Finish(done)) drawRun(done, runTex);
+            if (runs.Finish(done))
+                DrawRun(done, runTexture);
         }
+    }
 
-        stock::CGxDevice_RsPop(stock::g_theGxDevicePtr, nullptr);
+    void shadow::SetMerge(bool merge) { g_merge = merge; }
+
+    // CMapObj::RenderMapObjGroupsShadowMap (wxl::offsets::CMapObj::RenderMapObjGroupsShadowMap, cdecl).
+    void __cdecl CMapObj_RenderMapObjGroupsShadowMap(void* groups, uint32_t count, void* groupData, const C44Matrix& translation,
+                                                     CFrustum& frustum)
+    {
+        LogMinute();
+        calls::RsPush();
+        CMapObjGroup* const* const list = static_cast<CMapObjGroup* const*>(groups);
+        const C44Matrix* const* const matrices = static_cast<const C44Matrix* const*>(groupData);
+        for (uint32_t i = 0; i < count; ++i)
+        {
+            CMapObjGroup* const group = list[i];
+            const C44Matrix* const groupMatrix = matrices[i];
+            SetWorld(groupMatrix, translation);
+            CAaBox box;
+            At<void(__cdecl*)(const C44Matrix*, const CAaBox*, CAaBox*)>(off::CWorldMath::TransformAABox_7F9430)(groupMatrix, &group->m_bbox,
+                                                                                                                 &box);
+            if (group->m_batchListCount == 0)
+                continue;
+            if (At<int32_t(__fastcall*)(CFrustum*, void*, const CAaBox*)>(off::CFrustum::Cull)(&frustum, nullptr, &box) == kOutside)
+                continue;
+            group->m_timer = 0.0f;
+            calls::AllocVB(group);
+            calls::SetIndexVB(group);
+            calls::SetVertexVB(group);
+            At<void(__cdecl*)()>(off::CShaderEffect::UpdateWorldViewMatrix)();
+            if (group->m_unkLoadedFlag & kAllOpaque)
+                DrawOpaque(group);
+            else
+                DrawBatches(group);
+        }
+        calls::RsPop();
     }
 }

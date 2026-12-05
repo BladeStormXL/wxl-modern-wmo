@@ -1,283 +1,319 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// CMapObj::UnifiedRender's draw of one batch: its material and textures, the client's states, the decal depth bias, the
-// green placeholder's watch, our programs of a newer shader, and the device's draws, timed on the frames the draw
-// statistics and the pass trace measure.
+// One batch of a map object group drawn by the unified colour pass: textures, shader id, shared states, then the
+// passes of an ordinary or a transition batch, each ending with the device's draw (see UnifiedRenderBatch.hpp).
 
 #include "native/UnifiedRenderBatch.hpp"
 
-#include "native/UnifiedRenderStock.hpp"
 #include "bind/Batches.hpp"
 #include "draw/Config.hpp"
 #include "draw/DrawStats.hpp"
-#include "draw/Gx.hpp"
+#include "draw/GreenWatch.hpp"
 #include "draw/PassTrace.hpp"
-#include "draw/Programs.hpp"
-#include "draw/Retail.hpp"
+#include "native/UnifiedRenderStock.hpp"
 
 namespace wxl_modern_wmo::native::unified
 {
+    using namespace wxl_modern_wmo::client;
+
     namespace
     {
         namespace stats = ::wxl_modern_wmo::draw::stats;
         namespace trace = ::wxl_modern_wmo::draw::trace;
+
+        // A material's flags (SMOMaterial::m_flags).
+        constexpr uint32_t kUnlit = 0x1;
+        constexpr uint32_t kUnfogged = 0x2;
+        constexpr uint32_t kTwoSided = 0x4;
+        constexpr uint32_t kNightGlow = 0x10;
+        constexpr uint32_t kWindowLight = 0x20;
+        constexpr uint32_t kClampS = 0x40;
+        constexpr uint32_t kClampT = 0x80;
+
+        /// A group lit as an exterior (CMapObjGroup::m_flags 0x8 or 0x40).
+        constexpr int32_t kExteriorLit = 0x48;
+
+        // The blending modes of a transition batch's passes.
+        constexpr int32_t kFirstPassBlend = 9;
+        constexpr int32_t kSecondPassBlend = 7;
+        constexpr int32_t kThirdPassBlend = 10;
+
+        // The fog modes of the passes.
+        constexpr int32_t kExteriorFog = 2;
+        constexpr int32_t kVertexAlphaFog = 6;
+        constexpr int32_t kFogFlag4 = 0x4;
+
+        // Lighting modes.
+        constexpr uint32_t kLightingNone = 0;
+        constexpr uint32_t kLightingInterior = 3;
+
+        /// The client's shader id a diffuse material without blending takes when its first texture is not opaque.
+        constexpr uint32_t kTranslucentDiffuse = 4;
+
+        /// a + b saturated at 255, halved.
+        uint8_t HalfSaturated(uint8_t a, uint8_t b)
+        {
+            const uint32_t sum = uint32_t{a} + b;
+            return static_cast<uint8_t>((sum > 255 ? 255 : sum) >> 1);
+        }
+
+        CTexture* Handle(uint32_t word) { return reinterpret_cast<CTexture*>(static_cast<uintptr_t>(word)); }
     }
+
+    /// What one batch's draw reads.
+    struct GroupDraw::Item
+    {
+        uint32_t index;
+        const SMOBatch& batch;
+        uint32_t materialIndex;
+        const SMOMaterial& material;
+        CGxTex* texture0;
+        CGxTex* texture1;
+        uint32_t shader;
+        bool transition;
+    };
 
     GroupDraw::GroupDraw(CMapObj* root, CMapObjGroup* group, const bind::RootSide* side, bool sample, bool fresh,
-                         const uint8_t* decals, int32_t fogMode, CGxTex* defaultTex)
-        : _root(root), _group(group), _side(side), _sample(sample), _fresh(fresh), _decals(decals), _fogMode(fogMode),
-          _defaultTex(defaultTex)
+                         const uint8_t* decals, int32_t fogMode, CGxTex* defaultTexture)
+        : m_root(root), m_group(group), m_side(side), m_decals(decals), m_defaultTexture(defaultTexture), m_fogMode(fogMode),
+          m_sample(sample), m_fresh(fresh)
     {
-        _greenBatch.root = root, _greenBatch.group = group;
-        ::wxl_modern_wmo::draw::NewGroup();
+        draw::NewGroup();
     }
 
-    void GroupDraw::End()
+    void GroupDraw::Batch(uint32_t index)
     {
-        if (_streamsOn)
-            stock::CMapObjGroup_SetVertexVB(_group, nullptr);
-        _streamsOn = false;
-    }
+        const SMOBatch& batch = m_group->m_batchList[index];
+        const uint32_t materialIndex = bind::BatchMaterial(batch, m_root);
+        const SMOMaterial& material = m_root->m_materialList[materialIndex];
+        CTexture* const handle0 = Handle(material.m_runTimeData[2]);
+        CTexture* const handle1 = Handle(material.m_runTimeData[3]);
 
-    void GroupDraw::Select(SMOBatch& batch, uint32_t shader)
-    {
-        _bound = {};
-        if (!stock::CShaderEffect_s_enableShaders)
-            return;
-        const uint32_t materialIndex = bind::BatchMaterial(batch, _root);
-        _bound = ::wxl_modern_wmo::draw::BindRetail(_root, _group, _root->m_materialList[materialIndex], materialIndex, shader, &_streamsOn);
-        // The client's own vertex format back for a batch that does not read our stream.
-        if (_streamsOn && !_bound.streams) {
-            stock::CMapObjGroup_SetVertexVB(_group, nullptr);
-            _streamsOn = false;
-        }
-    }
-
-    void GroupDraw::Issue(CGxBatch& gxBatch, uint32_t i)
-    {
-        if (_bound.skip) {
-            _bound = {};
+        // The textures: the default texture stands in for one not loaded; without it the batch is not drawn.
+        CGxTex* texture0 = calls::TextureGetGxTex(handle0, 0);
+        if (!texture0)
+            texture0 = m_defaultTexture;
+        if (!texture0)
+        {
+            if (m_sample)
+                stats::LeftOut(stats::Left::kNoTexture);
             return;
         }
-        _greenBatch.transition = i < static_cast<uint32_t>(_group->m_transparencyBatchesCount);
-        _greenBatch.sample = _sample;
-        const uint64_t greenStart = _sample ? stats::Now() : 0;
-        ::wxl_modern_wmo::draw::green::BeforeDraw(_greenBatch);
-        uint64_t t = 0;
-        if (_sample) {
-            stats::AddGreen(stats::Now() - greenStart);
-            stats::BeforeDraw(i < static_cast<uint32_t>(_group->m_transparencyBatchesCount) ? stats::Place::kTransition
-                              : drawingLater ? stats::Place::kBlendedLast : stats::Place::kOpaque);
-            t = stats::Now();
-        }
-        const uint32_t pending = _fresh ? trace::PendingTextures() : 0;
-        const uint64_t freshDraw = _fresh ? trace::Now() : 0;
-        [&](void* wxl_o) { return reinterpret_cast<void(__fastcall*)(void*, void*, CGxBatch *, int32_t)>((*reinterpret_cast<void* const* const*>(wxl_o))[42])(wxl_o, nullptr, &gxBatch, 1); }(stock::g_theGxDevicePtr);
-        if (_fresh) {
-            const uint64_t ticks = trace::Now() - freshDraw;
-            trace::Add(trace::Part::kFreshDraw, ticks);
-            if (pending)
-                trace::Add(trace::Part::kFreshPending, ticks);
-        }
-        if (_sample)
-            stats::AfterDraw(stats::Now() - t);
-        ++draws;
-        ::wxl_modern_wmo::draw::Unbind(_group, _bound, true);
-        _bound = {};
-    }
-
-    void GroupDraw::DrawBatch(uint32_t i, SMOBatch& batch)
-    {
-        const uint32_t materialIndex = bind::BatchMaterial(batch, _root);
-        SMOMaterial& material = _root->m_materialList[materialIndex];
-        _greenBatch.material = materialIndex, _greenBatch.clientShader = material.m_shader, _greenBatch.texture1 = material.m_texture1;
-        _greenBatch.fileShader = _side && _side->savedMaterials && materialIndex < _side->materialCount ? _side->materials[materialIndex].shader
-                                                                                                  : material.m_shader;
-        _greenBatch.client = &material;
-        CTexture* texture = SMOMaterial_Textures(&(material))[0];
-        CGxTex* gxTex0 = stock::TextureGetGxTex(texture, 0, nullptr);
-
-        if (!gxTex0) {
-            if (!_defaultTex) {
-                if (_sample)
+        CGxTex* texture1 = nullptr;
+        if (handle1)
+        {
+            texture1 = calls::TextureGetGxTex(handle1, 0);
+            if (!texture1)
+                texture1 = m_defaultTexture;
+            if (!texture1)
+            {
+                if (m_sample)
                     stats::LeftOut(stats::Left::kNoTexture);
                 return;
-            }
-
-            gxTex0 = _defaultTex;
-        }
-
-        CGxTex* gxTex1 = nullptr;
-
-        if (SMOMaterial_Textures(&(material))[1]) {
-            gxTex1 = stock::TextureGetGxTex(SMOMaterial_Textures(&(material))[1], 0, nullptr);
-
-            if (!gxTex1) {
-                if (!_defaultTex) {
-                    if (_sample)
-                        stats::LeftOut(stats::Left::kNoTexture);
-                    return;
-                }
-
-                gxTex1 = _defaultTex;
             }
         }
 
         uint32_t shader = material.m_shader;
+        if (material.m_shader == 0 && material.m_blendMode == 0 && !calls::TextureIsOpaque(handle0))
+            shader = kTranslucentDiffuse;
 
-        if (!shader && !material.m_blendMode && !stock::TextureIsOpaque(texture)) {
-            shader = 4;
-        }
+        const bool transition = index < uint32_t{m_group->m_transparencyBatchesCount};
+        const Item item{index, batch, materialIndex, material, texture0, texture1, shader, transition};
+        CommonStates(item);
 
-        GxRsSet(GxRs_Culling, static_cast<int32_t>((material.m_flags & 0x4) == 0));
-
-        uint32_t sidn = (material.m_flags & 0x10) ? *reinterpret_cast<uint32_t*>(&material.m_frameSidnColor) : 0;
-        uint32_t sum = stock::s_emissiveAmbient + sidn;
-        uint32_t carry = (sum ^ stock::s_emissiveAmbient ^ sidn) & 0x1010100;
-        uint32_t saturated = (carry - (carry >> 8)) | (sum - carry);
-        CImVector emissive = *reinterpret_cast<CImVector*>(&saturated);
-        emissive.g >>= 1;
-        emissive.b >>= 1;
-        emissive.r >>= 1;
-        stock::CMapObj_SetEmissiveColor(emissive);
-
-        stock::GxTexSetWrap(gxTex0, static_cast<EGxTexWrapMode>((material.m_flags & 0x40) == 0), static_cast<EGxTexWrapMode>((material.m_flags & 0x80) == 0));
-        CShaderEffect* effect = stock::CMapObj_s_unifiedShaders[shader];
-        stock::CGxDevice_RsSet(stock::g_theGxDevicePtr, nullptr, GxRs_Texture0, gxTex0);
-        stock::CGxDevice_RsSet(stock::g_theGxDevicePtr, nullptr, GxRs_Texture1, gxTex1);
-        stock::CShaderEffect_SetCurrent(effect, nullptr);
-
-        if (_decals || slopeSet) {
-            const bool decal = _decals && _decals[i];
-            reinterpret_cast<::wxl::offsets::GxRsSet_763C70Fn>(::wxl::offsets::GxRsSet_763C70)(GxRs_PolygonOffset, decal ? ::wxl_modern_wmo::draw::g_config.decalBias : 0.0f);
-            if (decal != slopeSet && ::wxl_modern_wmo::draw::g_config.decalSlope > 0.0f) {
-                ::wxl_modern_wmo::draw::gx::SlopeScaleDepthBias(decal ? -::wxl_modern_wmo::draw::g_config.decalSlope : 0.0f);
-                slopeSet = decal;
+        const uint32_t flags = material.m_flags;
+        if (!transition)
+        {
+            if (m_group->m_flags & kExteriorLit)
+            {
+                calls::SetLighting(m_group, (flags & kUnlit) ? 0 : 1);
+                Shadow(false);
+                calls::SetFog(kExteriorFog);
             }
-        }
-
-        if (i >= _group->m_transparencyBatchesCount) {
-            if (_group->m_flags & 0x48) {
-                stock::CMapObjGroup_SetLighting(_group, (material.m_flags & 0x1) == 0);
-                if (stock::s_shadowInterior) {
-                    stock::s_shadowInterior = 0;
-                    stock::CShadowCache_SetShadowMapGenericInterior(0);
-                    stock::CShaderEffect_s_shadowValue = stock::CShadowCache_GetShadowValue();
-                }
-
-                stock::SetShaderFogFromDayNight(2);
-            } else {
-                if (material.m_flags & 0x20) {
-                    stock::CMapObjGroup_SetLighting(_group, 2);
-                } else {
-                    stock::CMapObjGroup_SetLighting(_group, 3);
-                }
-
-                if (stock::s_shadowInterior != 1) {
-                    stock::s_shadowInterior = 1;
-                    stock::CShadowCache_SetShadowMapGenericInterior(1);
-                    stock::CShaderEffect_s_shadowValue = stock::CShadowCache_GetShadowValue() != 0;
-                }
-
-                SetShaderFogFromDayNight(_fogMode);
+            else
+            {
+                calls::SetLighting(m_group, (flags & kWindowLight) ? 2 : 3);
+                Shadow(true);
+                calls::SetFog(m_fogMode);
             }
-
-            GxRsSet(GxRs_BlendingMode, static_cast<int32_t>(material.m_blendMode));
-            stock::CShaderEffect_SetAlphaRefDefault();
-            stock::CMapObj_SelectWorldShaders();
-            Select(batch, shader);
-            CGxBatch draw;
-            draw.m_primType = GxPrim_Triangles;
-            draw.m_start = batch.m_indexStart;
-            draw.m_count = batch.m_indexCount;
-            draw.m_minIndex = batch.m_vertexStart;
-            draw.m_maxIndex = batch.m_vertexEnd;
-            Issue(draw, i);
+            calls::SetState(GxRs_BlendingMode, static_cast<int32_t>(material.m_blendMode));
+            calls::SetAlphaRefDefault();
+            Select(item);
+            Draw(item);
             return;
         }
 
-        stock::SetShaderFogFromDayNight((material.m_flags & 0x2) == 0 ? _fogMode : 0);
-        if (stock::s_shadowInterior) {
-            stock::s_shadowInterior = 0;
-            stock::CShadowCache_SetShadowMapGenericInterior(0);
-            stock::CShaderEffect_s_shadowValue = stock::CShadowCache_GetShadowValue();
-        }
+        // A transition batch: its passes' fog is none for an unfogged material.
+        const auto fog = [&](int32_t mode) { calls::SetFog((flags & kUnfogged) ? 0 : mode); };
+        const uint32_t batchLighting = (flags & kUnlit) ? 0 : (flags & kWindowLight) ? 2 : 1;
+        if (calls::ShadersOn())
+        {
+            fog(m_fogMode);
+            Shadow(false);
+            calls::SetLighting(m_group, batchLighting);
+            fog(kExteriorFog);
+            calls::SetState(GxRs_BlendingMode, kFirstPassBlend);
+            calls::SetAlphaRefDefault();
+            Select(item);
+            Draw(item);
 
-        if (stock::CShaderEffect_s_enableShaders) {
-            stock::CMapObjGroup_SetLighting(_group, (material.m_flags & 0x1) ? 0 : ((material.m_flags & 0x20) != 0) + 1);
-            stock::SetShaderFogFromDayNight(~material.m_flags & 0x2);
-            GxRsSet(GxRs_BlendingMode, static_cast<int32_t>(9));
-            stock::CShaderEffect_SetAlphaRefDefault();
-            stock::CMapObj_SelectWorldShaders();
-            Select(batch, shader);
-            CGxBatch draw;
-            draw.m_primType = GxPrim_Triangles;
-            draw.m_start = batch.m_indexStart;
-            draw.m_count = batch.m_indexCount;
-            draw.m_minIndex = batch.m_vertexStart;
-            draw.m_maxIndex = batch.m_vertexEnd;
-            Issue(draw, i);
-
-            stock::CMapObjGroup_SetLighting(_group, 3);
-            stock::SetShaderFogFromDayNight((material.m_flags & 0x2) == 0 ? _fogMode : 0);
-            if (stock::s_shadowInterior != 1) {
-                stock::s_shadowInterior = 1;
-                stock::CShadowCache_SetShadowMapGenericInterior(1);
-                stock::CShaderEffect_s_shadowValue = stock::CShadowCache_GetShadowValue() != 0;
-            }
-
-            GxRsSet(GxRs_BlendingMode, static_cast<int32_t>(7));
-            stock::CShaderEffect_SetAlphaRefDefault();
-            stock::CMapObj_SelectWorldShaders();
-            Select(batch, shader);
-            CGxBatch draw2;
-            draw2.m_primType = GxPrim_Triangles;
-            draw2.m_start = batch.m_indexStart;
-            draw2.m_count = batch.m_indexCount;
-            draw2.m_minIndex = batch.m_vertexStart;
-            draw2.m_maxIndex = batch.m_vertexEnd;
-            Issue(draw2, i);
+            calls::SetLighting(m_group, kLightingInterior);
+            fog(m_fogMode);
+            Shadow(true);
+            calls::SetState(GxRs_BlendingMode, kSecondPassBlend);
+            calls::SetAlphaRefDefault();
+            Select(item);
+            Draw(item);
             return;
         }
 
-        GxRsSet(GxRs_ColorMaterial, static_cast<int32_t>(0));
-        stock::CMapObjGroup_SetTransparencyVB(_group, nullptr);
-        stock::CMapObjGroup_SetLighting(_group, (material.m_flags & 0x1) ? 0 : ((material.m_flags & 0x20) != 0) + 1);
-        stock::SetShaderFogFromDayNight((material.m_flags & 0x2) ? 0 : 6);
-        GxRsSet(GxRs_BlendingMode, static_cast<int32_t>(9));
-        stock::CShaderEffect_SetAlphaRefDefault();
-        CGxBatch draw;
-        draw.m_primType = GxPrim_Triangles;
-        draw.m_start = batch.m_indexStart;
-        draw.m_count = batch.m_indexCount;
-        draw.m_minIndex = batch.m_vertexStart;
-        draw.m_maxIndex = batch.m_vertexEnd;
-        Issue(draw, i);
+        // Without the client's shaders: three passes over the transparency and vertex buffers, no programs.
+        fog(m_fogMode);
+        Shadow(false);
+        calls::SetState(GxRs_ColorMaterial, 0);
+        calls::SetTransparencyVB(m_group);
+        calls::SetLighting(m_group, batchLighting);
+        fog(kVertexAlphaFog);
+        calls::SetState(GxRs_BlendingMode, kFirstPassBlend);
+        calls::SetAlphaRefDefault();
+        Draw(item);
 
-        stock::CMapObjGroup_SetLighting(_group, 3);
-        stock::SetShaderFogFromDayNight((material.m_flags & 0x2) ? 0 : (_fogMode | 4));
-        GxRsSet(GxRs_BlendingMode, static_cast<int32_t>(7));
-        stock::CShaderEffect_SetAlphaRefDefault();
-        CGxBatch draw2;
-        draw2.m_primType = GxPrim_Triangles;
-        draw2.m_start = batch.m_indexStart;
-        draw2.m_count = batch.m_indexCount;
-        draw2.m_minIndex = batch.m_vertexStart;
-        draw2.m_maxIndex = batch.m_vertexEnd;
-        Issue(draw2, i);
+        calls::SetLighting(m_group, kLightingInterior);
+        fog(m_fogMode | kFogFlag4);
+        calls::SetState(GxRs_BlendingMode, kSecondPassBlend);
+        calls::SetAlphaRefDefault();
+        Draw(item);
 
-        stock::CMapObjGroup_SetVertexVB(_group, nullptr);
-        stock::CMapObjGroup_SetLighting(_group, 0);
-        stock::SetShaderFogFromDayNight((material.m_flags & 0x2) == 0 ? _fogMode : 0);
-        GxRsSet(GxRs_BlendingMode, static_cast<int32_t>(10));
-        stock::CShaderEffect_SetAlphaRefDefault();
-        CGxBatch draw3;
-        draw3.m_primType = GxPrim_Triangles;
-        draw3.m_start = batch.m_indexStart;
-        draw3.m_count = batch.m_indexCount;
-        draw3.m_minIndex = batch.m_vertexStart;
-        draw3.m_maxIndex = batch.m_vertexEnd;
-        Issue(draw3, i);
+        calls::SetVertexVB(m_group);
+        calls::SetLighting(m_group, kLightingNone);
+        fog(m_fogMode);
+        calls::SetState(GxRs_BlendingMode, kThirdPassBlend);
+        calls::SetAlphaRefDefault();
+        Draw(item);
+        calls::SetState(GxRs_ColorMaterial, 2);
+    }
 
-        stock::GxRsSet(GxRs_ColorMaterial, static_cast<int32_t>(2));
+    void GroupDraw::CommonStates(const Item& item)
+    {
+        const SMOMaterial& material = item.material;
+        const uint32_t flags = material.m_flags;
+        calls::SetState(GxRs_Culling, (flags & kTwoSided) ? 0 : 1);
+
+        // The emissive colour: the ambient, plus the night glow of a material that has one; b, g and r saturated and
+        // halved, a wrapped.
+        const CImVector ambient = calls::EmissiveAmbient();
+        const CImVector glow = (flags & kNightGlow) ? material.m_frameSidnColor : CImVector{};
+        CImVector emissive{};
+        emissive.b = HalfSaturated(ambient.b, glow.b);
+        emissive.g = HalfSaturated(ambient.g, glow.g);
+        emissive.r = HalfSaturated(ambient.r, glow.r);
+        emissive.a = static_cast<uint8_t>(uint32_t{ambient.a} + glow.a);
+        calls::SetEmissiveColor(emissive);
+
+        draw::gx::Wrap(item.texture0, (flags & kClampS) != 0, (flags & kClampT) != 0);
+        calls::RsSet(GxRs_Texture0, item.texture0);
+        calls::RsSet(GxRs_Texture1, item.texture1);
+        calls::SetEffect(calls::UnifiedShader(item.shader));
+        Decal(item.index);
+    }
+
+    void GroupDraw::Decal(uint32_t index)
+    {
+        if (!m_decals && !m_slope)
+            return;
+        const bool decal = m_decals && m_decals[index] != 0;
+        calls::SetStateFloat(GxRs_PolygonOffset, decal ? draw::g_config.decalBias : 0.0f);
+        if (decal != m_slope && draw::g_config.decalSlope > 0.0f)
+        {
+            draw::gx::SlopeScaleDepthBias(decal ? -draw::g_config.decalSlope : 0.0f);
+            m_slope = decal;
+        }
+    }
+
+    void GroupDraw::Shadow(bool interior)
+    {
+        const int32_t want = interior ? 1 : 0;
+        int32_t& current = calls::ShadowInterior();
+        if (current == want)
+            return;
+        current = want;
+        calls::SetShadowMapGenericInterior(want);
+        const uint32_t value = calls::GetShadowValue();
+        calls::ShadowValue() = interior ? (value != 0 ? 1u : 0u) : value;
+    }
+
+    void GroupDraw::Select(const Item& item)
+    {
+        calls::SelectWorldShaders();
+        if (!calls::ShadersOn())
+        {
+            m_bound = {};
+            return;
+        }
+        const bool streamsWereOn = m_streams;
+        m_bound = draw::BindRetail(m_root, m_group, item.material, item.materialIndex, item.shader, &m_streams);
+        if (streamsWereOn && !m_bound.streams)
+        {
+            calls::SetVertexVB(m_group);
+            m_streams = false;
+        }
+    }
+
+    void GroupDraw::Draw(const Item& item)
+    {
+        if (m_bound.skip)
+        {
+            m_bound = {};
+            return;
+        }
+
+        draw::green::Batch watched;
+        watched.root = m_root;
+        watched.group = m_group;
+        watched.material = item.materialIndex;
+        watched.clientShader = item.material.m_shader;
+        watched.fileShader = m_side && m_side->savedMaterials && item.materialIndex < m_side->materialCount
+                                 ? m_side->materials[item.materialIndex].shader
+                                 : item.material.m_shader;
+        watched.texture1 = item.material.m_texture1;
+        watched.transition = item.transition;
+        watched.client = &item.material;
+        watched.sample = m_sample;
+        const uint64_t greenAt = m_sample ? stats::Now() : 0;
+        draw::green::BeforeDraw(watched);
+        if (m_sample)
+        {
+            stats::AddGreen(stats::Now() - greenAt);
+            stats::BeforeDraw(item.transition ? stats::Place::kTransition
+                              : m_deferred    ? stats::Place::kBlendedLast
+                                              : stats::Place::kOpaque);
+        }
+
+        const uint32_t pending = m_fresh ? trace::PendingTextures() : 0;
+        const bool timed = m_sample || m_fresh;
+        const uint64_t drawAt = timed ? trace::Now() : 0;
+        const SMOBatch& batch = item.batch;
+        calls::DrawBatch(calls::Triangles(batch.m_indexStart, batch.m_indexCount, batch.m_vertexStart, batch.m_vertexEnd));
+        if (timed)
+        {
+            const uint64_t took = trace::Now() - drawAt;
+            if (m_sample)
+                stats::AfterDraw(took);
+            if (m_fresh)
+            {
+                trace::Add(trace::Part::kFreshDraw, took);
+                if (pending)
+                    trace::Add(trace::Part::kFreshPending, took);
+            }
+        }
+        ++m_draws;
+        draw::Unbind(m_group, m_bound, true);
+        m_bound = {};
+    }
+
+    void GroupDraw::Finish()
+    {
+        if (m_streams)
+            calls::SetVertexVB(m_group);
+        m_streams = false;
     }
 }

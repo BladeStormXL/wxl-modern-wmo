@@ -6,7 +6,8 @@
 // the same draw calls in the same order, the same render states and globals. A newer root's batches of newer shaders
 // drawn through the client's stock families where our programs are not made (no program, stream or vertex format of
 // ours reaches the device), and by our programs, compiled here, where they are (skipped without the shader compiler).
-// And the outdoor gate's rule over every stock group, against the rule written from the group files.
+// And the outdoor gate's rule over every stock group, against the rule written from the group files. The cases of the
+// unified pass and of the shadow pass written from their specifications (CleanroomUnifiedTest.inl).
 
 #include "Check.hpp"
 #include "PatchedImage.hpp"
@@ -19,6 +20,8 @@
 #include "bind/OutdoorGate.hpp"
 #include "bind/Placement.hpp"
 #include "bind/RootSide.hpp"
+#include "draw/Config.hpp"
+#include "draw/DrawSettings.hpp"
 #include "draw/ProgramBuild.hpp"
 #include "draw/Programs.hpp"
 #include "draw/Retail.hpp"
@@ -27,7 +30,10 @@
 #include "lod/Fade.hpp"
 #include "native/ClientPatches.hpp"
 #include "native/Natives.hpp"
+#include "native/UnifiedRenderBatch.hpp"
+#include "native/UnifiedRenderStock.hpp"
 
+#include "wxl/offsets/CFrustum.hpp"
 #include "wxl/offsets/CGxDevice.hpp"
 #include "wxl/offsets/CMap.hpp"
 #include "wxl/offsets/CMapObj.hpp"
@@ -51,6 +57,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -110,7 +117,23 @@ namespace
     void __cdecl TexWrap(void* t, uint32_t u, uint32_t v) { Rec({15, reinterpret_cast<uintptr_t>(t), u, v}); }
     void __fastcall SetCurrent(void* effect, void*) { Rec({16, reinterpret_cast<uintptr_t>(effect)}); }
     void __cdecl Fog(int32_t mode) { Rec({17, static_cast<uintptr_t>(mode)}); }
-    void __cdecl SetLighting(void* group, uint32_t mode) { Rec({18, reinterpret_cast<uintptr_t>(group), mode}); }
+    // The group's lighting, recorded; with the client's shaders off, mode 0 (unlit) does what the function does for it,
+    // unrecorded: Wow.exe's UnifiedRender inlines that branch at a transition batch's third pass (the mode noted, the
+    // lighting state off), where a rewrite calls the function.
+    void __cdecl SetLighting(void* group, uint32_t mode)
+    {
+        if (mode == 0 && !*reinterpret_cast<const int32_t*>(off::CShaderEffect::s_enableShaders))
+        {
+            auto& noted = *reinterpret_cast<uint32_t*>(off::CMapObj::s_lightingMode);
+            if (noted != 0)
+            {
+                noted = 0;
+                reinterpret_cast<off::GxRsSet_408BF0Fn>(off::GxRsSet_408BF0)(GxRs_Lighting, 0);
+            }
+            return;
+        }
+        Rec({18, reinterpret_cast<uintptr_t>(group), mode});
+    }
     void __cdecl ShadowInterior(int32_t on) { Rec({19, static_cast<uintptr_t>(on)}); }
     int __cdecl ShadowValue() { Rec({20}); return 3; }
     void __cdecl AlphaRef() { Rec({21}); }
@@ -305,8 +328,10 @@ namespace
         return same;
     }
 
-    /// One group drawn by Wow.exe's UnifiedRender and by the native one, each from the same state: equal traces.
-    bool UnifiedAgrees(CMapObj& root, CMapObjGroup& group, Bytes& file, uint32_t index, int32_t lighting, int32_t shaders)
+    /// One group drawn by Wow.exe's UnifiedRender and by the native one, each from the same state (`setup` run on it
+    /// before each draw): equal traces.
+    bool UnifiedAgrees(CMapObj& root, CMapObjGroup& group, Bytes& file, uint32_t index, int32_t lighting, int32_t shaders,
+                       const std::function<void()>& setup = {})
     {
         const Bytes before = file;
         // Wow.exe inlines the day-night fog at some of the sites where the copy calls it and calls it at others: the
@@ -314,12 +339,16 @@ namespace
         stock::Unstub(off::CMapObj::UnifiedRender);
         stock::Unstub(off::SetShaderFogFromDayNight);
         ResetState(lighting, shaders);
+        if (setup)
+            setup();
         reinterpret_cast<Render>(off::CMapObj::UnifiedRender)(&root, nullptr, &group, index);
         auto traceA = g_trace;
         const auto stateA = Snapshot();
         const Bytes fileA = file;
         file = before;
         ResetState(lighting, shaders);
+        if (setup)
+            setup();
         native::CMapObj_UnifiedRender(&root, nullptr, &group, index);
         stock::Stub(off::CMapObj::UnifiedRender, reinterpret_cast<const void*>(&UnifiedRender));
         stock::Stub(off::SetShaderFogFromDayNight, reinterpret_cast<const void*>(&Fog));
@@ -351,6 +380,7 @@ namespace
 #include "DrawRetail.inl"
 #include "DrawPrograms.inl"
 #include "DrawStockFolder.inl"
+#include "CleanroomUnifiedTest.inl"
 }
 
 int main(int argc, char** argv)
@@ -422,6 +452,8 @@ int main(int argc, char** argv)
     stock::Stub(off::CMapObjGroup::GenLiquidVerts, reinterpret_cast<const void*>(+[](void*, void*) {}));
     MadeUp();
     MadeUpUnified();
+    // Before the classic draws: their roots leave the client's green placeholder noted, which our draw watch then reads.
+    CleanroomUnified();
     ClassicDraws();
     RetailStock();
     RetailPrograms();

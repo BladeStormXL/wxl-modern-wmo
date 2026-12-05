@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What the native UnifiedRender shares between its files: the client's functions and statics it calls, and the helpers
-// Wow.exe inlines into it, each a function of its own here.
+// The client's functions and globals that the unified colour pass of a map object group and the map object shadow pass
+// call or read, bound by their Wow.exe 12340 addresses with the conventions the client gives them. Internal header,
+// no state of its own.
 
 #pragma once
 
 #include "client/Types.hpp"
+#include "draw/Gx.hpp"
 
 #include "wxl/offsets/CGxDevice.hpp"
 #include "wxl/offsets/CMap.hpp"
@@ -13,114 +15,130 @@
 #include "wxl/offsets/CShaderEffect.hpp"
 #include "wxl/offsets/CShadowCache.hpp"
 #include "wxl/offsets/CWorldScene.hpp"
-#include "wxl/offsets/DayNight.hpp"
 #include "wxl/offsets/free/G.hpp"
 #include "wxl/offsets/free/S.hpp"
 #include "wxl/offsets/free/T.hpp"
 
 #include <cstdint>
 
-namespace wxl_modern_wmo::native::unified
+namespace wxl_modern_wmo::native::calls
 {
     using namespace wxl_modern_wmo::client;
+    namespace off = ::wxl::offsets;
 
-    namespace stock
+    /// The device's draw (DrawIndexedPrim of a batch list), by its slot in the device's table.
+    inline constexpr uint32_t kDrawSlot = 42;
+
+    /// A client address as a function pointer of type `Fn`.
+    template <class Fn, class Address>
+    Fn At(Address address)
     {
-        inline const auto CGxDevice_IRsDirty = reinterpret_cast<void(__fastcall*)(CGxDevice*, void*, EGxRenderState)>(::wxl::offsets::CGxDevice::IRsDirty);
-        inline auto& g_theGxDevicePtr = *reinterpret_cast<CGxDevice **>(::wxl::offsets::g_theGxDevicePtr);
-        inline const auto CShaderEffect_SetFogEnabled = reinterpret_cast<void(__cdecl*)(int32_t)>(::wxl::offsets::CShaderEffect::SetFogEnabled);
-        inline const auto DayNight_GetInfo = reinterpret_cast<DayNight::DNInfo *(__cdecl*)()>(::wxl::offsets::DayNight::GetInfo);
-        inline const auto CShaderEffect_SetFogParams = reinterpret_cast<void(__cdecl*)(float, float, float, const CImVector &)>(::wxl::offsets::CShaderEffect::SetFogParams);
-        inline auto& s_fogMode = *reinterpret_cast<int32_t*>(::wxl::offsets::s_fogMode);
-        inline const auto CMapObjGroup_AllocVB = reinterpret_cast<void(__fastcall*)(CMapObjGroup*, void*)>(::wxl::offsets::CMapObjGroup::AllocVB);
-        inline const auto CMapObjGroup_SetIndexVB = reinterpret_cast<void(__fastcall*)(CMapObjGroup*, void*)>(::wxl::offsets::CMapObjGroup::SetIndexVB);
-        inline const auto CMapObjGroup_SetVertexVB = reinterpret_cast<void(__fastcall*)(CMapObjGroup*, void*)>(::wxl::offsets::CMapObjGroup::SetVertexVB);
-        inline const auto CGxDevice_RsPush = reinterpret_cast<void(__fastcall*)(CGxDevice*, void*)>(::wxl::offsets::CGxDevice::RsPush);
-        inline const auto TextureGetGxTex = reinterpret_cast<CGxTex *(__cdecl*)(CTexture *, int32_t, CStatus *)>(::wxl::offsets::TextureGetGxTex);
-        inline const auto CMapObj_CullBatch = reinterpret_cast<bool(__cdecl*)(SMOBatch *)>(::wxl::offsets::CMapObj::CullBatch);
-        inline const auto TextureIsOpaque = reinterpret_cast<int32_t(__cdecl*)(CTexture *)>(::wxl::offsets::TextureIsOpaque);
-        inline const auto CMapObj_SetEmissiveColor = reinterpret_cast<void(__cdecl*)(CImVector)>(::wxl::offsets::CMapObj::SetEmissiveColor);
-        inline const auto GxTexSetWrap = reinterpret_cast<void(__cdecl*)(CGxTex *, EGxTexWrapMode, EGxTexWrapMode)>(::wxl::offsets::GxTexSetWrap);
-        inline const auto CGxDevice_RsSet = reinterpret_cast<void(__fastcall*)(CGxDevice*, void*, EGxRenderState, void *)>(::wxl::offsets::CGxDevice::RsSet);
-        inline const auto CShaderEffect_SetCurrent = reinterpret_cast<void(__fastcall*)(CShaderEffect*, void*)>(::wxl::offsets::CShaderEffect::SetCurrent);
-        inline const auto CMapObjGroup_SetLighting = reinterpret_cast<void(__cdecl*)(CMapObjGroup *, uint32_t)>(::wxl::offsets::CMapObjGroup::SetLighting_);
-        inline const auto CShadowCache_SetShadowMapGenericInterior = reinterpret_cast<void(__cdecl*)(int32_t)>(::wxl::offsets::CShadowCache::SetShadowMapGenericInterior);
-        inline const auto CShadowCache_GetShadowValue = reinterpret_cast<uint32_t(__cdecl*)()>(::wxl::offsets::CShadowCache::GetShadowValue);
-        inline const auto SetShaderFogFromDayNight = reinterpret_cast<void(__cdecl*)(int32_t)>(::wxl::offsets::SetShaderFogFromDayNight);
-        inline const auto CShaderEffect_SetAlphaRefDefault = reinterpret_cast<void(__cdecl*)()>(::wxl::offsets::CShaderEffect::SetAlphaRefDefault);
-        inline const auto CMapObj_SelectWorldShaders = reinterpret_cast<void(__cdecl*)()>(::wxl::offsets::CMapObj::SelectWorldShaders);
-        inline const auto CMapObjGroup_SetTransparencyVB = reinterpret_cast<void(__fastcall*)(CMapObjGroup*, void*)>(::wxl::offsets::CMapObjGroup::SetTransparencyVB);
-        inline const auto GxRsSet = reinterpret_cast<void(__cdecl*)(EGxRenderState, int32_t)>(::wxl::offsets::GxRsSet_408BF0);
-        inline const auto CGxDevice_RsPop = reinterpret_cast<void(__fastcall*)(CGxDevice*, void*)>(::wxl::offsets::CGxDevice::RsPop);
-        inline auto& CMapObj_s_lightingMode = *reinterpret_cast<int32_t*>(::wxl::offsets::CMapObj::s_lightingMode);
-        inline auto& s_lastSidnColor = *reinterpret_cast<uint32_t*>(::wxl::offsets::s_lastSidnColor);
-        inline auto& s_shadowInterior = *reinterpret_cast<int32_t*>(::wxl::offsets::s_shadowInterior);
-        inline auto& CShaderEffect_s_enableShaders = *reinterpret_cast<int32_t*>(::wxl::offsets::CShaderEffect::s_enableShaders);
-        inline auto& s_curGroupIsInterior = *reinterpret_cast<int32_t*>(::wxl::offsets::s_curGroupIsInterior);
-        inline auto& CMap_s_isStreamingMode = *reinterpret_cast<int32_t*>(::wxl::offsets::CMap::s_isStreamingMode);
-        inline auto& CWorldScene_s_defaultTexture = *reinterpret_cast<CTexture **>(::wxl::offsets::CWorldScene::s_defaultTexture);
-        inline auto& s_emissiveAmbient = *reinterpret_cast<uint32_t*>(::wxl::offsets::s_emissiveAmbient);
-        inline CShaderEffect ** const CMapObj_s_unifiedShaders = reinterpret_cast<CShaderEffect **>(::wxl::offsets::CMapObj::s_unifiedShaders);
-        inline auto& CShaderEffect_s_shadowValue = *reinterpret_cast<uint32_t*>(::wxl::offsets::CShaderEffect::s_shadowValue);
+        return reinterpret_cast<Fn>(address);
     }
 
-    // SMOMaterial::Textures, inlined in Wow.exe: a function of its own here.
-    inline CTexture ** __cdecl SMOMaterial_Textures(SMOMaterial* self)
+    /// A client global of type `T` at `address`.
+    template <class T, class Address>
+    T& Global(Address address)
     {
-        return reinterpret_cast<CTexture**>(&self->m_runTimeData[4 - 2 * sizeof(CTexture*) / sizeof(uint32_t)]);
+        return *reinterpret_cast<T*>(address);
     }
 
-    // TSBaseArray<CGxAppRenderState>::operator[], inlined in Wow.exe: a function of its own here.
-    inline CGxAppRenderState & __cdecl TSBaseArray_CGxAppRenderState_operator(TSBaseArray_CGxAppRenderState* self, uint32_t index)
+    inline CGxDevice* Device() { return draw::gx::Device(); }
+
+    // The group's buffers (thiscall, ecx the group, no argument).
+    inline void AllocVB(CMapObjGroup* group) { At<void(__fastcall*)(CMapObjGroup*, void*)>(off::CMapObjGroup::AllocVB)(group, nullptr); }
+    inline void SetIndexVB(CMapObjGroup* group) { At<void(__fastcall*)(CMapObjGroup*, void*)>(off::CMapObjGroup::SetIndexVB)(group, nullptr); }
+    inline void SetVertexVB(CMapObjGroup* group) { At<void(__fastcall*)(CMapObjGroup*, void*)>(off::CMapObjGroup::SetVertexVB)(group, nullptr); }
+    inline void SetTransparencyVB(CMapObjGroup* group)
     {
-        using T [[maybe_unused]] = CGxAppRenderState;
-        return self->m_data[index];
+        At<void(__fastcall*)(CMapObjGroup*, void*)>(off::CMapObjGroup::SetTransparencyVB)(group, nullptr);
     }
 
-    // GxRsSet, inlined in Wow.exe: a function of its own here.
-    inline void __cdecl GxRsSet(EGxRenderState which, int32_t value)
+    // The device's render state stack (thiscall, ecx the device).
+    inline void RsPush() { At<void(__fastcall*)(CGxDevice*, void*)>(off::CGxDevice::RsPush)(Device(), nullptr); }
+    inline void RsPop() { At<void(__fastcall*)(CGxDevice*, void*)>(off::CGxDevice::RsPop)(Device(), nullptr); }
+
+    /// A pointer state set through the device's RsSet (a texture stage).
+    inline void RsSet(EGxRenderState which, void* value) { draw::gx::Bind(which, value); }
+
+    /// A render state set through the device's cache: nothing without a context or when its first 32 bits already hold
+    /// `value`; else the state is marked dirty (IRsDirty) and `value` written.
+    inline void SetState(EGxRenderState which, int32_t value)
     {
-        if (!stock::g_theGxDevicePtr->m_context) {
+        CGxDevice* device = Device();
+        if (!device->m_context)
             return;
-        }
-
-        CGxAppRenderState& state = TSBaseArray_CGxAppRenderState_operator(&(stock::g_theGxDevicePtr->m_appRenderStates), which);
-
-        if (state.m_value.m_data.p != reinterpret_cast<void*>(static_cast<intptr_t>(value))) {
-            stock::CGxDevice_IRsDirty(stock::g_theGxDevicePtr, nullptr, which);
-            state.m_value.m_data.p = reinterpret_cast<void*>(static_cast<intptr_t>(value));
-        }
-    }
-
-    // CImVector::CImVector, inlined in Wow.exe: a function of its own here.
-    inline void __cdecl CImVector_ctor(CImVector* self)
-    {
-        self->b = 0;
-        self->g = 0;
-        self->r = 0;
-        self->a = 0;
-    }
-
-    // SetShaderFogFromDayNight, inlined in Wow.exe: a function of its own here.
-    inline void __cdecl SetShaderFogFromDayNight(int32_t mode)
-    {
-        if (stock::s_fogMode == mode) {
+        CGxStateBom& held = device->m_appRenderStates.m_data[which].m_value;
+        if (held.m_data.i[0] == value)
             return;
-        }
-
-        stock::s_fogMode = mode;
-
-        if (!mode) {
-            stock::CShaderEffect_SetFogEnabled(0);
-            return;
-        }
-
-        DayNight::DNInfo* info = stock::DayNight_GetInfo();
-        DNFogInfo* fog = (mode & 0x2) ? &info->m_fog : &info->m_fogInterior;
-        CImVector black = [&] { CImVector wxl_t; CImVector_ctor(&wxl_t); return wxl_t; }();
-        *reinterpret_cast<uint32_t*>(&black) = 0xFF000000;
-        CImVector color = (mode & 0x4) ? black : fog->m_color;
-        stock::CShaderEffect_SetFogParams(fog->m_start, fog->m_end, fog->m_density, color);
-        stock::CShaderEffect_SetFogEnabled(1);
+        At<void(__fastcall*)(CGxDevice*, void*, EGxRenderState)>(off::CGxDevice::IRsDirty)(device, nullptr, which);
+        held.m_data.i[0] = value;
     }
+
+    /// A float render state set through the client's own cached setter.
+    inline void SetStateFloat(EGxRenderState which, float value)
+    {
+        At<void(__cdecl*)(EGxRenderState, float)>(off::GxRsSet_763C70)(which, value);
+    }
+
+    /// The device's draw of one batch.
+    inline void DrawBatch(const CGxBatch& batch)
+    {
+        draw::gx::Slot<void(__fastcall*)(CGxDevice*, void*, const CGxBatch*, uint32_t)>(kDrawSlot)(Device(), nullptr, &batch, 1);
+    }
+
+    inline CGxBatch Triangles(uint32_t start, uint32_t count, uint16_t minIndex, uint16_t maxIndex)
+    {
+        CGxBatch batch{};
+        batch.m_primType = GxPrim_Triangles;
+        batch.m_start = start;
+        batch.m_count = count;
+        batch.m_minIndex = minIndex;
+        batch.m_maxIndex = maxIndex;
+        return batch;
+    }
+
+    // Textures.
+    inline CGxTex* TextureGetGxTex(CTexture* texture, int32_t flag)
+    {
+        return At<CGxTex*(__cdecl*)(CTexture*, int32_t, CStatus*)>(off::TextureGetGxTex)(texture, flag, nullptr);
+    }
+    inline bool TextureIsOpaque(CTexture* texture) { return At<int32_t(__cdecl*)(CTexture*)>(off::TextureIsOpaque)(texture) != 0; }
+
+    // The world shaders and their constants.
+    inline void SetEffect(void* effect) { At<void(__fastcall*)(void*, void*)>(off::CShaderEffect::SetCurrent)(effect, nullptr); }
+    inline void SetAlphaRefDefault() { At<void(__cdecl*)()>(off::CShaderEffect::SetAlphaRefDefault)(); }
+    inline void SelectWorldShaders() { At<void(__cdecl*)()>(off::CMapObj::SelectWorldShaders)(); }
+    inline void SetEmissiveColor(CImVector color) { At<void(__cdecl*)(CImVector)>(off::CMapObj::SetEmissiveColor)(color); }
+    inline void SetFog(int32_t mode) { At<void(__cdecl*)(int32_t)>(off::SetShaderFogFromDayNight)(mode); }
+    inline void SetLighting(CMapObjGroup* group, uint32_t mode)
+    {
+        At<void(__cdecl*)(CMapObjGroup*, uint32_t)>(off::CMapObjGroup::SetLighting_)(group, mode);
+    }
+    inline void SetShadowMapGenericInterior(int32_t interior)
+    {
+        At<void(__cdecl*)(int32_t)>(off::CShadowCache::SetShadowMapGenericInterior)(interior);
+    }
+    inline uint32_t GetShadowValue() { return At<uint32_t(__cdecl*)()>(off::CShadowCache::GetShadowValue)(); }
+
+    // The globals.
+    inline int32_t& FogMode() { return Global<int32_t>(off::s_fogMode); }
+    inline int32_t& LightingMode() { return Global<int32_t>(off::CMapObj::s_lightingMode); }
+    inline uint32_t& LastSidnColor() { return Global<uint32_t>(off::s_lastSidnColor); }
+    inline int32_t& ShadowInterior() { return Global<int32_t>(off::s_shadowInterior); }
+    inline uint32_t& ShadowValue() { return Global<uint32_t>(off::CShaderEffect::s_shadowValue); }
+    inline bool ShadersOn() { return Global<int32_t>(off::CShaderEffect::s_enableShaders) != 0; }
+    inline bool GroupIsInterior() { return Global<int32_t>(off::s_curGroupIsInterior) != 0; }
+    inline bool StreamingMode() { return Global<int32_t>(off::CMap::s_isStreamingMode) != 0; }
+    inline CTexture* DefaultTexture() { return Global<CTexture*>(off::CWorldScene::s_defaultTexture); }
+    inline CImVector EmissiveAmbient() { return Global<CImVector>(off::s_emissiveAmbient); }
+    /// The unified pass's effects by client shader id (7 of them; a larger id reads past them, as the client does).
+    inline void* UnifiedShader(uint32_t id) { return At<void* const*>(off::CMapObj::s_unifiedShaders)[id]; }
+}
+
+namespace wxl_modern_wmo::native::shadow
+{
+    /// Whether the shadow pass draws consecutive batches that cut no texel as one (on by default). Off: each batch drawn
+    /// alone, as the client draws it; for the side-by-side test with Wow.exe only.
+    void SetMerge(bool merge);
 }
