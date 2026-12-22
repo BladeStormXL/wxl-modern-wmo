@@ -29,8 +29,7 @@ wxl_modern_wmo_embed_programs(wxl-modern-wmo-programs)
 set_tests_properties(wxl-modern-wmo-programs PROPERTIES SKIP_RETURN_CODE 77)
 
 add_executable(wxl-modern-wmo-corpus CorpusCoverage.cpp)
-set_target_properties(wxl-modern-wmo-corpus PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON
-    MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+set_target_properties(wxl-modern-wmo-corpus PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 target_compile_definitions(wxl-modern-wmo-corpus PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
 target_link_libraries(wxl-modern-wmo-corpus PRIVATE wxl-modern-wmo-format)
 set(WXL_CORPUS_DIR "$ENV{WXL_CORPUS_DIR}" CACHE STRING "Folders of map object files (';' between them) for the corpus test")
@@ -90,8 +89,7 @@ set_tests_properties(wxl-modern-wmo-horizon-budget PROPERTIES ENVIRONMENT "WXL_A
 # SDK's FileDataID index, lighting inputs (WXL_DEPLOYMENT_DIR: the folder holding world\wmo; WXL_LISTFILE: the listfile of that
 # content; skipped without the folder, the texture checks left out without the listfile).
 add_executable(wxl-modern-wmo-lod-deployment LodDeployment.cpp)
-set_target_properties(wxl-modern-wmo-lod-deployment PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON
-    MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+set_target_properties(wxl-modern-wmo-lod-deployment PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 target_compile_definitions(wxl-modern-wmo-lod-deployment PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
 target_link_libraries(wxl-modern-wmo-lod-deployment PRIVATE WarcraftXL::sdk)
 set(WXL_DEPLOYMENT_DIR "$ENV{WXL_DEPLOYMENT_DIR}" CACHE PATH "An exported content folder (holding world/wmo) for the level group test")

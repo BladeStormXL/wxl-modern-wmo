@@ -12,13 +12,7 @@
 
 A WarcraftXL client extension that reads the map objects (`.wmo` files) of newer clients natively, with levels of detail and its own shader programs.
 
-```sh
-cmake -S . -B build -A Win32 -DCMAKE_PREFIX_PATH=<sdk prefix>
-cmake --build build --config Release
-ctest --test-dir build -C Release
-```
-
-From Linux, with llvm-mingw and wine:
+With clang for mingw-w64 (llvm-mingw) and Ninja, from Linux (tests under wine) or from Git for Windows bash:
 
 ```sh
 ./build.sh --sdk <sdk prefix> --test

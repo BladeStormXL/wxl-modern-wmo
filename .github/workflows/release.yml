@@ -1,6 +1,5 @@
-# Builds wxl-modern-wmo against the WarcraftXL SDK (Win32) and runs its tests, on Windows with MSVC and on Linux with
-# llvm-mingw and wine. On a push to main publishes Extensions/wxl-modern-wmo/ as a zip on a Release tagged with
-# wxl.json's extension.version.
+# Builds wxl-modern-wmo against the WarcraftXL SDK (Win32) with llvm-mingw and runs its tests under wine. On a push to
+# main publishes Extensions/wxl-modern-wmo/ as a zip on a Release tagged with wxl.json's extension.version.
 name: Build and Release
 
 on:
@@ -17,17 +16,17 @@ env:
   EXT_NAME: wxl-modern-wmo
   SDK_REPO: WarcraftXL/wxl-sdk
   SDK_REF: main
-  # The llvm-mingw release the Linux job builds with, pinned.
+  # The llvm-mingw release the job builds with, pinned.
   LLVM_MINGW_RELEASE: 20241030
   LLVM_MINGW_ARCHIVE: llvm-mingw-20241030-ucrt-ubuntu-20.04-x86_64
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
-    runs-on: windows-latest
-
-    defaults:
-      run:
-        shell: pwsh
+    runs-on: ubuntu-24.04
 
     outputs:
       version: ${{ steps.v.outputs.version }}
@@ -43,62 +42,11 @@ jobs:
           ref: ${{ env.SDK_REF }}
           path: sdk
 
-      - name: Install the SDK
-        run: |
-          cmake -S sdk -B sdk/build -A Win32 -DWXL_SDK_TESTS=OFF
-          cmake --build sdk/build --config Release --parallel
-          cmake --install sdk/build --config Release --prefix sdk-prefix
-
-      - name: Configure (Win32)
-        run: cmake -S ext -B build -A Win32 "-DCMAKE_PREFIX_PATH=$PWD/sdk-prefix"
-
-      - name: Build
-        run: cmake --build build --config Release --parallel
-
-      - name: Test
-        run: ctest --test-dir build -C Release --output-on-failure
-
-      - name: Read the version from the manifest
-        id: v
-        run: |
-          $v = (Get-Content ext/wxl.json -Raw | ConvertFrom-Json).extension.version
-          if (-not $v) { throw "wxl.json has no extension.version" }
-          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-
-      - name: Package
-        run: |
-          cmake --install build --config Release --prefix dist
-          Compress-Archive -Path dist/Extensions -DestinationPath "$env:EXT_NAME-${{ steps.v.outputs.version }}.zip"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.EXT_NAME }}-${{ steps.v.outputs.version }}
-          path: ${{ env.EXT_NAME }}-${{ steps.v.outputs.version }}.zip
-          if-no-files-found: error
-
-  linux:
-    runs-on: ubuntu-24.04
-
-    defaults:
-      run:
-        shell: bash
-
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: ext
-
-      - uses: actions/checkout@v4
-        with:
-          repository: ${{ env.SDK_REPO }}
-          ref: ${{ env.SDK_REF }}
-          path: sdk
-
-      - name: Install ninja and wine
+      - name: Install ninja, wine, jq and zip
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build xz-utils wine wine32:i386
+          sudo apt-get install -y --no-install-recommends ninja-build xz-utils jq zip wine wine32:i386
 
       - name: Install llvm-mingw
         run: |
@@ -115,7 +63,7 @@ jobs:
           cmake --build sdk/build --parallel
           cmake --install sdk/build --prefix "$PWD/sdk-prefix"
 
-      - name: Configure
+      - name: Configure (Win32)
         run: |
           cmake -S ext -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
                 -DCMAKE_PREFIX_PATH="$PWD/sdk-prefix" \
@@ -133,6 +81,24 @@ jobs:
           wineboot --init
           wineserver -p30
           ctest --test-dir build --output-on-failure
+
+      - name: Read the version from the manifest
+        id: v
+        run: |
+          v="$(jq -r '.extension.version // empty' ext/wxl.json)"
+          [[ -n "$v" ]] || { echo "wxl.json has no extension.version" >&2; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Package
+        run: |
+          cmake --install build --prefix dist
+          (cd dist && zip -r "../$EXT_NAME-${{ steps.v.outputs.version }}.zip" Extensions)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.EXT_NAME }}-${{ steps.v.outputs.version }}
+          path: ${{ env.EXT_NAME }}-${{ steps.v.outputs.version }}.zip
+          if-no-files-found: error
 
   release:
     needs: build

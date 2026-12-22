@@ -11,8 +11,7 @@ file(GLOB_RECURSE WXL_MODERN_WMO_FORMAT CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURC
 add_library(wxl-modern-wmo-format STATIC ${WXL_MODERN_WMO_FORMAT})
 set_target_properties(wxl-modern-wmo-format PROPERTIES
     CXX_STANDARD 20
-    CXX_STANDARD_REQUIRED ON
-    MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    CXX_STANDARD_REQUIRED ON)
 target_include_directories(wxl-modern-wmo-format PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(wxl-modern-wmo-format PUBLIC WarcraftXL::sdk)
 list(REMOVE_ITEM WXL_MODERN_WMO_SRC ${WXL_MODERN_WMO_FORMAT})
