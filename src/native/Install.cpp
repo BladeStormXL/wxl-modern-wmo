@@ -34,7 +34,6 @@
 #include "minimap/MinimapSettings.hpp"
 #include "native/NativeSettings.hpp"
 #include "native/Natives.hpp"
-#include "occlusion/Groups.hpp"
 #include "wxl/offsets/FrameTime.hpp"
 
 #include "wxl/Hook.hpp"
@@ -94,8 +93,6 @@ namespace wxl_modern_wmo::install
             bind::ReleaseTextures(root);
             bind::ReleaseRoot(root);
             g_freeMapObj(root);
-            if (!bind::LiveRoots())
-                occlusion::Summary();
         }
 
         // The LOD level groups' timers: their vertex buffers and their release, each frame after the client's own pass
@@ -159,7 +156,6 @@ namespace wxl_modern_wmo::install
         void __cdecl FreeMapObjGroup(client::CMapObjGroup* group)
         {
             draw::ForgetDecals(group);
-            draw::ForgetBatchBoxes(group);
             draw::streams::Drop(group);
             draw::maplight::Forget(group);
             g_freeMapObjGroup(group);
@@ -202,7 +198,7 @@ namespace wxl_modern_wmo
         // LOD off until its frame pass is installed with the groups.
         lod::Disable();
         install::InstallRoots(s);
-        install::InstallOcclusion(s.occlusion);
+        install::InstallPass();
         install::InstallRenderGroup();
         minimap::Install(s.minimap.MinimapBlackInside);
     }

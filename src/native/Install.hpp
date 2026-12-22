@@ -8,7 +8,6 @@ struct ModernWmoDrawSettings;
 struct ModernWmoLodSettings;
 struct ModernWmoMinimapSettings;
 struct ModernWmoNativeSettings;
-struct ModernWmoOcclusionSettings;
 
 namespace wxl_modern_wmo
 {
@@ -19,7 +18,6 @@ namespace wxl_modern_wmo
         const ModernWmoLodSettings& lod;
         const ModernWmoDrawSettings& draw;
         const ModernWmoDiagnosticsSettings& diagnostics;
-        const ModernWmoOcclusionSettings& occlusion;
         const ModernWmoMinimapSettings& minimap;
     };
 

@@ -12,7 +12,6 @@
 #include "minimap/MinimapSettings.settings.hpp"
 #include "native/Install.hpp"
 #include "native/NativeSettings.settings.hpp"
-#include "occlusion/OcclusionSettings.settings.hpp"
 
 #include <wxl/Fdid.hpp>
 
@@ -38,7 +37,6 @@ class ModernWmo : public Extension
     Settings<ModernWmoDrawSettings> m_draw;
     Settings<ModernWmoDiagnosticsSettings> m_diagnostics;
     Settings<ModernWmoMapLightSettings> m_mapLight;
-    Settings<ModernWmoOcclusionSettings> m_occlusion;
     Settings<ModernWmoMinimapSettings> m_minimap;
 
     void OnStart() override
@@ -49,7 +47,6 @@ class ModernWmo : public Extension
         m_diagnostics.Start();
         m_mapLight.Start();
         wxl_modern_wmo::draw::maplight::Follow(&m_mapLight.Values());
-        m_occlusion.Start();
         m_minimap.Start();
         g_fdid.OnReady([](Fdid&) { wxl_modern_wmo::bind::SetNameSource(&NameFromService); });
         // The map object programs compiled (or read from the cache) before the client makes its device; a program that
@@ -57,7 +54,7 @@ class ModernWmo : public Extension
         if (m_native.Values().Enabled)
             wxl_modern_wmo::draw::programs::Adopt(wxl_modern_wmo::draw::programs::Build({}));
         wxl_modern_wmo::InstallNative({m_native.Values(), m_lod.Values(), m_draw.Values(), m_diagnostics.Values(),
-                                       m_occlusion.Values(), m_minimap.Values()});
+                                       m_minimap.Values()});
     }
 };
 

@@ -7,8 +7,6 @@ The extension reads the newer files directly: nothing is converted, and your fil
   collision, liquids and lighting.
 - **Far buildings are simpler.** A building seen from a distance is drawn from its simpler version, faded in and out
   as you approach, so cities cost less to draw. The far horizon is not cut off at the client's old limit.
-- **Hidden buildings are skipped.** With wxl-modern-scene installed, buildings hidden behind the terrain and other
-  buildings are not drawn. This is off by default.
 - **Newer materials look right.** Metal, glass, glowing and layered surfaces are drawn with their own shaders. They
   are compiled the first time you start the game, which can take a moment, and kept for the next starts.
 - **Smaller fixes.** Rooms with open sides show the outside again, rooms cut in pieces draw whole, scaled buildings are
@@ -18,7 +16,7 @@ The extension reads the newer files directly: nothing is converted, and your fil
 
 - wxl-db2 supplies the file names that newer files use. Without it, only files stored under their numbered names are
   found.
-- wxl-modern-scene adds the occlusion and tells the extension where the fog starts.
+- wxl-modern-scene tells the extension where the fog starts.
 
 ## Requirements
 

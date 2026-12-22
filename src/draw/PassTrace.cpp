@@ -66,29 +66,29 @@ namespace wxl_modern_wmo::draw::trace
         {
             const auto ms = [&](Part p) { return Ms(T(ticks, p)) / frames; };
             const auto n = [&](Part p) { return static_cast<double>(calls[static_cast<size_t>(p)]) / frames; };
-            const uint64_t hook = T(ticks, Part::kGroupHook), occlusion = T(ticks, Part::kOcclusion), client = T(ticks, Part::kClientGroup);
+            const uint64_t hook = T(ticks, Part::kGroupHook), client = T(ticks, Part::kClientGroup);
             const uint64_t setup = pass > hook ? pass - hook : 0;
-            const uint64_t level = hook > occlusion + client ? hook - occlusion - client : 0;
+            const uint64_t level = hook > client ? hook - client : 0;
             // What the client's RenderGroup holds beside the parts named: the batches of the groups drawn before, the
             // client's own work around our draw.
-            const uint64_t named = T(ticks, Part::kAllocVB) + T(ticks, Part::kBuffersSet) + T(ticks, Part::kBoxes) +
+            const uint64_t named = T(ticks, Part::kAllocVB) + T(ticks, Part::kBuffersSet) +
                                    T(ticks, Part::kDecals) + T(ticks, Part::kFreshBatches);
             const uint64_t others = client > named ? client - named : 0;
             const uint64_t freshBatches = T(ticks, Part::kFreshBatches), freshDraw = T(ticks, Part::kFreshDraw);
             const uint64_t freshStates = freshBatches > freshDraw ? freshBatches - freshDraw : 0;
             return std::format(
                 "{:.1f} groups; the client's setup of each group before its draw (its lights chosen, with the other extensions' "
-                "hooks) {:.3f}; our level choice {:.3f} (level files opened {:.3f} [{:.2f}]); the occlusion {:.3f}; the client's RenderGroup "
+                "hooks) {:.3f}; our level choice {:.3f} (level files opened {:.3f} [{:.2f}]); the client's RenderGroup "
                 "with our draws {:.3f}, of it: groups drawn for the first time (no "
                 "vertex buffer yet) [{:.2f}]: their buffers allocated {:.3f}, set and filled {:.3f} (the level groups among them {:.3f} "
                 "[{:.2f}]), their batches {:.3f} (the client's "
                 "states and textures {:.3f}, their draw calls {:.3f} [{:.1f}], of them with a texture the device had "
-                "yet to make {:.3f} [{:.1f}]); batch boxes made {:.3f} [{:.2f}], decals found {:.3f} [{:.2f}], "
+                "yet to make {:.3f} [{:.1f}]); decals found {:.3f} [{:.2f}], "
                 "the groups drawn before and the rest {:.3f}",
                 static_cast<double>(groups) / frames, Ms(setup) / frames, Ms(level) / frames, ms(Part::kLevelOpen), n(Part::kLevelOpen),
-                ms(Part::kOcclusion), ms(Part::kClientGroup), n(Part::kAllocVB), ms(Part::kAllocVB),
+                ms(Part::kClientGroup), n(Part::kAllocVB), ms(Part::kAllocVB),
                 ms(Part::kBuffersSet), ms(Part::kLevelBuffers), n(Part::kLevelBuffers), ms(Part::kFreshBatches), Ms(freshStates) / frames, ms(Part::kFreshDraw),
-                n(Part::kFreshDraw), ms(Part::kFreshPending), n(Part::kFreshPending), ms(Part::kBoxes), n(Part::kBoxes), ms(Part::kDecals),
+                n(Part::kFreshDraw), ms(Part::kFreshPending), n(Part::kFreshPending), ms(Part::kDecals),
                 n(Part::kDecals), Ms(others) / frames);
         }
     }

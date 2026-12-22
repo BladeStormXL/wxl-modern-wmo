@@ -26,7 +26,6 @@ namespace wxl_modern_wmo::draw::stats
     {
         kDrawnAlready,   ///< already drawn this frame (the client's 0xF0 flags: the group reached by another portal)
         kClientBox,      ///< the client's own frustum test of the batch's box (stock batches)
-        kOurBox,         ///< BatchCull's test of the box of its vertices (newer batches)
         kNoTexture,      ///< its first texture not loaded yet (and no default texture)
         kCount
     };
@@ -43,7 +42,7 @@ namespace wxl_modern_wmo::draw::stats
     void GroupBegin(const client::CMapObjGroup* group, bool fading);
     /// A batch makes no draw.
     void LeftOut(Left why);
-    /// The time of the batch tests (the client's and BatchCull's), of one batch.
+    /// The time of the batch tests (the client's), of one batch.
     void AddCull(uint64_t ticks);
     /// Just before the device's draw call: the states about to reach Direct3D are read and the draw's key kept.
     void BeforeDraw(Place place);
@@ -62,7 +61,6 @@ namespace wxl_modern_wmo::draw::stats
         kPush,        ///< CGxDevice::RsPush
         kPop,         ///< CGxDevice::RsPop
         kLookups,     ///< the group's states reset, the root's side, the blended batches' list
-        kBoxes,       ///< the batches' boxes looked up (made the first time)
         kDecals,      ///< the decals' flags looked up (found the first time)
         kCount
     };

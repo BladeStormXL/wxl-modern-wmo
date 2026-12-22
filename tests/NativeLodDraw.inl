@@ -51,7 +51,7 @@
         wxl_modern_wmo::lod::TickStates(1.0f / 60.0f);
         PlaceAt(*p.def.m_defGroups.m_inline[index], distance);
         const CMapObjGroup* seen = kNotDrawn;
-        wxl_modern_wmo::lod::DrawPicked(&root, index, &p.def.m_invMat, [](const wxl_modern_wmo::lod::Pick&) { return false; }, [&] { seen = root.m_mapObjGroupArray[index]; });
+        wxl_modern_wmo::lod::DrawPicked(&root, index, &p.def.m_invMat, [&] { seen = root.m_mapObjGroupArray[index]; });
         g_slotsRestored &= root.m_mapObjGroupArray[index] == &p.base[index];
         return seen;
     }
@@ -213,7 +213,7 @@
         lod::TickStates(1.0f / 60.0f);
         PlaceAt(p->groups[0], at2);
         try {
-            lod::DrawPicked(&root, 0, &p->def.m_invMat, [](const lod::Pick&) { return false; }, [] { throw 1; });
+            lod::DrawPicked(&root, 0, &p->def.m_invMat, [] { throw 1; });
         } catch (int) {
         }
         Check(g_slotsRestored && root.m_mapObjGroupArray[0] == base && root.m_mapObjGroupArray[1] == &p->base[1],

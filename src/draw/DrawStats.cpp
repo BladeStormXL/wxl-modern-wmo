@@ -154,12 +154,12 @@ namespace wxl_modern_wmo::draw::stats
             const uint64_t drawn = t.draws - twice;
             wxl::Log::Info("map object draws (the last minute, {} frames measured, one in eight; a frame): groups drawn {:.1f} ({:.1f} of them "
                            "one level of a cross-fade), their file's batches {:.1f} ({:.2f} a group); no draw: drawn already this frame {:.1f}, "
-                           "the client's box test {:.1f}, BatchCull {:.1f}, no texture yet {:.1f}; "
+                           "the client's box test {:.1f}, no texture yet {:.1f}; "
                            "batches drawn {:.1f}, of them transition batches {:.1f} (in two passes: +{:.1f} draws) and blended drawn "
                            "last {:.1f}; "
                            "draws {:.1f} ({:.2f} a group, {:.2f} a file batch)",
                            t.frames, per(t.groups), per(t.fadingGroups), per(t.fileBatches), double(t.fileBatches) / double(t.groups),
-                           per(t.left[0]), per(t.left[1]), per(t.left[2]), per(t.left[3]), per(drawn),
+                           per(t.left[0]), per(t.left[1]), per(t.left[2]), per(drawn),
                            per(twice), per(twice), per(t.drawsBlendedLast), per(t.draws),
                            double(t.draws) / double(t.groups), t.fileBatches ? double(t.draws) / double(t.fileBatches) : 0.0);
             const double sortGain = t.orderTexChanges ? 100.0 * (double(t.sortedTexChanges) - double(t.orderTexChanges)) / double(t.orderTexChanges) : 0.0;
@@ -202,10 +202,10 @@ namespace wxl_modern_wmo::draw::stats
             auto restMs = [&](Rest r) { return Ms(t.restTicks[static_cast<size_t>(r)], ticksPerMs) / fr; };
             wxl::Log::Info("map object draws, the rest of the group a frame: {:.3f} ms: its vertex buffers made (AllocVB) {:.3f}, its index "
                            "buffer set {:.3f}, its vertex buffers set {:.3f}, the states pushed {:.3f} and popped {:.3f}, "
-                           "its batches' boxes {:.3f}, its decals {:.3f}, its states reset, the root's side and the blended list {:.3f}, "
+                           "its decals {:.3f}, its states reset, the root's side and the blended list {:.3f}, "
                            "the batch loop's own and the rest {:.3f}",
                            Ms(rest, ticksPerMs) / fr, restMs(Rest::kAllocVB), restMs(Rest::kIndexVB), restMs(Rest::kVertexVB), restMs(Rest::kPush),
-                           restMs(Rest::kPop), restMs(Rest::kBoxes), restMs(Rest::kDecals), restMs(Rest::kLookups),
+                           restMs(Rest::kPop), restMs(Rest::kDecals), restMs(Rest::kLookups),
                            rest > named ? Ms(rest - named, ticksPerMs) / fr : 0.0);
         }
     }

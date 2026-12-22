@@ -14,8 +14,6 @@
 #include <cstdint>
 #include <vector>
 
-struct ModernWmoOcclusionSettings;
-
 namespace wxl_modern_wmo::install
 {
     template <class H, class F>
@@ -58,8 +56,8 @@ namespace wxl_modern_wmo::install
     extern bool g_outdoorGate, g_splitGroups;
 
     /// The world's map object draw observed (InstallDraw.cpp): a scaled placement's bounds and doodads, the map object
-    /// pass framed for the occlusion, and the group draw (LOD off when it is refused).
+    /// pass framed for the trace and the decals, and the group draw (LOD off when it is refused).
     void InstallScale();
-    void InstallOcclusion(const ModernWmoOcclusionSettings& s);
+    void InstallPass();
     void InstallRenderGroup();
 }

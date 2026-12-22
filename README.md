@@ -10,7 +10,7 @@
 
 # wxl-modern-wmo
 
-A WarcraftXL client extension that reads the map objects (`.wmo` files) of newer clients natively, with levels of detail, occlusion and its own shader programs.
+A WarcraftXL client extension that reads the map objects (`.wmo` files) of newer clients natively, with levels of detail and its own shader programs.
 
 ```sh
 cmake -S . -B build -A Win32 -DCMAKE_PREFIX_PATH=<sdk prefix>

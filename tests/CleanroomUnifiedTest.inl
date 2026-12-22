@@ -2,8 +2,8 @@
 // The draw test's cases of the unified colour pass and of the shadow pass beside Wow.exe's own, from the same state:
 // the default texture in streaming mode, textures not made, no context, no batch, batches marked drawn already, each
 // material flag alone and mixed, the emissive colour's saturation, the translucent diffuse shader, exterior groups.
-// Ours alone: the empty group given back before its buffers (SkipEmptyGroups), a newer root's blended batches drawn
-// last without depth writes, the decals' depth bias. The shadow pass with its merge off: the same calls, world
+// Ours alone: a group with every batch outside the view still set up as Wow.exe sets it, a newer root's blended
+// batches drawn last without depth writes, the decals' depth bias. The shadow pass with its merge off: the same calls, world
 // transform, states and timers; with it on: the same indices drawn in fewer draws, the first batch's texture bound.
 // Part of DrawTest.cpp: inside its anonymous namespace, after DrawStockFolder.inl.
 
@@ -115,7 +115,7 @@
         Check(same, "unified: the shadow cache at 0 or 1 before the group (GetShadowValue giving 3), as Wow.exe");
     }
 
-    /// Ours alone: the empty group's skip, a newer root's blended batches last, the decals' bias.
+    /// Ours alone: the group with nothing to draw set up all the same, a newer root's blended batches last, the decals' bias.
     void UnifiedOurs()
     {
         Bytes rootFile = MakeRoot(true, false, false, 1);
@@ -125,31 +125,13 @@
         static CMapObjGroup group;
         LoadPair(root, rootFile, group, groupFile, 0);
 
-        // SkipEmptyGroups: the tests made first; no batch left: nothing set, the tests alone in the trace.
-        ModernWmoDrawSettings settings{};
-        settings.SkipEmptyGroups = true;
-        const ModernWmoDrawSettings* liveDraw = draw::Live();
-        const ModernWmoDiagnosticsSettings* liveDiagnostics = draw::LiveDiagnostics();
-        draw::Follow(&settings, liveDiagnostics);
+        // A group with no batch left to draw: its buffers and states set all the same, as Wow.exe sets them (no skip).
         stock::Stub(off::CMapObj::CullBatch, reinterpret_cast<const void*>(&CullEvery));
         ResetState(2, 1);
         native::CMapObj_UnifiedRender(&root, nullptr, &group, 0);
-        Check(Calls(8).empty() && Calls(4).empty() && Calls(5).empty() && Calls(12).size() == 2 && g_trace.size() == 2,
-              "SkipEmptyGroups: every batch outside the view: no AllocVB, RsPush or RsPop, the two tests alone");
+        Check(!Calls(8).empty() && !Calls(4).empty() && !Calls(5).empty() && Calls(12).size() == 2 && Calls(1).empty(),
+              "every batch outside the view: AllocVB, RsPush and RsPop made all the same, the two tests, no draw");
         stock::Stub(off::CMapObj::CullBatch, reinterpret_cast<const void*>(&CullBatch));
-        ResetState(2, 1);
-        native::CMapObj_UnifiedRender(&root, nullptr, &group, 0);
-        size_t lastTest = 0, firstAlloc = g_trace.size();
-        for (size_t k = 0; k < g_trace.size(); ++k)
-        {
-            if (g_trace[k][0] == 12)
-                lastTest = k;
-            if (g_trace[k][0] == 8 && firstAlloc == g_trace.size())
-                firstAlloc = k;
-        }
-        Check(Calls(12).size() == 2 && lastTest < firstAlloc && Calls(1).size() == 3,
-              "SkipEmptyGroups: the tests made before the buffers, the batches then drawn");
-        draw::Follow(liveDraw, liveDiagnostics);
 
         // The decals: the constant bias set for a decal batch and set back to 0 for the next; the slope bias left set
         // after a decal batch drawn last, for the group's end to put back.

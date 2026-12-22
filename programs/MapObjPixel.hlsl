@@ -224,7 +224,10 @@ float4 main(Input i
     float4 m = lerp(t1, t2, 1.0 - second.a);
     diffuse = m.rgb;
     emissive = m.rgb * m.a * tex2D(Slot2, C2).rgb;
-    opacity = t1.a;
+    // The layers' alpha is their metal mask (the environment's weight above), not a cut-out: the surface stays whole, as
+    // the client's EnvMetal (form 5) keeps it. Read as an opacity, an alpha-keyed material (blend 1: alpha test at
+    // 224/255, CGxDevice::s_alphaRef) lost every pixel: Black Rook Hold's library wall (material 69, its first
+    // texture's alpha under 96 nearly everywhere) showed the sky through it.
 #elif FORM == 8
     // TwoLayerTerrain: the second layer laid in the object's plane, under the first by the second colour's alpha.
     float4 t1 = tex2D(Slot0, UV0), t2 = tex2D(Slot1, C1);

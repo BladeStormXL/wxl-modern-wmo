@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Where the world's map object pass (CWorldScene::RenderMapObjDefGroups) spends its processor time, every
-// frame (PassTrace): the client's own setup of each group, our level choice, the occlusion, the client's RenderGroup
+// frame (PassTrace): the client's own setup of each group, our level choice, the client's RenderGroup
 // with our draw in it; and the work done once for a group, timed where it is done (its vertex buffers made and filled,
-// its batches' boxes, its decals, a level file opened), with the batches of the
+// its decals, a level file opened), with the batches of the
 // groups drawn for the first time (no vertex buffer yet) timed apart: their states, the device's draw calls and the
 // textures the device had yet to make at each.
 // `map object pass:` in the log once a minute; `map object slow pass:` for each pass past SlowPassMs, with its parts.
@@ -19,14 +19,12 @@ namespace wxl_modern_wmo::draw::trace
 {
     enum class Part : uint8_t
     {
-        kGroupHook,      ///< our hook of CMapObj::RenderGroup, whole (level choice, occlusion, the client's RenderGroup)
-        kOcclusion,      ///< occlusion::Hidden
+        kGroupHook,      ///< our hook of CMapObj::RenderGroup, whole (level choice, the client's RenderGroup)
         kClientGroup,    ///< the client's RenderGroup with our draws of the group in it
         kLevelOpen,      ///< a level group's file opened and its read started
         kAllocVB,        ///< a first-drawn group's CMapObjGroup::AllocVB
         kBuffersSet,     ///< a first-drawn group's SetIndexVB and SetVertexVB (the buffers filled)
         kLevelBuffers,   ///< of those: the level groups' (a level of detail's group, made by lod/Store.cpp)
-        kBoxes,          ///< a group's batch boxes made (BatchCull)
         kDecals,         ///< a group's decal batches found
         kFreshBatches,   ///< the batch loop of the groups drawn for the first time, whole
         kFreshDraw,      ///< of it: the device's draw calls (state sync and Direct3D)

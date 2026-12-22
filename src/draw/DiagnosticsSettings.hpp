@@ -11,8 +11,8 @@ struct WXL_SETTINGS("ModernWmo") ModernWmoDiagnosticsSettings
     /// (`map object level draw`), on the frames DrawStats measures. Needs DrawStats.
     WXL_SETTING() bool Debug = false;
     /// The log, once a minute (`map object pass`), from every frame: the processor time of the world's map object pass
-    /// by part (the client's setup of each group, our level choice, the occlusion, the client's RenderGroup with our
-    /// draws), and of the work done once for a group where it is done (transition vertices, buffers, batch boxes, decals,
+    /// by part (the client's setup of each group, our level choice, the client's RenderGroup with our draws), and of
+    /// the work done once for a group where it is done (transition vertices, buffers, decals,
     /// level files opened), with the batches of the groups drawn for the first
     /// time timed apart (their draw calls, those with a texture the device had yet to make). Some 8 ns a read of the time
     /// stamp counter, six a group. Nothing drawn changes. Followed at once.

@@ -58,16 +58,15 @@ namespace wxl_modern_wmo::lod
     /// Whether the root draws on the client's unified path (its header's flag), the one our programs are bound on.
     bool Unified(const client::CMapObj* root);
 
-    /// The client's draw of a group (`draw`) under its pick: not made for a group skipped, nor for one `hidden` says
-    /// is hidden (it is asked with the pick: a group in a cross-fade is drawn as the fade wants), else made with the
-    /// level group in the slot and the base back after, whatever way the draw returns. A cross-fade draws both levels
+    /// The client's draw of a group (`draw`) under its pick: not made for a group skipped (an interior group its level
+    /// file leaves out), else made with the level group in the slot and the base back after, whatever way the draw
+    /// returns. A cross-fade draws both levels
     /// where our pixel programs are ready (each keeps its share of the pixels), else the level holding most of them.
-    template <class Hidden, class Draw>
-    void DrawPicked(client::CMapObj* root, uint32_t index, const client::C44Matrix* invMat, Hidden&& hidden, Draw&& draw)
+    template <class Draw>
+    void DrawPicked(client::CMapObj* root, uint32_t index, const client::C44Matrix* invMat, Draw&& draw)
     {
         const Pick pick = Choose(root, index, invMat);
-        // A skipped group is shown to `hidden` too (it may note why it is not drawn); it is not drawn whatever it answers.
-        if (hidden(pick) || (pick.kind == Pick::kSkip && !pick.fading))
+        if (pick.kind == Pick::kSkip && !pick.fading)
             return;
         if (!pick.fading) {
             const Slot slot(root, index, pick.group);

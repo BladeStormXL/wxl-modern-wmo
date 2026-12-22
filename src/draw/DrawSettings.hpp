@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The settings of the group draw: the decal depth bias, the empty group skip, the green placeholder guard and the four-layer shader's fade colour.
+// The settings of the group draw: the decal depth bias, the green placeholder guard and the four-layer shader's fade colour.
 
 #pragma once
 
@@ -21,11 +21,6 @@ struct WXL_SETTINGS("ModernWmo") ModernWmoDrawSettings
     /// until then (a few frames: its decals may flicker that long). 2 is a guess. 0: every group at its first draw.
     /// Followed at once.
     WXL_SETTING(range(0, 64), step = 1) int DecalsPerFrame = 2;
-    /// A draw of a group none of whose batches is left to draw (all drawn already this frame through another portal, or
-    /// outside the view: the batch cull, the client's own test) is given back before the group's buffers, and states
-    /// are set: the batch tests read the frustum alone and are made first. Off: the buffers and states set, then
-    /// no batch drawn, as the client does. Nothing drawn changes. Followed at once; the line "batch cull" counts them.
-    WXL_SETTING() bool SkipEmptyGroups = true;
     /// A newer material whose first texture the file leaves at 0 gets the client's green placeholder from CreateMaterial
     /// (createcrappygreentexture.blp); at each draw of the colour pass a stage still holding it for a newer material is
     /// emptied (it reads at most an environment map there, which then adds nothing), and the
