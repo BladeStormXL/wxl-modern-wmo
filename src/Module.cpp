@@ -46,10 +46,11 @@ class ModernWmo : public Extension
         m_native.Start();
         m_lod.Start();
         m_draw.Start();
-        m_diagnostics.Start();
         m_mapLight.Start();
         wxl_modern_wmo::draw::maplight::Follow(&m_mapLight.Values());
         m_minimap.Start();
+        // The last: of the groups an extension declares, the core keeps the last one for /wxl get and /wxl set.
+        m_diagnostics.Start();
         g_fdid.OnReady([](Fdid&) { wxl_modern_wmo::bind::SetNameSource(&NameFromService); });
         // The map object programs compiled (or read from the cache) before the client makes its device; a program that
         // cannot be made leaves its shader ids to the client's stock families.
