@@ -82,6 +82,54 @@
               "16: a renderer is told the level the client draws, a group of its own, not the one at the root's index");
         Check(lod::Draws().base + lod::Draws().levels[1] == before + 1, "the level is chosen once a frame, for the list and for the draw");
         Check(r::g_groups[farTold].told.colourCount == 0 && farDrawn->m_colorVertexList, "2: a level without colours is told without, not with the neutral ones made for the client");
+        // In a cross-fade the renderer draws the level with most of the pixels, whole; the client's draw makes both of its halves,
+        // and is left out. The second group is a room without a file at its level: it fades to nothing.
+        Bytes roomFile = MakeBox(Layout::Newer);
+        CMapObjGroup& room = place.base[1];
+        room.m_parent = &root, room.m_filePtr = roomFile.data(), room.m_fileSize = static_cast<int32_t>(roomFile.size());
+        native::CMapObjGroup_Create(&room, nullptr);
+        *(reinterpret_cast<CMapBaseObjLink**>(&place.groups[1].m_parentLinkList) + 2) = &link;
+        place.groups[0].m_sortTableLink.m_next = &place.groups[1];
+        place.groups[1].m_sortTableLink.m_next = reinterpret_cast<CMapObjDefGroup*>(1);
+        shaders = 1;
+        building::Allow(true);
+        const float start = lod::Start(lod::Current().thresholds, 1, 10.0f);
+        const float width = std::min(std::max(lod::Current().bandYards, lod::Current().bandShare * start), start);
+        bool left[2] = {};
+        lod::Pick picks[2];
+        // The level moves at its pace: a second of frames at one distance.
+        const auto fade = [&](float share, bool ready) {
+            for (int i = 0; i < 60; ++i)
+            {
+                r::NewFrame();
+                r::g_ready.clear();
+                if (ready)
+                    for (const auto& [number, group] : r::g_groups)
+                        r::g_ready.insert(number);
+                lod::TickStates(1.0f / 60.0f);
+                PlaceAt(place.groups[0], start - width * (1.0f - share)), PlaceAt(place.groups[1], start - width * (1.0f - share));
+                building::PassBegin();
+                for (uint32_t k = 0; k < 2; ++k)
+                    left[k] = building::DrawnByRenderer(&place.def.m_invMat, k), picks[k] = lod::PickAhead(&root, k, &place.def.m_invMat);
+                building::PassEnd();
+            }
+            return r::g_frames.back().visible;
+        };
+        const auto drawn = [] { return r::g_frames.back().told.drawCount; };
+        auto told = fade(0.75f, false);
+        Check(picks[0].fading && picks[1].fading && picks[1].enterEmpty && !left[0] && !left[1] && told.size() == 1 && told[0].group == farTold && drawn() == 0,
+              "a fade not begun with the renderer is the client's, both levels, one to nothing too");
+        told = fade(0.75f, true);
+        Check(left[0] && left[1] && told.size() == 1 && told[0].group == farTold && drawn() == 1,
+              "in a fade the level with most of the pixels is the renderer's whole, both halves are left out, those of a fade to nothing too");
+        told = fade(0.25f, true);
+        Check(picks[0].fading && left[0] && left[1] && told.size() == 2 && told[0].group == nearTold && drawn() == 2, "and the other level once it has most of them");
+        CHECK(building::Now().astray == 0 && r::g_invalid == 0);
+        building::Allow(false);
+        shaders = 0;
+        place.groups[0].m_sortTableLink.m_next = reinterpret_cast<CMapObjDefGroup*>(1);
+        building::GroupFreed(&room);
+
         lod::TickStates(1.5f);
         building::GroupFreed(farDrawn);   // CMap::FreeMapObjGroup observed (native/Install.cpp)
         lod::ForgetRoot(&root);

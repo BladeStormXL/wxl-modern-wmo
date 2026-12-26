@@ -8,6 +8,8 @@
 #include "wxl/host/capture/Writer.hpp"
 #include "wxl/vulkan/protocol/building/Caller.hpp"
 
+#include <cstring>
+
 namespace building_rules
 {
     namespace
@@ -49,6 +51,15 @@ namespace building_rules
             {
                 ++m_frame;
                 kind == 0 ? m_caller.BuildingGone(number) : kind == 1 ? m_caller.GroupGone(number) : m_caller.PlaceGone(number);
+            }
+
+            void Ready(const std::set<uint32_t>& groups) override
+            {
+                own::building::Page& page = m_port.page;
+                std::memset(page.ready, 0, sizeof page.ready);
+                for (const uint32_t number : groups)
+                    page.ready[number / 32] |= 1u << (number % 32);
+                page.applied = 1u << 30;   // every change is read
             }
 
         private:

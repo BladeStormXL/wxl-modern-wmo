@@ -147,6 +147,10 @@ function(wxl_modern_wmo_building_rules target)
 endfunction()
 wxl_add_stock_test(wxl-modern-wmo-building SOURCES BuildingTest.cpp BuildingRealRules.cpp ${WXL_MODERN_WMO_NATIVE} LINK WarcraftXL::sdk)
 wxl_modern_wmo_building_rules(wxl-modern-wmo-building)
+# Those the renderer draws left out of the client's pass: Wow.exe's own pass and draw of a group, hooked as the installer does.
+wxl_add_stock_test(wxl-modern-wmo-building-draw SOURCES BuildingDrawTest.cpp BuildingRealRules.cpp ${WXL_MODERN_WMO_NATIVE}
+                   "${PROJECT_SOURCE_DIR}/src/native/InstallDraw.cpp" LINK WarcraftXL::sdk)
+wxl_modern_wmo_building_rules(wxl-modern-wmo-building-draw)
 # The same over every root of a corpus (WXL_CORPUS_DIR and WXL_LISTFILE; skipped without them).
 wxl_add_stock_test(wxl-modern-wmo-building-corpus SOURCES BuildingCorpus.cpp BuildingRealRules.cpp ${WXL_MODERN_WMO_NATIVE} LINK WarcraftXL::sdk)
 wxl_modern_wmo_building_rules(wxl-modern-wmo-building-corpus)

@@ -196,6 +196,9 @@ namespace building_renderer
         g_calls.push_back("frame");
         if (g_frameAnswer != WXL_GX_BUILDING_OK)
             return g_frameAnswer;
+        g_rules.Ready(g_ready);
+        if (building_rules::Rules* real = building_rules::Real())
+            real->Ready(g_ready);
         const uint32_t answer = Rule([&](building_rules::Rules& r, std::string& why) { return r.Frame(*f, why); });
         if (answer != WXL_GX_BUILDING_OK || !g_keep)
             return answer;

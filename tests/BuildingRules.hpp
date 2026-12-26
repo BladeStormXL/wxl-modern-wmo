@@ -30,6 +30,8 @@ namespace building_rules
         virtual uint32_t Place(const WXL_GxBuildingPlace& place, std::string& why) = 0;
         virtual uint32_t Frame(const WXL_GxBuildingFrame& frame, std::string& why) = 0;
         virtual void Gone(int kind, uint32_t number) = 0;   ///< 0 a building, 1 a group, 2 a place
+        /// The groups whose bit the renderer has set: a frame has no other drawn.
+        virtual void Ready(const std::set<uint32_t>& groups) = 0;
     };
 
     /// A renderer's own checks, or null: not built in.
@@ -134,6 +136,8 @@ namespace building_rules
                 if (place == m_places.end() || group == m_groups.end() || place->second != group->second || (v.marks & ~3u) ||
                     !seen.insert({v.place, v.group}).second)
                     return No(why, "a visible group");
+                if (i < f.drawCount && !m_ready.count(v.group))
+                    return No(why, "a group to draw that is not ready");
             }
             for (uint32_t i = 0; i < f.glowCount; ++i)
                 if (const auto b = m_buildings.find(f.glows[i].building); b == m_buildings.end() || f.glows[i].material >= b->second)
@@ -148,6 +152,8 @@ namespace building_rules
             else
                 (kind == 1 ? m_groups : m_places).erase(number);
         }
+
+        void Ready(const std::set<uint32_t>& groups) override { m_ready = groups; }
 
     private:
         static uint32_t No(std::string& why, std::string what) { return why = std::move(what), WXL_GX_BUILDING_INVALID; }
@@ -164,5 +170,6 @@ namespace building_rules
         }
 
         std::map<uint32_t, uint32_t> m_buildings, m_groups, m_places;   // the materials of one; the building of the others
+        std::set<uint32_t> m_ready;
     };
 }
