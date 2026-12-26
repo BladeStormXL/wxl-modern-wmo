@@ -9,9 +9,10 @@
 
 namespace wxl_modern_wmo::draw
 {
-    /// One flag per batch of the group (see decals::Detect), made once from its vertices, indices and materials; null when
+    /// One flag for each of the group's first `batches` (see decals::Detect; the client's count, or its file's for a renderer that
+    /// draws those the client does not), made once from its vertices, indices and materials; null when
     /// the group has no geometry in memory to look at.
-    const uint8_t* DecalFlags(const client::CMapObj* root, const client::CMapObjGroup* group);
+    const uint8_t* DecalFlags(const client::CMapObj* root, const client::CMapObjGroup* group, uint32_t batches);
 
     /// The group is freed.
     void ForgetDecals(const client::CMapObjGroup* group);

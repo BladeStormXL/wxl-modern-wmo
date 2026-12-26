@@ -78,6 +78,14 @@ namespace
         const auto found = at < visible.size() ? r::g_groups.find(visible[at].group) : r::g_groups.end();
         return found == r::g_groups.end() ? none : found->second;
     }
+    /// The group told with these flags, in view or not; null: none.
+    const r::Group* Told(uint32_t flags)
+    {
+        for (const auto& [number, group] : r::g_groups)
+            if (group.told.flags == flags)
+                return &group;
+        return nullptr;
+    }
     const r::Building& SeenBuilding()
     {
         static const r::Building none = [] {
@@ -248,16 +256,71 @@ namespace
         CHECK(told.ambient == Bytes({0x71, 0x72, 0x73, 0x74}));
         CHECK(told.told.doorBatches == 1 && told.told.insideBatches == 1 && told.told.outsideBatches == 1);
 
-        // An unreachable group (0x80): the client draws none of its batches, nor does the renderer; it is told and ready as any other.
+        // An unreachable group (0x80), and its far level: the load leaves the client none of their batches to draw, newer clients
+        // draw them. One without a batch is told with none.
         Fresh();
-        Object none("world\\wmo\\b.wmo", RootFile());
-        CMapObjGroup& unreachable = none.Group(0, GroupFile({.flags = 0x4 | 0x80}));
-        none.Group(1, GroupFile({.batches = false}));
-        Placement at(none, 2);
+        Object other("world\\wmo\\b.wmo", RootFile());
+        CMapObjGroup& unreachable = other.Group(0, GroupFile({.flags = 0x4 | 0x80}));
+        other.Group(1, GroupFile({.batches = false}));
+        CMapObjGroup& level = other.Level(0, GroupFile({.flags = 0x4 | 0x80 | 0x400}));
+        Placement at(other, 2);
         Frame(All(at));
-        CHECK(r::g_frames.back().visible.size() == 2);
-        Check(unreachable.m_batchListCount == 0 && Seen(0).told.batchCount == 0 && Seen(0).told.flags == (0x4u | 0x80u) && Seen(1).told.batchCount == 0,
-              "9: a group the client draws nothing of, and one without a batch, are told with none");
+        CHECK(r::g_frames.back().visible.size() == 2 && Seen(1).told.batchCount == 0 && unreachable.m_batchListCount == 0 && level.m_batchListCount == 0);
+        const r::Group& whole = Seen(0);
+        Check(whole.told.flags == (0x4u | 0x80u) && whole.batches.size() == 3 && whole.batches[2].material == 1 && whole.batches[2].firstIndex == 6 &&
+                  whole.told.doorBatches == 1 && whole.told.insideBatches == 1 && whole.told.outsideBatches == 1 && whole.colours[0] == FileColours(0),
+              "9: an unreachable group, which the client draws nothing of, is told with the batches of its file and is in the list of those in view");
+        const r::Group* farther = Told(0x4 | 0x80 | 0x400);
+        Check(farther && farther->batches.size() == 3, "9: and its far level too");
+    }
+
+    /// A far level's file has often no ambient colour of its own: the room keeps the one of the group the level stands for.
+    void LevelAmbient()
+    {
+        constexpr uint32_t kRoom = 0x4 | 0x2000, kFar = 0x400;
+        const Bytes group = {0x71, 0x72, 0x73, 0x74}, own = {0x21, 0x72, 0x73, 0x74};
+        // Groups 0 to 3 and their two far levels.
+        const RootOptions root = {.files = {9000, 9001, 9002, 9003, 9010, 9011, 9012, 9013, 9020, 9021, 9022, 9023}};
+        g_opened = 0;
+        g_archive = [&](const char* name) {
+            const std::string_view of = name;
+            return of == Named(9003) ? GroupFile({.batches = false}) : of == Named(9001) || of == Named(9002) ? GroupFile({.ambient = true}) : Bytes{};
+        };
+        {
+            Fresh();
+            Object object("world\\wmo\\a.wmo", RootFile(root));
+            object.Group(0, GroupFile({.ambient = true}));
+            object.Level(0, GroupFile({.flags = kRoom | kFar}));
+            object.Level(0, GroupFile({.flags = kRoom | kFar | 0x100, .ambient = true, .ambientFirst = 0x21}));
+            object.Level(0, GroupFile({.flags = kRoom | kFar | 0x8}));
+            Placement place(object, 1);
+            Frame(All(place));
+            CHECK(r::g_groups.size() == 4 && Told(kRoom) && Told(kRoom)->ambient == group);
+            const r::Group *without = Told(kRoom | kFar), *with = Told(kRoom | kFar | 0x100), *outside = Told(kRoom | kFar | 0x8);
+            Check(without && without->ambient == group, "a far level without an ambient colour is told the one of the group it stands for");
+            Check(with && with->ambient == own, "a far level with its own keeps it");
+            Check(outside && outside->ambient.empty() && g_opened == 0, "one lit as the outside has none, and no file is opened for a group in memory");
+        }
+        {
+            // The groups are not read: their far levels stand in the root's slots (lod/Bases.hpp).
+            Fresh();
+            Object object("world\\wmo\\b.wmo", RootFile(root));
+            object.root->m_mapObjGroupArray[1] = &object.Level(1, GroupFile({.flags = kRoom | kFar}));
+            object.Level(1, GroupFile({.flags = kRoom | kFar | 0x100}));
+            object.root->m_mapObjGroupArray[2] = &object.Level(2, GroupFile({.flags = kRoom | kFar | 0x200}));
+            object.root->m_mapObjGroupArray[3] = &object.Level(3, GroupFile({.flags = kRoom | kFar | 0x10}));
+            Placement place(object, 4);
+            Frame({&place.placed[1]});
+            CHECK(g_opened == 2 && r::g_groups.size() == 3);   // so many files a frame, the last room waits
+            Frame({&place.placed[1]});
+            const r::Group *first = Told(kRoom | kFar), *second = Told(kRoom | kFar | 0x100), *other = Told(kRoom | kFar | 0x200), *none = Told(kRoom | kFar | 0x10);
+            Check(first && first->ambient == group && second && second->ambient == group && other && other->ambient == group,
+                  "and so it is with the group never read: its file has it");
+            Check(none && none->ambient.empty() && r::g_groups.size() == 4, "a group without one leaves its level without");
+            Check(g_opened == 3 && g_open == 0, "a file is opened once a room, whatever its levels, and closed");
+        }
+        g_archive = nullptr;
+        CHECK(r::g_invalid == 0);
     }
 
     void Ambient()
@@ -581,12 +644,12 @@ namespace
         CHECK(r::g_invalid == 0);
     }
 
-    void LaidFlat()
+    void LaidFlat(uint32_t unreachable)
     {
         Fresh();
         wxl_modern_wmo::draw::g_config.decalBias = 1e-6f;
         // Two batches of one flat square, the second a hair over the first.
-        Bytes file = GroupFile({.flags = 0x2000, .colours = 0, .vertices = 12});
+        Bytes file = GroupFile({.flags = 0x2000 | unreachable, .colours = 0, .vertices = 12});
         for (size_t at = 20 + 0x44; at + 8 <= file.size();)
         {
             uint32_t head[2];
@@ -604,9 +667,9 @@ namespace
         CMapObjGroup& group = object.Group(0, file);
         Placement place(object, 1);
         Frame(All(place));
-        const uint8_t* flags = wxl_modern_wmo::draw::DecalFlags(object.root.get(), &group);
+        const uint8_t* flags = wxl_modern_wmo::draw::DecalFlags(object.root.get(), &group, 3);
         const std::vector<WXL_GxBuildingBatch>& batches = Seen().batches;
-        bool same = flags != nullptr && batches.size() == 3;
+        bool same = flags != nullptr && batches.size() == 3 && flags[0] + flags[1] + flags[2] == 1;
         for (uint32_t i = 0; same && i < 3; ++i)
             same = (batches[i].flags != 0) == (flags[i] != 0);
         Check(same, "a batch laid on another's surface is told as the client's own draw has it");
@@ -679,6 +742,7 @@ int main(int argc, char** argv)
     bind::SetNameSource(&Named);
     building::g_sources = {&r::Service, &Light, &ScreenFog};
 
+    Room();   // first: it knows its groups by the numbers of a new session
     Colours();
     NoColours();
     Materials();
@@ -691,9 +755,10 @@ int main(int argc, char** argv)
     AddressAgain();
     Refusals();
     StockRoot();
-    Room();
     Switch();
-    LaidFlat();
+    LevelAmbient();
+    LaidFlat(0);
+    LaidFlat(0x80);
     Cost();
     CHECK(r::g_disagreements == 0);
     CHECK(building::colours::Now().groups == 0 && building::colours::Now().bytes == 0);

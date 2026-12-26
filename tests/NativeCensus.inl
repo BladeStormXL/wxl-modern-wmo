@@ -82,7 +82,7 @@
         Check(whole->root.m_materialList[0].m_shader != 13 && whole->root.m_materialList[2].m_shader != 7,
               "the client's materials no longer have the file's shaders once a group is made");
         {
-            const bind::LevelScope level;
+            const bind::LevelScope level(2);
             whole->Group(2, MakeBox(Layout::Client));
             Check(!level.Refusal(), "a far level's group of it made");
         }

@@ -4,12 +4,15 @@
 
 #pragma once
 
+#include <cstdint>
+
 namespace wxl_modern_wmo::bind
 {
     struct LevelBuild
     {
         bool active = false;
         const char* refusal = nullptr;   ///< set by Create: why the level is not drawable (base kept)
+        uint32_t index = 0;              ///< the group of its root it is a level of
     };
     inline LevelBuild g_levelBuild;
 
@@ -17,7 +20,7 @@ namespace wxl_modern_wmo::bind
     class LevelScope
     {
     public:
-        LevelScope() { g_levelBuild = {true, nullptr}; }
+        explicit LevelScope(uint32_t index) { g_levelBuild = {true, nullptr, index}; }
         ~LevelScope() { g_levelBuild.active = false; }
         const char* Refusal() const { return g_levelBuild.refusal; }
     };

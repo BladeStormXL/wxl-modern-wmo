@@ -55,12 +55,11 @@ namespace wxl_modern_wmo::draw
         g_frameAt = GetTickCount64();
     }
 
-    const uint8_t* DecalFlags(const client::CMapObj* root, const client::CMapObjGroup* group)
+    const uint8_t* DecalFlags(const client::CMapObj* root, const client::CMapObjGroup* group, uint32_t batches)
     {
-        if (!group->m_vertexList || !group->m_indices || !group->m_batchList || group->m_batchListCount < 2)
+        if (!group->m_vertexList || !group->m_indices || !group->m_batchList || batches < 2)
             return nullptr;
-        const auto vertices = static_cast<uint32_t>(group->m_vertexListCount), indices = static_cast<uint32_t>(group->m_indicesCount),
-                   batches = static_cast<uint32_t>(group->m_batchListCount);
+        const auto vertices = static_cast<uint32_t>(group->m_vertexListCount), indices = static_cast<uint32_t>(group->m_indicesCount);
         const auto known = g_entries.find(group);
         if (known != g_entries.end() && known->second.batches == batches && known->second.vertices == vertices &&
             known->second.indices == indices)

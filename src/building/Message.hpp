@@ -66,7 +66,14 @@ namespace wxl_modern_wmo::building
     /// not the full one of the file. False: this material gives none at any hour.
     bool GlowOf(const client::SMOMaterial& material, uint8_t (&out)[4]);
 
-    /// A group's message; `flat` has a flag a batch of the client's (draw/DecalCache.hpp), null for none.
+    /// How many batches a group's file has: the load sets the client's count of an unreachable group (MOGP 0x80) to none, so that
+    /// the client draws nothing of it, where newer clients draw it as any other.
+    uint32_t FileBatches(const client::CMapObjGroup* group);
+
+    /// The ambient colour of a group's own file (MDAL, four bytes), or null.
+    const uint8_t* OwnAmbient(const client::CMapObjGroup* group);
+
+    /// A group's message, with the batches of its file; `flat` has a flag for each (draw/DecalCache.hpp), null for none.
     Refusal MakeGroup(const client::CMapObjGroup* group, const client::CMapObj* root, uint32_t number, uint32_t building,
                       const uint8_t* flat, GroupMessage& out);
 

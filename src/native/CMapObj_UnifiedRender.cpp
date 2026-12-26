@@ -150,7 +150,7 @@ namespace wxl_modern_wmo::native
         if (draw::g_config.decalBias > 0.0f)
         {
             part = Timer(sample);
-            decals = draw::DecalFlags(self, group);
+            decals = draw::DecalFlags(self, group, static_cast<uint32_t>(group->m_batchListCount));
             if (sample)
                 stats::AddRest(stats::Rest::kDecals, part.Took());
         }

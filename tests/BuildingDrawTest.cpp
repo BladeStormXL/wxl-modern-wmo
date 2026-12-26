@@ -524,6 +524,26 @@ namespace
         CHECK(building::Lines(1, false).back().find("without a group read (none yet, or none its load keeps): 1 (the first world\\wmo\\none.wmo)") != std::string::npos);
     }
 
+    /// An unreachable one (MOGP 0x80): the client's pass comes to it as to any other and has nothing of it to draw.
+    void Unreachable()
+    {
+        Fresh();
+        Building one("world\\wmo\\castle.wmo", 3);
+        one.object.Group(1, GroupFile({.flags = 0x8 | 0x80, .colours = 0, .vertices = 12}));
+        g_settings.BuildingsByRenderer = false;
+        const Trace alone = (Draw(one.all), Draw(one.all));
+        CHECK(Drew(alone) == Placed({one.all[0], one.all[2]}) && r::g_calls.empty());
+        g_settings.BuildingsByRenderer = true;
+        Draw(one.all);
+        const auto batches = [](uint32_t number) { return r::g_groups.count(number) ? r::g_groups[number].batches.size() : 0; };
+        Check(g_trace == alone && Told().visible.size() == 3 && batches(NumberOf(1)) == 3, "an unreachable group is told with its batches, and the client draws none of it");
+        ReadyBut();
+        const Trace& none = Draw(one.all);
+        Check(Told().told.drawCount == 3 && Told().visible.size() == 3 && Drew(none).empty() && none == Without(alone, one.all),
+              "in view, the renderer is asked to draw it with the rest of its building");
+        CHECK(building::Now().astray == 0 && r::g_invalid == 0);
+    }
+
     // --- what is left behind --------------------------------------------------------------------------------------------------------
 
     /// The client's own data and the device with its states.
@@ -731,6 +751,7 @@ int main(int argc, char** argv)
     Refused();
     Twice();
     EmptyGroup();
+    Unreachable();
     LeftBehind();
     Doors();
     TurnedOff();

@@ -3,8 +3,10 @@
 
 #include "building/Buildings.hpp"
 
+#include "bind/LevelBuild.hpp"
 #include "bind/RootSide.hpp"
 #include "building/Colours.hpp"
+#include "building/LevelAmbient.hpp"
 #include "building/Message.hpp"
 #include "building/Teller.hpp"
 #include "draw/Config.hpp"
@@ -112,16 +114,21 @@ namespace wxl_modern_wmo::building
         Refusal MakeOne(const void* key, const void* root, uint32_t number, uint32_t building, GroupMessage& out, bool& later)
         {
             const auto* group = static_cast<const CMapObjGroup*>(key);
+            const auto* of = static_cast<const CMapObj*>(root);
             const uint8_t* flat = nullptr;
             // The batches laid on another's surface, which the client's draw asks for too: so many groups a frame.
             if (draw::g_config.decalBias > 0.0f)
             {
-                flat = draw::DecalFlags(static_cast<const CMapObj*>(root), group);
-                later = !flat && group->m_batchListCount > 1 && group->m_vertexList && group->m_indices && group->m_batchList;
+                const uint32_t batches = FileBatches(group);
+                flat = draw::DecalFlags(of, group, batches);
+                later = !flat && batches > 1 && group->m_vertexList && group->m_indices && group->m_batchList;
                 if (later)
                     return Refusal::None;
             }
-            return MakeGroup(group, static_cast<const CMapObj*>(root), number, building, flat, out);
+            const Refusal why = MakeGroup(group, of, number, building, flat, out);
+            if (why == Refusal::None && out.group.batchCount && !out.group.ambient)
+                out.group.ambient = levels::AmbientOf(group, of, later);
+            return why;
         }
 
         bool GlowNow(const void* root, uint32_t material, uint8_t (&out)[4])
@@ -337,8 +344,10 @@ namespace wxl_modern_wmo::building
 
     void RootFreed(const CMapObj* root)
     {
-        if (g_on)
-            g_teller.RootGone(root);
+        if (!g_on)
+            return;
+        g_teller.RootGone(root);
+        levels::RootFreed(root);
     }
 
     void GroupBegins(const CMapObjGroup* group)
@@ -361,6 +370,8 @@ namespace wxl_modern_wmo::building
     {
         if (!g_on || !g_sources.renderer())
             return;
+        if (bind::g_levelBuild.active)
+            levels::Made(group, bind::g_levelBuild.index);
         // Its file looked at now, so that a building with a group that cannot be told is not begun.
         GroupMessage message;
         const Refusal why = bind::SideOf(root) ? MakeGroup(group, root, 0, 0, nullptr, message) : Refusal::None;
@@ -374,6 +385,7 @@ namespace wxl_modern_wmo::building
             return;
         g_teller.GroupGone(group);
         colours::Drop(group);
+        levels::GroupFreed(group);
     }
 
     void PlaceFreed(const CMapObjDef* def)
@@ -420,6 +432,7 @@ namespace wxl_modern_wmo::building
             wxl::Log::Warn("buildings: the client's draw of a group is not observed: the renderer is told the buildings and draws none of them");
         }
         const uint64_t start = ClockNow();
+        levels::NewFrame();
         TellFrame(*renderer);
         const uint64_t took = ClockNow() - start;
         g_counters.ticks += took, g_counters.worst = std::max(g_counters.worst, took);

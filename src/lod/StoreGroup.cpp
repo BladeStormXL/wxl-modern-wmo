@@ -128,7 +128,7 @@ namespace wxl_modern_wmo::lod::store
         {
             const char* why;
             {
-                bind::LevelScope scope;
+                const bind::LevelScope scope(index);
                 if (Environment* environment = GetEnvironment())
                     environment->CreateGroup(l.group);
                 why = scope.Refusal();

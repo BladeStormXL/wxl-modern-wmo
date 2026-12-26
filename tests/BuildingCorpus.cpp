@@ -7,8 +7,9 @@
 #include "BuildingRenderer.hpp"
 
 #include "bind/Batches.hpp"
-#include "bind/LevelBuild.hpp"
 #include "building/Colours.hpp"
+#include "building/LevelAmbient.hpp"
+#include "building/Message.hpp"
 #include "wxl/formats/Chunks.hpp"
 #include "wxl/formats/FileDataIds.hpp"
 
@@ -62,6 +63,7 @@ namespace
     struct Totals
     {
         uint32_t made = 0, kept = 0, levelsOut = 0, roots = 0, stock = 0, told = 0, groups = 0, levels = 0, empty = 0, missing = 0, colourless = 0, lone = 0, noBatch = 0;
+        uint32_t ambients = 0, ownAmbients = 0, borrowed = 0, changed = 0, unlike = 0, unreachable = 0, unreachableNone = 0;
         uint32_t pictures = 0, badPictures = 0, unusedBad = 0, seen = 0;
         uint32_t largestVertices = 0;
         uint64_t told_bytes = 0, colours = 0, mostColours = 0, unnamed = 0, ticks = 0;
@@ -80,6 +82,44 @@ namespace
         table.Frame = [](const WXL_GxBuildingFrame*) { return uint32_t{WXL_GX_BUILDING_OK}; };
         static const wxl::GxBuilding service(&table);
         return &service;
+    }
+
+    /// The rooms of a root told whose far levels have the ambient colour of the group they stand for, their file having none; and
+    /// whether that group's file, opened as when the group is not read, gives the same.
+    void Rooms(const std::string& name, Object& object, const bind::RootSide* side)
+    {
+        CMapObj* root = object.root.get();
+        for (const auto& [level, bytes] : object.levels)
+        {
+            if (!(level->m_unkLoadedFlag & 1) || !building::FileBatches(level.get()))
+                continue;
+            if (building::OwnAmbient(level.get()))
+            {
+                ++g_t.ownAmbients;
+                continue;
+            }
+            bool later = false;
+            building::levels::NewFrame();
+            const uint8_t* near_ = building::levels::AmbientOf(level.get(), root, later);
+            const Bytes loaded = near_ ? Bytes(near_, near_ + 4) : Bytes{};
+            CMapObjGroup* slots[512];
+            std::memcpy(slots, root->m_mapObjGroupArray, sizeof slots);
+            std::memset(root->m_mapObjGroupArray, 0, sizeof slots);
+            building::levels::RootFreed(root);
+            const uint8_t* unread = building::levels::AmbientOf(level.get(), root, later);
+            g_t.unlike += later || (unread ? Bytes(unread, unread + 4) : Bytes{}) != loaded;
+            std::memcpy(root->m_mapObjGroupArray, slots, sizeof slots);
+            building::levels::RootFreed(root);
+            if (loaded.empty())
+                continue;
+            // What the room had before: the building's own candidates.
+            const uint8_t* before = side->doodadSetAmbientCount ? side->doodadSetAmbient + 0x14 : side->volumeAmbient ? side->volumeAmbient + 0x14
+                                                                                                : reinterpret_cast<const uint8_t*>(&root->m_header->m_ambColor);
+            const bool changes = std::memcmp(&loaded[0], "\xFF\xFF\xFF\xFF", 4) != 0 && std::memcmp(&loaded[0], before, 3) != 0;
+            ++g_t.borrowed, g_t.changed += changes;
+            if (changes)
+                std::printf("  %s: a far level takes %u %u %u of its group, in place of %u %u %u\n", name.c_str(), loaded[2], loaded[1], loaded[0], before[2], before[1], before[0]);
+        }
     }
 
     void One(const std::string& name, Bytes file, const std::map<std::string, fs::path>& files)
@@ -109,7 +149,7 @@ namespace
             const auto found = files.find(path);
             return found == files.end() ? nullptr : &found->second;
         };
-        std::vector<std::pair<std::unique_ptr<CMapObjGroup>, Bytes>> levels;
+        const auto& levels = object.levels;
         if (side)
             for (uint32_t i = 0; i < std::max(count, ids.second / 4) && count <= 512; ++i)
             {
@@ -126,12 +166,10 @@ namespace
                     g_t.empty += object.Group(i, Read(*path)).m_filePtr == nullptr;
                     continue;
                 }
-                // A far level, as the store of levels has the client make it.
-                auto& [group, bytes] = levels.emplace_back(std::make_unique<CMapObjGroup>(), Read(*path));
-                std::memset(static_cast<void*>(group.get()), 0, sizeof *group);
-                group->m_parent = object.root.get(), group->m_filePtr = bytes.data(), group->m_fileSize = static_cast<int32_t>(bytes.size());
-                const bind::LevelScope scope;
-                native::CMapObjGroup_Create(group.get(), nullptr);
+                const char* why = nullptr;
+                object.Level(i % count, Read(*path), &why);
+                if (why)
+                    std::printf("  %s: group %u, level %u refused by the load: %s\n", name.c_str(), i % count, i / count, why);
             }
         g_t.stock += !side;
         for (const auto& [group, bytes] : levels)
@@ -161,9 +199,13 @@ namespace
                     for (const std::string& picture : material)
                         if (!picture.empty())
                             ++g_t.pictures, g_t.badPictures += picture.rfind('.') == std::string::npos || picture.size() - picture.rfind('.') != 4;
+                Rooms(name, object, side);
                 for (const auto& [number, group] : r::g_groups)
                 {
                     ++g_t.groups;
+                    g_t.ambients += !group.ambient.empty();
+                    g_t.unreachable += (group.told.flags & 0x80) && group.told.batchCount;
+                    g_t.unreachableNone += (group.told.flags & 0x80) && !group.told.batchCount;
                     g_t.colourless += !group.told.colourCount, g_t.noBatch += !group.told.batchCount;
                     g_t.lone += (group.told.flags & 0x1000004) == 0x1000000 && group.told.colourCount;
                     g_t.largestVertices = std::max(g_t.largestVertices, group.told.vertexCount);
@@ -200,8 +242,6 @@ namespace
             building::g_sources.renderer = &r::Service;
             g_t.told_bytes += building::Now().bytes - bytes, g_t.ticks += building::Now().ticks - ticks;
         }
-        for (auto& [group, bytes] : levels)
-            Object::Freed(group.get());
     }
 }
 
@@ -245,6 +285,10 @@ int main(int argc, char** argv)
         const size_t world = name.find("\\world\\");
         files.emplace(world == std::string::npos ? name : name.substr(world + 1), entry.path());
     }
+    g_archive = [&](const char* name) {
+        const auto found = files.find(Lower(name));
+        return found == files.end() || !found->first.ends_with(".wmo") ? Bytes{} : Read(found->second);
+    };
     for (const auto& [name, path] : files)
         if (Bytes file = Read(path); U32(file, 12) == Tag("MOHD"))
             One(name, std::move(file), files);
@@ -258,6 +302,9 @@ int main(int argc, char** argv)
                 g_t.colourless, g_t.lone, g_t.noBatch, g_t.largestVertices, g_t.pictures, static_cast<uint32_t>(building::Now().unnamed / 2));
     std::printf("group files not in the folder: %u; left out by the load: %u groups, %u far levels; %u groups in the buildings not told\n", g_t.missing, g_t.empty,
                 g_t.levelsOut, g_t.kept);
+    std::printf("ambient colours: %u groups told with one; %u far levels with one of their own, %u with their group's, which changes %u of them\n", g_t.ambients,
+                g_t.ownAmbients, g_t.borrowed, g_t.changed);
+    std::printf("unreachable: %u groups told with batches, %u without\n", g_t.unreachable, g_t.unreachableNone);
     for (const auto& [reason, count] : g_t.reasons)
         std::printf("not told, %s: %u\n", reason.c_str(), count);
     std::printf("of those kept for a material, %u have it in no batch\n", g_t.unusedBad);
@@ -268,6 +315,7 @@ int main(int argc, char** argv)
     Check(g_t.groups == g_t.made, "every group the load made of a root told is told");
     Check(r::g_invalid == 0, "every root, group, place and frame told is taken by the rules");
     Check(r::g_disagreements == 0, "the rules and the renderer's own checks agree");
+    Check(g_t.unlike == 0, "a far level takes the same colour whether its group is in memory or only a file");
     Check(g_t.pictures > 0 && g_t.badPictures == 0, "every picture is named with its extension");
     Check(building::colours::Now().groups == 0, "no colour stays once the groups are freed");
     return test::Result();

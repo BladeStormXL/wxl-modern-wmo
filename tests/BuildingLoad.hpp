@@ -10,6 +10,7 @@
 
 #include "bind/Census.hpp"
 #include "bind/FileCheck.hpp"
+#include "bind/LevelBuild.hpp"
 #include "bind/Liquids.hpp"
 #include "bind/Names.hpp"
 #include "bind/RootSide.hpp"
@@ -26,12 +27,15 @@
 #include "wxl/offsets/CWorld.hpp"
 #include "wxl/offsets/CWorldScene.hpp"
 #include "wxl/offsets/DayNight.hpp"
+#include "wxl/offsets/SFile.hpp"
 #include "wxl/offsets/free/H.hpp"
 #include "wxl/offsets/free/S.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <memory>
 #include <string>
 #include <utility>
@@ -51,8 +55,43 @@ namespace building_load
 
     inline ModernWmoDiagnosticsSettings g_settings;
 
-    inline int32_t __stdcall Open(const char*, void** file) { return *file = reinterpret_cast<void*>(1), 1; }
-    inline int32_t __stdcall Close(void*) { return 1; }
+    /// The files of the client's archives a test reads through its file layer; any other name is there, empty.
+    inline std::function<Bytes(const char*)> g_archive;
+    struct OpenFile
+    {
+        Bytes data;
+        size_t at = 0;
+    };
+    inline uint32_t g_opened = 0, g_open = 0;   // those with something in them: in all, and not closed yet
+    inline OpenFile* const g_empty = reinterpret_cast<OpenFile*>(1);
+    inline int32_t __stdcall Open(const char* name, void** file)
+    {
+        Bytes data = g_archive ? g_archive(name) : Bytes{};
+        *file = data.empty() ? g_empty : (++g_opened, ++g_open, new OpenFile{std::move(data)});
+        return 1;
+    }
+    inline int32_t __stdcall Close(void* file)
+    {
+        if (file != g_empty)
+            --g_open, delete static_cast<OpenFile*>(file);
+        return 1;
+    }
+    inline uint32_t __stdcall FileSize(void* file, uint32_t*) { return file == g_empty ? 0 : static_cast<uint32_t>(static_cast<OpenFile*>(file)->data.size()); }
+    inline uint32_t __stdcall Seek(void* file, int32_t to, uint32_t*, uint32_t)
+    {
+        return file == g_empty ? 0 : static_cast<uint32_t>(static_cast<OpenFile*>(file)->at = static_cast<uint32_t>(to));
+    }
+    inline int32_t __stdcall ReadFrom(void* file, void* to, uint32_t size, uint32_t* read, void*, uint32_t)
+    {
+        *read = 0;
+        if (file == g_empty)
+            return 0;
+        auto& f = *static_cast<OpenFile*>(file);
+        *read = static_cast<uint32_t>(std::min<size_t>(size, f.data.size() - std::min(f.at, f.data.size())));
+        if (*read)   // nothing past the end
+            std::memcpy(to, &f.data[f.at], *read), f.at += *read;
+        return 1;
+    }
     inline void* __stdcall Alloc(size_t size, const char*, int32_t, uint32_t) { return std::calloc(size ? size : 1, 1); }
     inline int32_t __stdcall Free(void*, const char*, int32_t, uint32_t) { return 1; }   // the files are the test's
     inline void* __cdecl LoadTexture(const char*) { return reinterpret_cast<void*>(0x1000); }
@@ -68,6 +107,9 @@ namespace building_load
     {
         stock::Stub(off::SFileOpenFile, reinterpret_cast<const void*>(&Open));
         stock::Stub(off::SFileCloseFile, reinterpret_cast<const void*>(&Close));
+        stock::Stub(off::SFileGetFileSize, reinterpret_cast<const void*>(&FileSize));
+        stock::Stub(off::SFile::SetFilePointer, reinterpret_cast<const void*>(&Seek));
+        stock::Stub(off::SFileReadFile, reinterpret_cast<const void*>(&ReadFrom));
         stock::Stub(off::SMemAlloc, reinterpret_cast<const void*>(&Alloc));
         stock::Stub(off::SMemFree, reinterpret_cast<const void*>(&Free));
         stock::Stub(off::CMap::LoadTexture, reinterpret_cast<const void*>(&LoadTexture));
@@ -90,7 +132,7 @@ namespace building_load
     {
         Bytes file;
         std::unique_ptr<CMapObj> root = std::make_unique<CMapObj>();
-        std::vector<std::pair<std::unique_ptr<CMapObjGroup>, Bytes>> groups;
+        std::vector<std::pair<std::unique_ptr<CMapObjGroup>, Bytes>> groups, levels;
 
         Object(const char* name, Bytes bytes) : file(std::move(bytes))
         {
@@ -112,8 +154,10 @@ namespace building_load
         ~Object()
         {
             building::RootFreed(root.get());
-            for (auto& [group, bytes] : groups)
-                Freed(group.get());
+            for (auto* list : {&groups, &levels})
+                for (auto& [group, bytes] : *list)
+                    if (group)
+                        Freed(group.get());
             bind::census::RootFreed(root.get());
             bind::ReleaseRoot(root.get());
         }
@@ -141,6 +185,21 @@ namespace building_load
             group->m_fileSize = static_cast<int32_t>(held.size());
             root->m_mapObjGroupArray[index] = group.get();
             native::CMapObjGroup_Create(group.get(), nullptr);
+            return *group;
+        }
+
+        /// A far level of the group at `index`, as the store of levels has the client make it; `why`: its refusal, or null.
+        CMapObjGroup& Level(uint32_t index, Bytes bytes, const char** why = nullptr)
+        {
+            auto& [group, held] = levels.emplace_back(std::make_unique<CMapObjGroup>(), std::move(bytes));
+            std::memset(static_cast<void*>(group.get()), 0, sizeof *group);
+            group->m_parent = root.get();
+            group->m_filePtr = held.data();
+            group->m_fileSize = static_cast<int32_t>(held.size());
+            const bind::LevelScope scope(index);
+            native::CMapObjGroup_Create(group.get(), nullptr);
+            if (why)
+                *why = scope.Refusal();
             return *group;
         }
     };

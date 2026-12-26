@@ -91,6 +91,12 @@ namespace wxl_modern_wmo::building
             bool m_byId;
         };
 
+        /// The data of a group's MOGP in its file, after the header. False: it has no file, or one without it.
+        bool MogpOf(const CMapObjGroup* group, uint8_t*& begin, uint8_t*& end)
+        {
+            return group->m_filePtr && bind::MogpData(static_cast<uint8_t*>(group->m_filePtr), static_cast<uint32_t>(group->m_fileSize), begin, end);
+        }
+
         /// A list of the file told when it has an entry a vertex. False: it is there and shorter.
         template <class T>
         bool Take(const bind::Slot& chunk, uint32_t entry, uint32_t vertices, const T*& to)
@@ -179,27 +185,48 @@ namespace wxl_modern_wmo::building
         return true;
     }
 
+    uint32_t FileBatches(const CMapObjGroup* group)
+    {
+        if (group->m_batchListCount > 0)
+            return static_cast<uint32_t>(group->m_batchListCount);
+        uint8_t *begin = nullptr, *end = nullptr;
+        if (!MogpOf(group, begin, end))
+            return 0;
+        bind::GroupChunks chunks;
+        bind::IndexGroup(begin, end, chunks);
+        return chunks.moba.size / sizeof(SMOBatch);
+    }
+
+    const uint8_t* OwnAmbient(const CMapObjGroup* group)
+    {
+        uint8_t *begin = nullptr, *end = nullptr;
+        if (MogpOf(group, begin, end))
+            for (const wxl::formats::Chunk& chunk : wxl::formats::Chunks(std::span<const uint8_t>(begin, end)))
+                if (chunk.tag == wxl::formats::Tag("MDAL") && chunk.Size() >= 4)
+                    return begin + chunk.offset + 8;
+        return nullptr;
+    }
+
     Refusal MakeGroup(const CMapObjGroup* group, const CMapObj* root, uint32_t number, uint32_t building, const uint8_t* flat, GroupMessage& out)
     {
         uint8_t *begin = nullptr, *end = nullptr;
-        if (!group->m_filePtr || !bind::MogpData(static_cast<uint8_t*>(group->m_filePtr), static_cast<uint32_t>(group->m_fileSize), begin, end))
+        if (!MogpOf(group, begin, end))
             return Refusal::List;
         const auto& header = *reinterpret_cast<const SMOGroupHeader*>(begin - sizeof(SMOGroupHeader));
         out = {};
         out.group = wxl::GxBuilding::Group(number, building, header.m_flags);
-        // What the client draws nothing of (an unreachable group's batches are set to none).
-        if (group->m_batchListCount <= 0)
-            return Refusal::None;
 
         bind::GroupChunks chunks;
         bind::IndexGroup(begin, end, chunks);
+        const uint32_t batches = chunks.moba.size / sizeof(SMOBatch);
+        if (!batches)
+            return Refusal::None;   // nothing to draw: it stops who walks into it
         WXL_GxBuildingGroup& to = out.group;
         to.doorBatches = header.m_transBatchCount, to.insideBatches = header.m_intBatchCount, to.outsideBatches = header.m_extBatchCount;
         to.vertexCount = chunks.movt.size / 12;
         to.indexCount = chunks.movi.size / 2;
         to.indices = chunks.movi.data;
-        const uint32_t batches = chunks.moba.size / sizeof(SMOBatch);
-        if (!to.vertexCount || !to.indexCount || !chunks.monr || !batches || to.doorBatches > batches)
+        if (!to.vertexCount || !to.indexCount || !chunks.monr || to.doorBatches > batches)
             return Refusal::List;
 
         bool whole = Take(chunks.movt, 12, to.vertexCount, to.positions) && Take(chunks.monr, 12, to.vertexCount, to.normals) &&
@@ -222,9 +249,7 @@ namespace wxl_modern_wmo::building
         if ((header.m_flags & kGroupStrips) && chunks.mori && chunks.morb &&
             *reinterpret_cast<const uint8_t*>(::wxl::offsets::CMap::s_enableTriangleStrips))
             return Refusal::Strips;
-        for (const wxl::formats::Chunk& chunk : wxl::formats::Chunks(std::span<const uint8_t>(begin, end)))
-            if (chunk.tag == wxl::formats::Tag("MDAL") && chunk.Size() >= 4)
-                to.ambient = begin + chunk.offset + 8;
+        to.ambient = OwnAmbient(group);
 
         out.batches.resize(batches);
         const auto* from = reinterpret_cast<const SMOBatch*>(chunks.moba.data);

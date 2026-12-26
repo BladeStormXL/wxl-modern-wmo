@@ -34,6 +34,7 @@ namespace building_files
         uint32_t blend = 1;          // of the first material
         uint32_t shader = 13;
         bool sets = true, volume = true;
+        std::vector<uint32_t> files;     // its groups' files, then each far level's (GFID)
     };
 
     /// A newer client's root. Its header's ambient colour is 11 22 33 44, the doodad sets 4 and 0 have 41 42 43 44 and 01 02 03 04,
@@ -47,7 +48,8 @@ namespace building_files
         uint8_t mohd[64] = {};
         Set<uint32_t>(mohd + 4, o.groups);
         Set<uint32_t>(mohd + 0x1C, 0x44332211);
-        Set<uint16_t>(mohd + 0x3C, o.flags);
+        Set<uint16_t>(mohd + 0x3C, o.files.empty() ? o.flags : static_cast<uint16_t>(o.flags | 0x10));
+        Set<uint16_t>(mohd + 0x3E, static_cast<uint16_t>(o.files.size() / o.groups));
         Put(f, "MOHD", mohd, sizeof mohd);
         uint32_t momt[3][16] = {};
         // flags, shader, blend, picture 1, night colour, its place of the hour, picture 2, tint, ground type, picture 3, then six words
@@ -59,6 +61,8 @@ namespace building_files
         Put(f, "MOGN", "g\0\0", 4);
         const Bytes mogi(32 * o.groups, 0);
         Put(f, "MOGI", mogi.data(), mogi.size());
+        if (!o.files.empty())
+            Put(f, "GFID", o.files.data(), 4 * o.files.size());
         if (o.sets)
         {
             uint8_t mavg[96] = {};
@@ -82,6 +86,7 @@ namespace building_files
         uint16_t doors = 1, inside = 1, outside = 1;
         uint32_t vertices = 9;
         bool weights = false, ambient = false, short_ = false;
+        char ambientFirst = 0x71;        // of its four bytes
         uint32_t material = 1;           // of the last batch
         bool batches = true;
         bool tree = true;                // without one the client's load leaves the group out
@@ -146,7 +151,10 @@ namespace building_files
             Put(mogp, "MOC2", moc2.data(), moc2.size());
         }
         if (o.ambient)
-            Put(mogp, "MDAL", "\x71\x72\x73\x74", 4);
+        {
+            const char colour[4] = {o.ambientFirst, 0x72, 0x73, 0x74};
+            Put(mogp, "MDAL", colour, sizeof colour);
+        }
         Bytes f;
         const uint32_t version = 17;
         Put(f, "MVER", &version, 4);
