@@ -257,7 +257,7 @@ namespace wxl_modern_wmo::building
                 WXL_LightState state = {};
                 const bool retail = g_sources.light(state);
                 light = wxl::GxBuilding::Light();
-                wxl::FillPlaceLight(day.m_light0, retail ? &state : nullptr, light);
+                wxl::FillPlaceLight(day.m_light1, retail ? &state : nullptr, light);
                 if (!g_sources.screenFog() && wxl::FillClientFog(day.m_fog, fog))
                     light.fogs = &fog, light.fogCount = 1;
                 frame.light = &light;

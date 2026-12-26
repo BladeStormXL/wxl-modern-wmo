@@ -318,8 +318,11 @@ namespace
     {
         Fresh();
         DayNight::DNInfo& day = Day();
-        day.m_light0.m_dir = {0.0f, 3.0f, -4.0f};
-        day.m_light0.m_diffuse = {0, 51, 255, 0}, day.m_light0.m_ambient = {0, 102, 51, 0};
+        // The client's world light is the second; the first is the same one before a liquid, the glare or a flash changed it.
+        day.m_light0.m_dir = {1.0f, 0.0f, 0.0f};
+        day.m_light0.m_diffuse = {0, 102, 128, 0}, day.m_light0.m_ambient = {0, 204, 102, 0};
+        day.m_light1.m_dir = {0.0f, 3.0f, -4.0f};
+        day.m_light1.m_diffuse = {0, 51, 255, 0}, day.m_light1.m_ambient = {0, 102, 51, 0};
         day.m_light1.m_mid0 = {51, 102, 255, 0}, day.m_light1.m_mid1 = {255, 0, 51, 0};
         day.m_fog = {{0, 0, 255, 0}, 100.0f, 600.0f, 1.5f};
         const auto near_ = [](float a, float b) { return std::fabs(a - b) < 1e-4f; };
@@ -339,7 +342,9 @@ namespace
         r::Frame frame = own();
         CHECK(r::Calls("no light") == 1 && r::Calls("frame") == 1);
         Check(near_(frame.light.sunDirection[1], 0.6f) && near_(frame.light.sunDirection[2], -0.8f), "13: the sun's direction is the way its light travels");
-        CHECK(near_(frame.light.sunColour[0], 1.0f) && near_(frame.light.sunColour[1], 0.2f) && near_(frame.light.groundAmbient[1], 0.4f));
+        Check(near_(frame.light.sunColour[0], 1.0f) && near_(frame.light.sunColour[1], 0.2f) && near_(frame.light.skyAmbient[1], 0.4f) &&
+                  near_(frame.light.groundAmbient[1], 0.4f),
+              "13: its colours are those of the light the client draws its world with (DNInfo::m_light1)");
         CHECK(frame.fogs.size() == 1 && frame.fogs[0].start == 100.0f && near_(frame.fogs[0].nearColour[0], 1.0f));
         g_screenFogs = true, g_retail = true;
         g_light = {}, g_light.valid = 1;
