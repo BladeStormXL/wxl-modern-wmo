@@ -7,6 +7,7 @@
 #include "StockImage.hpp"
 #include "WmoFixture.hpp"
 #include "PolyQueries.hpp"
+#include "BuildingRenderer.hpp"
 
 #include "bind/Census.hpp"
 #include "bind/Counts.hpp"
@@ -29,9 +30,13 @@
 #include "native/ClientPatches.hpp"
 #include "native/Natives.hpp"
 #include "bind/Ambient.hpp"
+#include "building/Buildings.hpp"
+#include "draw/Config.hpp"
+#include "draw/DiagnosticsSettings.hpp"
 #include "draw/Programs.hpp"
 
 #include "wxl/offsets/CMap.hpp"
+#include "wxl/offsets/CWorld.hpp"
 #include "wxl/offsets/VBBList.hpp"
 #include "wxl/offsets/free/A.hpp"
 #include "wxl/offsets/AsyncFile.hpp"
@@ -372,6 +377,7 @@ namespace
 #include "NativeLevels.inl"
 #include "NativeLodBases.inl"
 #include "NativeLodDraw.inl"
+#include "NativeLodTold.inl"
 #include "NativeStockFolder.inl"
 #include "CleanroomPrepareTest.inl"
 #include "CleanroomHorizonTest.inl"
@@ -436,6 +442,7 @@ int main(int argc, char** argv)
     LodLevels();
     LodLifetime();
     LodDraw();
+    LodTold();
     CleanroomPrepare();
     CleanroomHorizon();
     if (const char* folder = std::getenv("WXL_STOCK_WMO"); folder && *folder)

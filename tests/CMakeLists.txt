@@ -40,9 +40,9 @@ set(WXL_STOCK_WMO "$ENV{WXL_STOCK_WMO}" CACHE PATH "A folder of the client's own
 # The native functions beside Wow.exe's own, and Wow.exe's BSP ray query over what they fill (skipped without
 # $WXL_WOW_EXE; WXL_STOCK_WMO adds every stock file).
 file(GLOB WXL_MODERN_WMO_NATIVE CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/native/*.cpp" "${PROJECT_SOURCE_DIR}/src/bind/*.cpp"
-     "${PROJECT_SOURCE_DIR}/src/draw/*.cpp" "${PROJECT_SOURCE_DIR}/src/lod/*.cpp")
+     "${PROJECT_SOURCE_DIR}/src/draw/*.cpp" "${PROJECT_SOURCE_DIR}/src/lod/*.cpp" "${PROJECT_SOURCE_DIR}/src/building/*.cpp")
 list(FILTER WXL_MODERN_WMO_NATIVE EXCLUDE REGEX "/Install(Draw|Traversal)?.cpp$")
-wxl_add_stock_test(wxl-modern-wmo-native SOURCES NativeStockTest.cpp ${WXL_MODERN_WMO_NATIVE}
+wxl_add_stock_test(wxl-modern-wmo-native SOURCES NativeStockTest.cpp BuildingRealRules.cpp ${WXL_MODERN_WMO_NATIVE}
                    LINK WarcraftXL::sdk)
 target_include_directories(wxl-modern-wmo-native PRIVATE "${PROJECT_SOURCE_DIR}/src")
 wxl_modern_wmo_embed_programs(wxl-modern-wmo-native)
@@ -128,3 +128,27 @@ if(WXL_PYTHON AND WXL_DEPLOYMENT_DIR AND WXL_LISTFILE)
              COMMAND "${WXL_PYTHON}" -I "${CMAKE_CURRENT_SOURCE_DIR}/layer_uv_check.py" "${WXL_DEPLOYMENT_DIR}" "${WXL_LISTFILE}")
     set_tests_properties(wxl-modern-wmo-layer-uv PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus)
 endif()
+
+# What a renderer that draws the buildings from their files is told (wxl.gxbuilding), through the native loads with Wow.exe's own
+# changes of the files' memory (skipped without $WXL_WOW_EXE). The answers are the header's rules; with WXL_GXBUILDING_SOURCES (a
+# renderer's protocol folder, holding include and src, then the include folder of its transport) its own checks are asked beside.
+set(WXL_GXBUILDING_SOURCES "$ENV{WXL_GXBUILDING_SOURCES}" CACHE STRING "A renderer's wxl.gxbuilding checks: protocol folder;transport include folder")
+function(wxl_modern_wmo_building_rules target)
+    target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    wxl_modern_wmo_embed_programs(${target})
+    if(WXL_GXBUILDING_SOURCES)
+        list(GET WXL_GXBUILDING_SOURCES 0 protocol)
+        list(GET WXL_GXBUILDING_SOURCES 1 transport)
+        target_sources(${target} PRIVATE "${protocol}/src/building/Caller.cpp" "${protocol}/src/building/Messages.cpp"
+                                         "${protocol}/src/building/Told.cpp" "${protocol}/src/ground/Messages.cpp")
+        target_include_directories(${target} PRIVATE "${protocol}/include" "${protocol}/src" "${transport}")
+        target_compile_definitions(${target} PRIVATE WXL_GXBUILDING_SOURCES)
+    endif()
+endfunction()
+wxl_add_stock_test(wxl-modern-wmo-building SOURCES BuildingTest.cpp BuildingRealRules.cpp ${WXL_MODERN_WMO_NATIVE} LINK WarcraftXL::sdk)
+wxl_modern_wmo_building_rules(wxl-modern-wmo-building)
+# The same over every root of a corpus (WXL_CORPUS_DIR and WXL_LISTFILE; skipped without them).
+wxl_add_stock_test(wxl-modern-wmo-building-corpus SOURCES BuildingCorpus.cpp BuildingRealRules.cpp ${WXL_MODERN_WMO_NATIVE} LINK WarcraftXL::sdk)
+wxl_modern_wmo_building_rules(wxl-modern-wmo-building-corpus)
+set_tests_properties(wxl-modern-wmo-building-corpus PROPERTIES LABELS corpus
+                     ENVIRONMENT "WXL_CORPUS_DIR=${WXL_CORPUS_DIRS};WXL_LISTFILE=${WXL_LISTFILE}")
