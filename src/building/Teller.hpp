@@ -68,6 +68,11 @@ namespace wxl_modern_wmo::building
         State GroupOf(const void* group, uint32_t& number) const;
         State PlaceOf(const void* place, uint32_t& number) const;
 
+        /// Whether the renderer has drawn this told place since it has it (Start): it stays the renderer's while it moves or
+        /// changes its doodad set, and no more once it is withdrawn or told to a new session.
+        bool Started(uint32_t place) const { return m_places[place].started; }
+        void Start(uint32_t place) { m_places[place].started = true; }
+
         /// The night lights of the told buildings that are not those told: at most as many as a frame takes, the others next
         /// time. GlowsTaken: the renderer has them.
         const std::vector<WXL_GxBuildingGlow>& ChangedGlows(const Maker& maker);
@@ -78,6 +83,7 @@ namespace wxl_modern_wmo::building
         {
             uint32_t buildings = 0, groups = 0, places = 0;               ///< known
             uint32_t toldBuildings = 0, toldGroups = 0, toldPlaces = 0;
+            uint32_t startedPlaces = 0;                                   ///< of the told: drawn by the renderer when in view
             uint32_t waiting = 0;                                         ///< groups to be told
             uint32_t refused[static_cast<size_t>(Refusal::Count)] = {};   ///< buildings not told, and places (Shape), by reason
             const void* first[static_cast<size_t>(Refusal::Count)] = {};  ///< one of these buildings each (its root)
@@ -112,6 +118,7 @@ namespace wxl_modern_wmo::building
         {
             uint32_t building = 0, doodadSet = 0;
             float matrix[16] = {};
+            bool started = false;
         };
 
         /// Whether a building is told, in this frame or a later one.

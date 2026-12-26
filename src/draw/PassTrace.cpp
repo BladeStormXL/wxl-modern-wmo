@@ -27,7 +27,7 @@ namespace wxl_modern_wmo::draw::trace
 
         // The minute.
         uint64_t g_minuteTicks[kParts] = {}, g_minuteCalls[kParts] = {};
-        uint64_t g_minutePass = 0, g_minuteFrames = 0, g_minuteGroups = 0, g_minuteSlow = 0, g_minuteSlowTicks = 0, g_minuteWorst = 0;
+        uint64_t g_minutePass = 0, g_minuteFrames = 0, g_minuteGroups = 0, g_minuteLeftOut = 0, g_minuteSlow = 0, g_minuteSlowTicks = 0, g_minuteWorst = 0;
         uint32_t g_slowLines = 0;
         uint64_t g_logAt = 0;
 
@@ -62,7 +62,7 @@ namespace wxl_modern_wmo::draw::trace
         uint64_t T(const uint64_t* ticks, Part p) { return ticks[static_cast<size_t>(p)]; }
 
         /// The parts of a pass (or of a minute's passes, `frames` of them) as text: milliseconds a pass, calls in brackets.
-        std::string Parts(uint64_t pass, const uint64_t* ticks, const uint64_t* calls, uint64_t groups, double frames)
+        std::string Parts(uint64_t pass, const uint64_t* ticks, const uint64_t* calls, uint64_t groups, uint64_t leftOut, double frames)
         {
             const auto ms = [&](Part p) { return Ms(T(ticks, p)) / frames; };
             const auto n = [&](Part p) { return static_cast<double>(calls[static_cast<size_t>(p)]) / frames; };
@@ -77,7 +77,7 @@ namespace wxl_modern_wmo::draw::trace
             const uint64_t freshBatches = T(ticks, Part::kFreshBatches), freshDraw = T(ticks, Part::kFreshDraw);
             const uint64_t freshStates = freshBatches > freshDraw ? freshBatches - freshDraw : 0;
             return std::format(
-                "{:.1f} groups; the client's setup of each group before its draw (its lights chosen, with the other extensions' "
+                "{:.1f} groups{}; the client's setup of each group before its draw (its lights chosen, with the other extensions' "
                 "hooks) {:.3f}; our level choice {:.3f} (level files opened {:.3f} [{:.2f}]); the client's RenderGroup "
                 "with our draws {:.3f}, of it: groups drawn for the first time (no "
                 "vertex buffer yet) [{:.2f}]: their buffers allocated {:.3f}, set and filled {:.3f} (the level groups among them {:.3f} "
@@ -85,7 +85,9 @@ namespace wxl_modern_wmo::draw::trace
                 "states and textures {:.3f}, their draw calls {:.3f} [{:.1f}], of them with a texture the device had "
                 "yet to make {:.3f} [{:.1f}]); decals found {:.3f} [{:.2f}], "
                 "the groups drawn before and the rest {:.3f}",
-                static_cast<double>(groups) / frames, Ms(setup) / frames, Ms(level) / frames, ms(Part::kLevelOpen), n(Part::kLevelOpen),
+                static_cast<double>(groups) / frames,
+                leftOut ? std::format(" drawn and {:.1f} left to the buildings' renderer", static_cast<double>(leftOut) / frames) : std::string(),
+                Ms(setup) / frames, Ms(level) / frames, ms(Part::kLevelOpen), n(Part::kLevelOpen),
                 ms(Part::kClientGroup), n(Part::kAllocVB), ms(Part::kAllocVB),
                 ms(Part::kBuffersSet), ms(Part::kLevelBuffers), n(Part::kLevelBuffers), ms(Part::kFreshBatches), Ms(freshStates) / frames, ms(Part::kFreshDraw),
                 n(Part::kFreshDraw), ms(Part::kFreshPending), n(Part::kFreshPending), ms(Part::kDecals),
@@ -133,7 +135,7 @@ namespace wxl_modern_wmo::draw::trace
             return;
         std::memset(g_ticks, 0, sizeof g_ticks);
         std::memset(g_calls, 0, sizeof g_calls);
-        g_slowestTicks = 0, g_groups = 0, g_slowestRoot[0] = 0;
+        g_slowestTicks = 0, g_groups = g_leftOut = 0, g_slowestRoot[0] = 0;
     }
 
     void PassEnd(uint64_t ticks)
@@ -144,7 +146,7 @@ namespace wxl_modern_wmo::draw::trace
         Calibrate();
         for (size_t p = 0; p < kParts; ++p)
             g_minuteTicks[p] += g_ticks[p], g_minuteCalls[p] += g_calls[p];
-        g_minutePass += ticks, ++g_minuteFrames, g_minuteGroups += g_groups;
+        g_minutePass += ticks, ++g_minuteFrames, g_minuteGroups += g_groups, g_minuteLeftOut += g_leftOut;
         g_minuteWorst = std::max(g_minuteWorst, ticks);
 
         const ModernWmoDiagnosticsSettings* s = LiveDiagnostics();
@@ -153,7 +155,7 @@ namespace wxl_modern_wmo::draw::trace
             ++g_minuteSlow, g_minuteSlowTicks += ticks;
             if (g_slowLines++ < kSlowLinesAMinute)
                 wxl::Log::Info("map object slow pass: {:.1f} ms (past SlowPassMs {}); ms: {}; slowest group: {} group {}, {:.1f} ms",
-                               Ms(ticks), slowMs, Parts(ticks, g_ticks, g_calls, g_groups, 1.0), g_slowestRoot, g_slowestIndex,
+                               Ms(ticks), slowMs, Parts(ticks, g_ticks, g_calls, g_groups, g_leftOut, 1.0), g_slowestRoot, g_slowestIndex,
                                Ms(g_slowestTicks));
         }
 
@@ -170,11 +172,11 @@ namespace wxl_modern_wmo::draw::trace
                            g_minuteFrames, Ms(g_minutePass) / frames, Ms(g_minuteWorst), g_minuteSlow, slowMs, Ms(g_minuteSlowTicks),
                            g_minutePass ? 100.0 * static_cast<double>(g_minuteSlowTicks) / static_cast<double>(g_minutePass) : 0.0,
                            g_slowLines > kSlowLinesAMinute ? std::format(", {} of them not told", g_slowLines - kSlowLinesAMinute) : std::string(),
-                           Parts(g_minutePass, g_minuteTicks, g_minuteCalls, g_minuteGroups, frames));
+                           Parts(g_minutePass, g_minuteTicks, g_minuteCalls, g_minuteGroups, g_minuteLeftOut, frames));
         }
         std::memset(g_minuteTicks, 0, sizeof g_minuteTicks);
         std::memset(g_minuteCalls, 0, sizeof g_minuteCalls);
-        g_minutePass = g_minuteFrames = g_minuteGroups = g_minuteSlow = g_minuteSlowTicks = g_minuteWorst = 0;
+        g_minutePass = g_minuteFrames = g_minuteGroups = g_minuteLeftOut = g_minuteSlow = g_minuteSlowTicks = g_minuteWorst = 0;
         g_slowLines = 0;
     }
 }

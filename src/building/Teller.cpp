@@ -350,6 +350,8 @@ namespace wxl_modern_wmo::building
             stopped = result != WXL_GX_BUILDING_OK;
             if (stopped)
                 return;
+            // One the renderer has already keeps what it was: it moved.
+            p.started = p.started && p.known;
             p.state = State::Told, p.known = true;
             ++sent.places;
         });
@@ -474,6 +476,7 @@ namespace wxl_modern_wmo::building
         });
         m_places.Each([&](uint32_t, const Place& p) {
             t.toldPlaces += p.state == State::Told;
+            t.startedPlaces += p.state == State::Told && p.started;
             if (p.state == State::Refused)
                 refuse(p.why, m_buildings[p.building].key);
         });

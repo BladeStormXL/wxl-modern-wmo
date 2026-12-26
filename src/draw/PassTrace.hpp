@@ -38,6 +38,8 @@ namespace wxl_modern_wmo::draw::trace
     inline uint64_t g_ticks[static_cast<size_t>(Part::kCount)] = {};
     inline uint64_t g_calls[static_cast<size_t>(Part::kCount)] = {};
 
+    inline uint32_t g_leftOut = 0;   // the pass's groups that a renderer of its own draws
+
     /// The pass in progress is traced (PassTrace on).
     inline bool On() { return g_on; }
     inline uint64_t Now() { return __rdtsc(); }
@@ -46,6 +48,9 @@ namespace wxl_modern_wmo::draw::trace
         g_ticks[static_cast<size_t>(part)] += ticks;
         ++g_calls[static_cast<size_t>(part)];
     }
+
+    /// A group of the pass is not the client's to draw: counted apart, no part of its time is.
+    inline void LeftOut() { g_leftOut += g_on; }
 
     /// A part timed from here to the end of the scope (nothing when the trace is off).
     struct Scope

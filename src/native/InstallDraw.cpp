@@ -58,7 +58,10 @@ namespace wxl_modern_wmo::install
         // A placement's group drawn at its LOD level: the level group in the root's slot for the client's draw, the base
         // put back after; nothing for an interior group dropped at its level. A scaled placement drawn without
         // programs: its normals renormalised by the device, as the client does for a scaled model (observed: the
-        // state pushed around the client's draw of the group, then popped).
+        // state pushed around the client's draw of the group, then popped). Nothing at all for a group the buildings'
+        // renderer draws in this pass, both its levels in a fade: what the client keeps of the device (its states and
+        // their stack, the streams, the caches of the fog, the light and the shadow) is changed inside the draw,
+        // together with the device, so the two still agree.
         void __fastcall RenderGroup(client::CMapObj* root, void* edx, uint32_t group, uint32_t matrix, uint32_t frustums);
         wxl::Hook<decltype(&RenderGroup)> g_renderGroup;
 
@@ -68,6 +71,8 @@ namespace wxl_modern_wmo::install
             namespace trace = draw::trace;
             bind::census::GroupInView();
             const auto* m = reinterpret_cast<const client::C44Matrix*>(static_cast<uintptr_t>(matrix));
+            if (building::DrawnByRenderer(m, group))
+                return trace::LeftOut();
             // PassTrace: the hook whole and the client's draw in it (the level choice is what is left).
             const uint64_t start = trace::On() ? trace::Now() : 0;
             lod::DrawPicked(root, group, m, [&] {
@@ -145,6 +150,7 @@ namespace wxl_modern_wmo::install
     {
         const bool lod = lod::Current().enabled;
         if (g_renderGroup.Attach("CMapObj::RenderGroup", wxl::offsets::CMapObj::RenderGroup, &RenderGroup)) {
+            building::Allow(true);
             // Without it, a freed def group's holds are given back after a second unseen, or when its address is
             // drawn again for another group.
             if (lod && !g_freeMapObjDefGroup.Attach("CMap::FreeMapObjDefGroup", wxl::offsets::CMap::FreeMapObjDefGroup,
