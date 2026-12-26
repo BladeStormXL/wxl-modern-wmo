@@ -18,6 +18,9 @@ namespace wxl_modern_wmo::lod
         /// The read file of a level group made into the group: the client's Create in its render-only mode.
         virtual void CreateGroup(client::CMapObjGroup* group) = 0;
 
+        /// A base group read is given back to the client unread (CMapObjGroup::Clear): what is kept of its file goes.
+        virtual void GroupCleared(client::CMapObjGroup* group) { (void)group; }
+
         /// A level file's open begins; the value returned goes to OpenEnd (0: not timed).
         virtual uint64_t OpenBegin() { return 0; }
         virtual void OpenEnd(uint64_t begun) { (void)begun; }

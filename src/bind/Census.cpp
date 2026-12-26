@@ -96,25 +96,13 @@ namespace wxl_modern_wmo::bind::census
 
         uint8_t Bit(Reason reason) { return static_cast<uint8_t>(1u << static_cast<uint32_t>(reason)); }
 
-        uint8_t ReasonsOf(const Material& m)
-        {
-            uint8_t reasons = 0;
-            if (m.shader == 10 || m.shader == 14 || m.shader == 22 || m.shader > kLastShader)
-                reasons |= Bit(Reason::kShader);
-            if (m.blend >= kKnownBlends)
-                reasons |= Bit(Reason::kBlend);
-            else if (m.blend == kByAlpha || m.blend == kAdded)
-                reasons |= Bit(Reason::kBlended);
-            return reasons;
-        }
-
-        const char* NameOf(const client::CMapObj* root) { return static_cast<const char*>(root->m_wmoName); }
+        const char* FileOf(const client::CMapObj* root) { return static_cast<const char*>(root->m_wmoName); }
 
         /// The building of a root on this map, put there the first time.
         Building& BuildingOf(Root& root, const client::CMapObj* key)
         {
             if (root.building == kNone || root.map != g_map) {
-                const auto [at, fresh] = g_byName.try_emplace(NameOf(key), static_cast<uint32_t>(g_buildings.size()));
+                const auto [at, fresh] = g_byName.try_emplace(FileOf(key), static_cast<uint32_t>(g_buildings.size()));
                 if (fresh)
                     g_buildings.push_back({at->first, 0, {}, 0});
                 root.building = at->second, root.map = g_map;
@@ -147,6 +135,20 @@ namespace wxl_modern_wmo::bind::census
         }
     }
 
+    uint8_t ReasonsOf(uint32_t shader, uint32_t blend)
+    {
+        uint8_t reasons = 0;
+        if (shader == 10 || shader == 14 || shader == 22 || shader > kLastShader)
+            reasons |= Bit(Reason::kShader);
+        if (blend >= kKnownBlends)
+            reasons |= Bit(Reason::kBlend);
+        else if (blend == kByAlpha || blend == kAdded)
+            reasons |= Bit(Reason::kBlended);
+        return reasons;
+    }
+
+    const char* NameOf(Reason reason) { return kReasonNames[static_cast<uint32_t>(reason)]; }
+
     void RootRead(const client::CMapObj* root, bool newer)
     {
         RootFreed(root);
@@ -178,7 +180,7 @@ namespace wxl_modern_wmo::bind::census
             const Material& m = r.materials[material];
             ++g_counts.shaders[std::min<uint32_t>(m.shader, kLastShader + 1)];
             ++g_counts.blends[std::min<uint32_t>(m.blend, kKnownBlends)];
-            g.reasons |= ReasonsOf(m);
+            g.reasons |= ReasonsOf(m.shader, m.blend);
         }
         g_groups[group] = g;
 

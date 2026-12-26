@@ -27,6 +27,10 @@ namespace wxl_modern_wmo::bind::census
     };
     inline constexpr uint32_t kReasons = static_cast<uint32_t>(Reason::kCount);
 
+    /// The reasons of a material (bit 1 << Reason), from its file's shader and blend; 0: the programs draw it. And a reason in words.
+    uint8_t ReasonsOf(uint32_t shader, uint32_t blend);
+    const char* NameOf(Reason reason);
+
     /// A root's file read (its materials as the file has them; `newer`: laid out by a newer client), and the root freed.
     void RootRead(const client::CMapObj* root, bool newer);
     void RootFreed(const client::CMapObj* root);

@@ -37,6 +37,12 @@ namespace wxl_modern_wmo::lod
     /// interior group with no file at its level. The def group's level and holds follow.
     Pick Choose(client::CMapObj* root, uint32_t index, const client::C44Matrix* invMat);
 
+    /// A pick made before the pass that draws it, for one who has to know what the pass draws: Choose gives it back to the draw
+    /// of the same group, so that the level is chosen once and nothing is counted twice. The passes draw in the order they were
+    /// made in. DropPicks once the pass is over.
+    Pick PickAhead(client::CMapObj* root, uint32_t index, const client::C44Matrix* invMat);
+    void DropPicks();
+
     /// The level of the group being drawn by DrawPicked (0: the base), for the logs.
     inline uint32_t g_drawLevel = 0;
 

@@ -177,8 +177,37 @@ namespace wxl_modern_wmo::lod
         Pick ChooseLevel(CMapObj* root, uint32_t index, const C44Matrix* invMat);
     }
 
+    namespace
+    {
+        struct Ahead
+        {
+            const CMapObj* root;
+            const C44Matrix* invMat;
+            uint32_t index;
+            Pick pick;
+        };
+        std::vector<Ahead> g_ahead;
+        size_t g_nextAhead = 0;   // where the next draw's is, when the pass draws them all
+    }
+
+    Pick PickAhead(CMapObj* root, uint32_t index, const C44Matrix* invMat)
+    {
+        return g_ahead.emplace_back(Ahead{root, invMat, index, ChooseLevel(root, index, invMat)}).pick;
+    }
+
+    void DropPicks() { g_ahead.clear(), g_nextAhead = 0; }
+
     Pick Choose(CMapObj* root, uint32_t index, const C44Matrix* invMat)
     {
+        for (size_t i = 0; i < g_ahead.size(); ++i)
+        {
+            const size_t at = (g_nextAhead + i) % g_ahead.size();
+            const Ahead& ahead = g_ahead[at];
+            if (ahead.root != root || ahead.index != index || ahead.invMat != invMat)
+                continue;
+            g_nextAhead = at + 1;
+            return ahead.pick;
+        }
         return ChooseLevel(root, index, invMat);
     }
 

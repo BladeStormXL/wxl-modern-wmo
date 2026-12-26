@@ -43,8 +43,11 @@ namespace wxl_modern_wmo::bind
         char* skyboxName = nullptr;           ///< MOSI's name, where the client's m_skybox points
         const float* doodadColorScales = nullptr; ///< MDDI: one per MODD record
         uint32_t doodadColorScaleCount = 0;
-        const uint8_t* globalAmbient = nullptr; ///< MAVG (48-byte records)
+        const uint8_t* globalAmbient = nullptr; ///< MAVG (48-byte records), or MAVD's first one without it
         uint32_t globalAmbientCount = 0;
+        const uint8_t* doodadSetAmbient = nullptr; ///< MAVG alone: a record a doodad set
+        uint32_t doodadSetAmbientCount = 0;
+        const uint8_t* volumeAmbient = nullptr; ///< MAVD's first record (48 bytes)
         uint32_t lightCount = 0;              ///< MOLT records (48 bytes; the client's m_lightList)
         uint32_t materialCount = 0;
         MaterialSide* materials = nullptr;

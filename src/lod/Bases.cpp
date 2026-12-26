@@ -6,6 +6,7 @@
 #include "bind/RootSide.hpp"
 #include "lod/Config.hpp"
 #include "lod/Doodads.hpp"
+#include "lod/Environment.hpp"
 #include "lod/Levels.hpp"
 #include "lod/Select.hpp"
 #include "lod/Store.hpp"
@@ -180,6 +181,8 @@ namespace wxl_modern_wmo::lod::bases
             });
             const uint32_t bytes = static_cast<uint32_t>(group->m_fileSize);
             UnlinkFromRoot(group->m_asyncLoadLink);
+            if (Environment* environment = GetEnvironment())
+                environment->GroupCleared(group);
             reinterpret_cast<off::CMapObjGroup::ClearFn>(off::CMapObjGroup::Clear)(group, nullptr);
             ++g_counters.freed;
             g_counters.freedBytes += bytes;
