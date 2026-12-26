@@ -3,6 +3,7 @@
 
 #include "bind/Placement.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace wxl_modern_wmo::bind
@@ -16,6 +17,14 @@ namespace wxl_modern_wmo::bind
     float MatrixScale(const client::C44Matrix& m)
     {
         return std::sqrt(m.a0 * m.a0 + m.a1 * m.a1 + m.a2 * m.a2);
+    }
+
+    bool UnevenScale(const client::C44Matrix& m)
+    {
+        const float lengths[] = {MatrixScale(m), std::sqrt(m.b0 * m.b0 + m.b1 * m.b1 + m.b2 * m.b2),
+                                 std::sqrt(m.c0 * m.c0 + m.c1 * m.c1 + m.c2 * m.c2)};
+        const auto [least, most] = std::minmax({lengths[0], lengths[1], lengths[2]});
+        return most - least > 0.001f * most;
     }
 
     bool NeedsNormalize(const client::C44Matrix& m) { return std::fabs(MatrixScale(m) - 1.0f) > 0.001f; }

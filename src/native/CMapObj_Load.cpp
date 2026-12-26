@@ -5,6 +5,7 @@
 // out by a newer client gets its side (bind::RootSide): its FileDataID tables, its skybox named by MOSI, its counts.
 
 #include "client/Types.hpp"
+#include "bind/Census.hpp"
 #include "bind/Counts.hpp"
 #include "bind/FileCheck.hpp"
 #include "bind/GroupChunks.hpp"
@@ -247,5 +248,6 @@ namespace wxl_modern_wmo::native
 
         if (side)
             FillSide(*side, self, c, skyboxId);
+        bind::census::RootRead(self, side != nullptr);
     }
 }

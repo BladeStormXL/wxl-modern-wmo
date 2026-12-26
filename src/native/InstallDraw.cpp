@@ -5,6 +5,7 @@
 
 #include "native/InstallParts.hpp"
 
+#include "bind/Census.hpp"
 #include "bind/Placement.hpp"
 #include "draw/DecalCache.hpp"
 #include "draw/PassTrace.hpp"
@@ -20,6 +21,9 @@
 #include "wxl/offsets/CShaderEffect.hpp"
 #include "wxl/offsets/CWorldScene.hpp"
 #include "wxl/offsets/free/G.hpp"
+#include "wxl/offsets/free/S.hpp"
+
+#include <windows.h>
 
 namespace wxl_modern_wmo::install
 {
@@ -38,6 +42,7 @@ namespace wxl_modern_wmo::install
         {
             g_prepareMapObjDef(def, root);
             bind::ScaleBounds(def);
+            bind::census::Placed(def, root);
         }
 
         client::CMapDoodadDef* __cdecl CreateDoodadDef(uint32_t ref, client::SMODoodadDef* placement, char* name, uint32_t key,
@@ -60,6 +65,7 @@ namespace wxl_modern_wmo::install
         {
             namespace off = wxl::offsets;
             namespace trace = draw::trace;
+            bind::census::GroupInView();
             const auto* m = reinterpret_cast<const client::C44Matrix*>(static_cast<uintptr_t>(matrix));
             // PassTrace: the hook whole and the client's draw in it (the level choice is what is left).
             const uint64_t start = trace::On() ? trace::Now() : 0;
@@ -113,11 +119,13 @@ namespace wxl_modern_wmo::install
 
         void __cdecl RenderMapObjDefGroups()
         {
+            bind::census::PassBegin();
             draw::trace::PassBegin();
             draw::DecalsFrame();
             const uint64_t start = draw::trace::Now();
             g_renderMapObjDefGroups();
             draw::trace::PassEnd(draw::trace::Now() - start);
+            bind::census::PassEnd(*reinterpret_cast<const uint32_t*>(wxl::offsets::s_mapId), GetTickCount64());
         }
     }
 

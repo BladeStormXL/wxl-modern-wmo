@@ -8,7 +8,9 @@
 #include "WmoFixture.hpp"
 #include "PolyQueries.hpp"
 
+#include "bind/Census.hpp"
 #include "bind/Counts.hpp"
+#include "bind/LevelBuild.hpp"
 #include "bind/FileCheck.hpp"
 #include "bind/GroupChunks.hpp"
 #include "bind/Liquids.hpp"
@@ -57,6 +59,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 
@@ -357,6 +360,7 @@ namespace
     }
 
 #include "NativeNewerFiles.inl"
+#include "NativeCensus.inl"
 #include "NativeQueries.inl"
 #include "CleanroomQueriesTest.inl"
 #include "CleanroomSegmentTest.inl"
@@ -410,6 +414,7 @@ int main(int argc, char** argv)
     loading.m_linkoffset = offsetof(CMapObjGroup, m_asyncLoadLink);
     loading.m_terminator.m_prevLink = &loading.m_terminator;
     loading.m_terminator.m_next = reinterpret_cast<CMapObjGroup*>(reinterpret_cast<uintptr_t>(&loading.m_terminator) | 1);
+    MapCensus();
     ClientFiles();
     CleanroomGroupCreate();
     NewerFiles();

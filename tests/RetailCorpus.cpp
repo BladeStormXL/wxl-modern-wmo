@@ -9,6 +9,7 @@
 #include "PolyQueries.hpp"
 
 #include "bind/Batches.hpp"
+#include "bind/Census.hpp"
 #include "bind/Counts.hpp"
 #include "bind/Features.hpp"
 #include "bind/FileCheck.hpp"
@@ -115,6 +116,7 @@ namespace
     }
     uint32_t g_textures = 0;
     void* __cdecl StubLoadTexture(const char*) { return reinterpret_cast<void*>(static_cast<uintptr_t>(++g_textures)); }
+    uint32_t __cdecl StubHandleDuplicate(uint32_t handle) { return handle; }
     void __cdecl StubHandleClose(void*) {}
     void __cdecl StubAllocVertArray(void* out, uint32_t) { *static_cast<void**>(out) = nullptr; }
     void __fastcall StubGenLiquidVerts(CMapObjGroup*, void*) {}
@@ -171,6 +173,8 @@ int main(int argc, char** argv)
     stock::Stub(off::SMemFree, reinterpret_cast<const void*>(&StubFree));
     stock::Stub(off::CMap::LoadTexture, reinterpret_cast<const void*>(&StubLoadTexture));
     stock::Stub(off::HandleClose, reinterpret_cast<const void*>(&StubHandleClose));
+    // The reference taken on the placeholder of a texture the archives lack: the stand-in textures are no objects of the client's.
+    stock::Stub(off::HandleDuplicate, reinterpret_cast<const void*>(&StubHandleDuplicate));
     stock::Stub(off::CMapObjGroup::AllocVertArray, reinterpret_cast<const void*>(&StubAllocVertArray));
     stock::Stub(off::CMapObjGroup::GenLiquidVerts, reinterpret_cast<const void*>(&StubGenLiquidVerts));
     stock::Stub(off::CMapObjGroup::HandleAntiportal, reinterpret_cast<const void*>(&StubHandleAntiportal));
@@ -299,6 +303,9 @@ int main(int argc, char** argv)
         }
         std::printf("newer shader batches drawn by their stock family: %llu\n", static_cast<unsigned long long>(batches));
     }
+    // What the log would say of a map made of them all, one building at a time in memory.
+    for (const std::string& line : bind::census::Lines(0, true))
+        std::printf("%s\n", line.c_str());
     // Every root with MOHD 0x10: its levels from GFID, each level file present, or why not.
     {
         const uint64_t present = PrintLevels("all folders", g_lod, c.lodGroupInfo2);

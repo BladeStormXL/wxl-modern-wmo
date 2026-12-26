@@ -10,6 +10,7 @@
 #include "native/Natives.hpp"
 
 #include "bind/Batches.hpp"
+#include "bind/Census.hpp"
 #include "bind/Counts.hpp"
 #include "bind/EmptyGroup.hpp"
 #include "bind/Features.hpp"
@@ -374,5 +375,6 @@ namespace wxl_modern_wmo::native
         self->m_unkLoadedFlag |= kAllOpaque;
         if (self->m_batchListCount > 0)
             ScanBatches(self, root);
+        bind::census::GroupMade(self, root, level);
     }
 }

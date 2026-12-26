@@ -2,6 +2,7 @@
 // wxl-modern-wmo: map object files of newer clients read natively by the client. Entry point.
 
 #include "ModernWmo.hpp"
+#include "bind/Census.hpp"
 #include "bind/Names.hpp"
 #include "draw/DiagnosticsSettings.settings.hpp"
 #include "draw/DrawSettings.settings.hpp"
@@ -56,6 +57,8 @@ class ModernWmo : public Extension
         wxl_modern_wmo::InstallNative({m_native.Values(), m_lod.Values(), m_draw.Values(), m_diagnostics.Values(),
                                        m_minimap.Values()});
     }
+
+    void OnWorldLeave(MapId map) override { wxl_modern_wmo::bind::census::MapLeft(map); }
 };
 
 Export<ModernWmo> extension;

@@ -158,7 +158,11 @@
         const uint64_t sideBytes = side ? bind::SideBytes(*side) : 0;
         t.budget.Add(path, file.size() + groupFiles, file.size() + groupKept + sideBytes, file.size() + groupFiles + sideBytes);
         for (uint32_t i = 0; i < groups; ++i)
+        {
+            bind::census::GroupFreed(&g_groups[i]);
             if (g_groups[i].m_filePtr)
                 std::free(g_groups[i].m_filePtr);
+        }
+        bind::census::RootFreed(&root);
         bind::ReleaseRoot(&root);
     }

@@ -11,6 +11,9 @@ namespace wxl_modern_wmo::bind
     /// The uniform scale a matrix carries in its rotation rows (row a's length).
     float MatrixScale(const client::C44Matrix& m);
 
+    /// A scale that is not the same on the three axes (the rows' lengths apart by more than a thousandth).
+    bool UnevenScale(const client::C44Matrix& m);
+
     /// A placement whose normals the device renormalises where the client draws without programs (its scale off 1
     /// by more than 0.001, as the client's rule for models).
     bool NeedsNormalize(const client::C44Matrix& m);

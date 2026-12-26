@@ -6,6 +6,7 @@
 #include "native/InstallParts.hpp"
 
 #include "bind/Ambient.hpp"
+#include "bind/Census.hpp"
 #include "bind/DoodadLight.hpp"
 #include "bind/Features.hpp"
 #include "bind/Polys.hpp"
@@ -92,6 +93,7 @@ namespace wxl_modern_wmo::install
             lod::ReleaseRoot(root);
             bind::ReleaseTextures(root);
             bind::ReleaseRoot(root);
+            bind::census::RootFreed(root);
             g_freeMapObj(root);
         }
 
@@ -158,6 +160,7 @@ namespace wxl_modern_wmo::install
             draw::ForgetDecals(group);
             draw::streams::Drop(group);
             draw::maplight::Forget(group);
+            bind::census::GroupFreed(group);
             g_freeMapObjGroup(group);
         }
 
