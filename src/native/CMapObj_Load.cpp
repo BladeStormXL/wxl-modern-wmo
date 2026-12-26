@@ -11,6 +11,7 @@
 #include "bind/GroupChunks.hpp"
 #include "bind/Names.hpp"
 #include "bind/RootSide.hpp"
+#include "building/Buildings.hpp"
 #include "native/Natives.hpp"
 
 #include "wxl/Log.hpp"
@@ -191,6 +192,9 @@ namespace wxl_modern_wmo::native
                 side.globalAmbient = c.mavd.data;
                 side.globalAmbientCount = 1;
             }
+            side.doodadSetAmbientCount = c.mavg.size / kAmbientSize;
+            side.doodadSetAmbient = side.doodadSetAmbientCount ? c.mavg.data : nullptr;
+            side.volumeAmbient = c.mavd.size >= kAmbientSize ? c.mavd.data : nullptr;
             side.textureIds = !c.motx;
             side.doodadIds = c.modi || !c.modn;
             side.groupIds = SideTableOf<uint32_t>(c.gfid);
@@ -249,5 +253,6 @@ namespace wxl_modern_wmo::native
         if (side)
             FillSide(*side, self, c, skyboxId);
         bind::census::RootRead(self, side != nullptr);
+        building::RootRead(self, side != nullptr);
     }
 }

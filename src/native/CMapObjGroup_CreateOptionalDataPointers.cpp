@@ -13,6 +13,7 @@
 #include "bind/GroupChunks.hpp"
 #include "bind/Liquids.hpp"
 #include "bind/RootSide.hpp"
+#include "building/Buildings.hpp"
 #include "draw/Programs.hpp"
 #include "draw/Streams.hpp"
 
@@ -242,6 +243,7 @@ namespace wxl_modern_wmo::native
             {
                 self->m_colorVertexList = reinterpret_cast<client::CImVector*>(chunks.mocv[0].data);
                 self->m_colorVertexListSize = Count(chunks.mocv[0], kColorSize);
+                building::ColoursRead(self, pass.root, chunks.mocv[0].data, chunks.mocv[0].size);
                 if (!(pass.root->m_header->m_flags & kRootColorsFixed))
                     reinterpret_cast<GroupFn>(off::CMapObjGroup::FixColorVertexAlpha)(self, nullptr);
             }

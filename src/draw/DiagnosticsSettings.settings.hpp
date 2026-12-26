@@ -14,6 +14,7 @@ struct wxl::SettingsTraits<::ModernWmoDiagnosticsSettings>
         {"PassTrace", WXL_SETTING_KIND_BOOL, "The log, once a minute (`map object pass`), from every frame: the processor time of the world's map object pass\nby part (the client's setup of each group, our level choice, the client's RenderGroup with our draws), and of\nthe work done once for a group where it is done (transition vertices, buffers, decals,\nlevel files opened), with the batches of the groups drawn for the first\ntime timed apart (their draw calls, those with a texture the device had yet to make). Some 8 ns a read of the time\nstamp counter, six a group. Nothing drawn changes. Followed at once.", 0.0, -1.0, 0.0, "checkbox"},
         {"SlowPassMs", WXL_SETTING_KIND_NUMBER, "A pass longer than this many milliseconds is told at once with its parts and its slowest group (`map object slow\npass`, 40 lines a minute at most): 40 is some four times the pass's 95th centile in a city (a guessed threshold). 0: none.\nNeeds PassTrace. Followed at once.", 0.0, 1000.0, 5.0, "slider"},
         {"DrawStats", WXL_SETTING_KIND_BOOL, "The log, once a minute (`map object draws`), from one frame in eight: the groups the colour pass draws, their\nfile's batches and why each makes no draw, one or two; at each draw what reaches Direct3D (textures, programs,\nrender states) and what a sort of each group's opaque batches would leave of it; the processor time of each part\nof a batch's draw. Nothing drawn changes. Off (by default, a diagnostic: some clock reads a batch on the frames it\nmeasures): not measured. Read at start.", 0.0, -1.0, 0.0, "checkbox"},
+        {"BuildingsByRenderer", WXL_SETTING_KIND_BOOL, "Temporary, to compare two draws of the buildings at one place. On: a renderer that draws the buildings itself (the\nwxl.gxbuilding service) is told the map objects of newer clients, their groups and their places, and each frame those in\nview; for now it is asked to draw none and the client draws them all. Off: the renderer is told nothing. Followed live,\nboth ways; a building with a group read while it was off is told once that group is read again. Off by default.", 0.0, -1.0, 0.0, "checkbox"},
     };
     template <class Self, class F>
     static void Each(Self& s, F&& f)
@@ -22,5 +23,6 @@ struct wxl::SettingsTraits<::ModernWmoDiagnosticsSettings>
         f(kInfos[1], s.PassTrace);
         f(kInfos[2], s.SlowPassMs);
         f(kInfos[3], s.DrawStats);
+        f(kInfos[4], s.BuildingsByRenderer);
     }
 };

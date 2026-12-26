@@ -4,6 +4,7 @@
 #include "ModernWmo.hpp"
 #include "bind/Census.hpp"
 #include "bind/Names.hpp"
+#include "building/Buildings.hpp"
 #include "draw/DiagnosticsSettings.settings.hpp"
 #include "draw/DrawSettings.settings.hpp"
 #include "draw/MapLightSettings.settings.hpp"
@@ -58,7 +59,11 @@ class ModernWmo : public Extension
                                        m_minimap.Values()});
     }
 
-    void OnWorldLeave(MapId map) override { wxl_modern_wmo::bind::census::MapLeft(map); }
+    void OnWorldLeave(MapId map) override
+    {
+        wxl_modern_wmo::bind::census::MapLeft(map);
+        wxl_modern_wmo::building::MapLeft(map);
+    }
 };
 
 Export<ModernWmo> extension;

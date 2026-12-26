@@ -11,6 +11,7 @@
 #include "bind/Features.hpp"
 #include "bind/Polys.hpp"
 #include "bind/RootSide.hpp"
+#include "building/Buildings.hpp"
 #include "draw/BatchCull.hpp"
 #include "draw/Config.hpp"
 #include "draw/DiagnosticsSettings.hpp"
@@ -64,6 +65,8 @@ namespace wxl_modern_wmo::install
         public:
             void CreateGroup(client::CMapObjGroup* group) override { native::CMapObjGroup_Create(group, nullptr); }
 
+            void GroupCleared(client::CMapObjGroup* group) override { building::GroupFreed(group); }
+
             uint64_t OpenBegin() override { return draw::trace::On() ? draw::trace::Now() : 0; }
 
             void OpenEnd(uint64_t begun) override
@@ -94,6 +97,7 @@ namespace wxl_modern_wmo::install
             bind::ReleaseTextures(root);
             bind::ReleaseRoot(root);
             bind::census::RootFreed(root);
+            building::RootFreed(root);
             g_freeMapObj(root);
         }
 
@@ -161,7 +165,18 @@ namespace wxl_modern_wmo::install
             draw::streams::Drop(group);
             draw::maplight::Forget(group);
             bind::census::GroupFreed(group);
+            building::GroupFreed(group);
             g_freeMapObjGroup(group);
+        }
+
+        // A placement the client frees: a renderer told of it is told it is gone (observed, then passed on).
+        void __cdecl FreeMapObjDef(client::CMapObjDef* def);
+        wxl::Hook<decltype(&FreeMapObjDef)> g_freeMapObjDef;
+
+        void __cdecl FreeMapObjDef(client::CMapObjDef* def)
+        {
+            building::PlaceFreed(def);
+            g_freeMapObjDef(def);
         }
 
         // The client frees a group's vertex buffers (unseen for 5 seconds): our second stream's block goes with them
@@ -292,9 +307,15 @@ namespace wxl_modern_wmo::install
                 g_freeVB.Attach("CMapObjGroup::FreeVB", off::CMapObjGroup::FreeVB, &FreeGroupBuffers);
             // What we keep by group (its batch boxes, always made; its decals and map lights) follows the client's free of the
             // group, whatever is on: kept by a freed group's address, they would only grow.
-            if (!g_freeMapObjGroup.Attach("CMap::FreeMapObjGroup", off::CMap::FreeMapObjGroup, &FreeMapObjGroup))
+            const bool groupFrees = g_freeMapObjGroup.Attach("CMap::FreeMapObjGroup", off::CMap::FreeMapObjGroup, &FreeMapObjGroup);
+            if (!groupFrees)
                 wxl::Log::Warn("map objects: CMap::FreeMapObjGroup is not observed: what is kept by group (batch boxes, decals, "
                                "map lights) stays until its address is made again");
+            // The buildings told to a renderer that draws them (wxl.gxbuilding): only with every free of what it is told seen.
+            if (groupFrees && g_freeMapObjDef.Attach("CMap::FreeMapObjDef", off::CMap::FreeMapObjDef, &FreeMapObjDef))
+                building::Start();
+            else
+                wxl::Log::Warn("map objects: a free of the client's is not observed: no renderer is told the buildings");
             // MPY2 faces read at their size by every face reader; without all of them, MPY2 groups are left out.
             bind::g_features.widePolys = install::InstallWidePolys();
             // The query natives keep their faces in our arrays: past the client's 8,192.

@@ -7,6 +7,7 @@
 
 #include "bind/Census.hpp"
 #include "bind/Placement.hpp"
+#include "building/Buildings.hpp"
 #include "draw/DecalCache.hpp"
 #include "draw/PassTrace.hpp"
 #include "lod/Config.hpp"
@@ -122,8 +123,10 @@ namespace wxl_modern_wmo::install
             bind::census::PassBegin();
             draw::trace::PassBegin();
             draw::DecalsFrame();
+            building::PassBegin();
             const uint64_t start = draw::trace::Now();
             g_renderMapObjDefGroups();
+            building::PassEnd();
             draw::trace::PassEnd(draw::trace::Now() - start);
             bind::census::PassEnd(*reinterpret_cast<const uint32_t*>(wxl::offsets::s_mapId), GetTickCount64());
         }

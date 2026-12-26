@@ -27,4 +27,9 @@ struct WXL_SETTINGS("ModernWmo") ModernWmoDiagnosticsSettings
     /// of a batch's draw. Nothing drawn changes. Off (by default, a diagnostic: some clock reads a batch on the frames it
     /// measures): not measured. Read at start.
     WXL_SETTING() bool DrawStats = false;
+    /// Temporary, to compare two draws of the buildings at one place. On: a renderer that draws the buildings itself (the
+    /// wxl.gxbuilding service) is told the map objects of newer clients, their groups and their places, and each frame those in
+    /// view; for now it is asked to draw none and the client draws them all. Off: the renderer is told nothing. Followed live,
+    /// both ways; a building with a group read while it was off is told once that group is read again. Off by default.
+    WXL_SETTING() bool BuildingsByRenderer = false;
 };

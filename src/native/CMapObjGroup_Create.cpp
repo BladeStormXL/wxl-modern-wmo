@@ -20,6 +20,7 @@
 #include "bind/Polys.hpp"
 #include "bind/RootSide.hpp"
 #include "bind/SplitGroups.hpp"
+#include "building/Buildings.hpp"
 #include "draw/Retail.hpp"
 
 #include "wxl/Log.hpp"
@@ -276,6 +277,7 @@ namespace wxl_modern_wmo::native
         client::CMapObj* root = self->m_parent;
         bind::RootSide* side = bind::SideOf(root);
         const bool level = bind::g_levelBuild.active;
+        building::GroupBegins(self);
         auto* file = static_cast<uint8_t*>(self->m_filePtr);
 
         // The header and where the sub-chunks begin.
@@ -376,5 +378,6 @@ namespace wxl_modern_wmo::native
         if (self->m_batchListCount > 0)
             ScanBatches(self, root);
         bind::census::GroupMade(self, root, level);
+        building::GroupMade(self, root);
     }
 }
