@@ -165,6 +165,9 @@ namespace wxl_modern_wmo::lod::bases
             const auto entry = g_entries.find({root, index});
             if (!group || !(group->m_unkLoadedFlag & 1) || group->m_asyncObjPtr || (entry != g_entries.end() && entry->second.kept))
                 return false;
+            // One whose level its load refused stays: it would be read again at once, with nothing drawn until then.
+            if (const Level* level = Find(root, index, 1); level && level->state == LevelState::kNotDrawable)
+                return false;
             if (entry != g_entries.end()) {
                 if (entry->second.held)
                     Release(root, index, 1);
@@ -337,8 +340,15 @@ namespace wxl_modern_wmo::lod::bases
             e.held = true;
         }
         CMapObjGroup* level = Drawable(root, index, 1);
-        if (!level)
-            return Way::kWaiting;
+        if (!level) {
+            // Asked before its file was read, then refused by its load: it never stands in, the base is read as without levels.
+            const Level* l = Find(root, index, 1);
+            if (l && l->state != LevelState::kNotDrawable)
+                return Way::kWaiting;
+            Release(root, index, 1);
+            e.held = false, e.refused = true;
+            return Way::kBase;
+        }
         e.kept = slot;
         root->m_mapObjGroupArray[index] = level;
         ++g_counters.standing;

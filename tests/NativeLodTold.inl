@@ -2,6 +2,77 @@
 // The native test's LOD as a renderer of wxl.gxbuilding is told of it: the group a draw picks, not the one at the root's index,
 // picked once for the list and the draw. Part of NativeStockTest.cpp, after NativeLodDraw.inl.
 
+    /// The reads asked at once and not completed yet, each with an object of its own.
+    std::vector<std::unique_ptr<CAsyncObject>> g_reads;
+    CAsyncObject* __cdecl ReadAlloc() { return g_reads.emplace_back(std::make_unique<CAsyncObject>()).get(); }
+
+    /// Far levels their load refuses: the finer one goes on being drawn, seen for the first time from far away or not.
+    void LodRefused()
+    {
+        namespace lod = wxl_modern_wmo::lod;
+        static const std::map<uint32_t, std::string> names = {{6600, "world\\wmo\\x\\refused_000_lod1.wmo"}, {6700, "world\\wmo\\x\\refused_000_lod2.wmo"}};
+        g_lodNames = &names;
+        LevelLayer();
+        stock::Stub(off::AsyncFileReadAllocObject, reinterpret_cast<const void*>(&ReadAlloc));
+        stock::Stub(off::TextureGetGxTex, reinterpret_cast<const void*>(&LevelGxTex));
+        lod::Configure(ModernWmoLodSettings{}, true);
+        Bytes rootFile = WithLevels(MakeNewerRoot(2), 0x10, 3, {5600, 5601, 6600, 0, 6700, 0}, false);
+        auto& shaders = *reinterpret_cast<int32_t*>(off::CShaderEffect::s_enableShaders);
+        const int32_t shadersBefore = shaders;
+        *reinterpret_cast<CMapObjDef**>(off::CWorldScene::s_viewerMapObjDef) = nullptr;
+        ViewAtOrigin();
+        for (const bool first : {false, true})        // whether the first level can be drawn
+            for (const bool fades : {false, true})
+            {
+                shaders = fades;
+                g_levelFiles.clear();
+                g_files.insert(names.at(6600)), g_levelFiles[names.at(6600)] = LevelFile(0, 0, !first);
+                g_files.insert(names.at(6700)), g_levelFiles[names.at(6700)] = LevelFile(0, 0, true);
+                lod::Forget();
+                static CMapObj root;
+                std::memset(&root, 0, sizeof root);
+                Bytes bytes = rootFile;
+                root.m_pWmoData = bytes.data();
+                root.m_wmoFileSize = static_cast<int32_t>(bytes.size());
+                std::strcpy(root.m_wmoName, "world\\wmo\\x\\refused.wmo");
+                InitList(root);
+                native::CMapObj_Load(&root, nullptr);
+                native::CMapObj_CreateMaterials(&root, nullptr);
+                root.m_groupInfo[0].m_flags &= ~0x2000u;
+                Placement place(root);
+                g_slotsRestored = true;
+                const float far1 = 1.2f * lod::Start(lod::Current().thresholds, 1, 10.0f), far2 = 1.2f * lod::Start(lod::Current().thresholds, 2, 10.0f);
+                const auto at = [&](float distance) {
+                    bool hole = false;
+                    const CMapObjGroup* drawn = nullptr;
+                    for (int i = 0; i < 240; ++i)
+                    {
+                        drawn = DrawAt(root, place, 0, distance);
+                        hole |= drawn == kNotDrawn;
+                        for (const auto& read : g_reads)
+                            reinterpret_cast<void(__cdecl*)(void*)>(read->m_userPostloadCallback)(read->m_userArg);
+                        g_reads.clear();
+                    }
+                    return hole ? kNotDrawn : drawn;
+                };
+                const CMapObjGroup* const farthest = at(far2);   // first seen from there
+                const CMapObjGroup* const nearer = at(far1);
+                const CMapObjGroup* const again = at(far2);
+                const lod::Level *one = lod::Find(&root, 0, 1), *two = lod::Find(&root, 0, 2);
+                const CMapObjGroup* const expected = first && one ? one->group : &place.base[0];
+                Check(two && two->state == lod::LevelState::kNotDrawable && nearer == expected && again == expected &&
+                          farthest == expected && g_slotsRestored,
+                      first ? "a second level refused by its load: the first goes on being drawn" : "both levels refused by their load: the base goes on being drawn");
+                lod::ForgetRoot(&root);
+                lod::ReleaseRoot(&root);
+                bind::ReleaseRoot(&root);
+            }
+        lod::Forget();
+        shaders = shadersBefore;
+        g_lodNames = nullptr;
+        FileLayer();
+    }
+
     void LodTold()
     {
         namespace lod = wxl_modern_wmo::lod;

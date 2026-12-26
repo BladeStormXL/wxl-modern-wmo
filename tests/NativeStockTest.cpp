@@ -442,6 +442,7 @@ int main(int argc, char** argv)
     LodLevels();
     LodLifetime();
     LodDraw();
+    LodRefused();
     LodTold();
     CleanroomPrepare();
     CleanroomHorizon();

@@ -290,6 +290,30 @@
 
         s.LodBases = true;
         lod::Configure(s, true);
+        // A level found not drawable once its file is read: nothing would ever stand in, so the base is read, near or far.
+        g_levelFiles[names.at(6300)] = LevelFile(0, 0, true);
+        lod::Forget();
+        Walk(true, away, away);
+        const bool asked = !Did(1, 0) && lod::Find(&root, 0, 1);
+        WalkCompleteRead();
+        Walk(true, away, away);
+        const bool read = Did(1, 0);
+        Walk(true, away, away);
+        Check(asked && read && Did(1, 0) && root.m_mapObjGroupArray[0] == &unread[0] && lod::Find(&root, 0, 1)->state == lod::LevelState::kNotDrawable,
+              "a level refused by its load after it was asked: its base read by the client in its place, never a group waiting for ever");
+        // And it stays: freed far away, it would be read again at once, the building gone meanwhile.
+        auto& preload = *reinterpret_cast<int32_t*>(off::CMap::bPreload);
+        preload = 0;
+        unread[0].m_unkLoadedFlag |= 1;
+        Walk(true, away, away);
+        lod::bases::Age(31.0f);
+        Walk(true, away, away);
+        Check(root.m_mapObjGroupArray[0] == &unread[0] && (unread[0].m_unkLoadedFlag & 1) && lod::bases::Now().freed == 0,
+              "a base whose level cannot be drawn: kept however far, with nothing to stand in for it");
+        std::memset(&unread[0], 0, sizeof unread[0]);
+        preload = 1;
+        g_levelFiles[names.at(6300)] = LevelFile(0, 0, false);
+
         lod::Forget();
         Walk(true, away, away);
         const lod::Level* level = lod::Find(&root, 0, 1);
