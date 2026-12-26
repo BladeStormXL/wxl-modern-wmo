@@ -447,7 +447,11 @@ namespace wxl_modern_wmo::building
         t.buildings = m_buildings.Count(), t.groups = m_groups.Count(), t.places = m_places.Count();
         // Why the building of a refused group is not told: the first such group's reason.
         std::vector<std::pair<uint32_t, Refusal>> byGroup;
+        std::vector<bool> hasGroup;
         m_groups.Each([&](uint32_t, const Group& g) {
+            if (g.building >= hasGroup.size())
+                hasGroup.resize(g.building + 1u);
+            hasGroup[g.building] = true;
             t.toldGroups += g.state == State::Told;
             t.waiting += g.state == State::Waiting && Kept(m_buildings[g.building]);
             if (g.state == State::Refused)
@@ -465,6 +469,8 @@ namespace wxl_modern_wmo::building
                 refuse(b.why, b.key);
             else if (b.refused)
                 refuse(std::lower_bound(byGroup.begin(), byGroup.end(), number, [](const auto& a, uint32_t n) { return a.first < n; })->second, b.key);
+            else if (number >= hasGroup.size() || !hasGroup[number])
+                refuse(Refusal::NoGroup, b.key);   // a building is told just before its first group
         });
         m_places.Each([&](uint32_t, const Place& p) {
             t.toldPlaces += p.state == State::Told;

@@ -30,6 +30,7 @@ namespace wxl_modern_wmo::building
         Strips,      ///< a group whose batches the client turned to its strips in the file's memory
         Bytes,       ///< a group of more bytes than a renderer takes
         Colours,     ///< a group read before the renderer was there: its colours are the client's by now
+        NoGroup,     ///< no group of it is made: none read yet, or none its load keeps
         Shape,       ///< a place whose axes are not at right angles with one scale
         Renderer,    ///< the renderer refused it
         Count,

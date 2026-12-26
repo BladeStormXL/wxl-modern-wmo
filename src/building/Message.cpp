@@ -39,7 +39,7 @@ namespace wxl_modern_wmo::building
             "", "a shader without a program (10, 14, 22, over 24)", "a blend without a program", "a blended material", "a root of the client's own layout",
             "too many materials or ambient colours", "without a number", "a list missing or shorter than its vertices",
             "a batch of a material it does not have", "a batch out of its indices", "drawn by strips", "too large",
-            "read before the renderer was there", "a place of another shape", "refused by the renderer"};
+            "read before the renderer was there", "without a group read (none yet, or none its load keeps)", "a place of another shape", "refused by the renderer"};
         static_assert(std::size(kNames) == static_cast<size_t>(Refusal::Count));
 
         /// A name the renderer can take a file by: 1 to 259 bytes, with an extension.

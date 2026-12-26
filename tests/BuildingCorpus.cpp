@@ -177,6 +177,8 @@ namespace
                 const size_t from = line.find("whole: ") + 7, to = line.find(": 1 (the first", from);
                 const std::string reason = to == std::string::npos ? line.substr(from) : line.substr(from, to - from);
                 ++g_t.reasons[reason];
+                if (reason.find("group") != std::string::npos || reason.find("none") != std::string::npos)
+                    std::printf("  %s: %u groups, %s\n", name.c_str(), count, reason.c_str());
                 g_t.kept += static_cast<uint32_t>(object.groups.size() + levels.size());
                 // Of those kept for a material: whether a batch of theirs has it.
                 if (side && (reason.find("material") != std::string::npos || reason.find("program") != std::string::npos))
@@ -262,6 +264,7 @@ int main(int argc, char** argv)
     std::printf("colours kept: %.1f MiB over every root, at most %.2f MiB for one; %.1f MiB told in %.0f ms (%.3f ms a MiB)\n",
                 static_cast<double>(g_t.colours) / 1048576.0, static_cast<double>(g_t.mostColours) / 1048576.0, mb, ms, mb > 0 ? ms / mb : 0.0);
     Check(g_t.roots > 0 && g_t.told > 0, "roots are read and told");
+    Check(!g_t.reasons.count("none"), "every root not told has its reason");
     Check(g_t.groups == g_t.made, "every group the load made of a root told is told");
     Check(r::g_invalid == 0, "every root, group, place and frame told is taken by the rules");
     Check(r::g_disagreements == 0, "the rules and the renderer's own checks agree");
