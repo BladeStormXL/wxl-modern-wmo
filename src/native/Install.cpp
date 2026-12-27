@@ -12,6 +12,7 @@
 #include "bind/Polys.hpp"
 #include "bind/RootSide.hpp"
 #include "building/Buildings.hpp"
+#include "building/Lamps.hpp"
 #include "draw/BatchCull.hpp"
 #include "draw/Config.hpp"
 #include "draw/DiagnosticsSettings.hpp"
@@ -98,6 +99,7 @@ namespace wxl_modern_wmo::install
             bind::ReleaseRoot(root);
             bind::census::RootFreed(root);
             building::RootFreed(root);
+            building::lamps::RootFreed(root);
             g_freeMapObj(root);
         }
 
@@ -176,6 +178,7 @@ namespace wxl_modern_wmo::install
         void __cdecl FreeMapObjDef(client::CMapObjDef* def)
         {
             building::PlaceFreed(def);
+            building::lamps::PlaceFreed(def);
             g_freeMapObjDef(def);
         }
 
@@ -312,10 +315,14 @@ namespace wxl_modern_wmo::install
                 wxl::Log::Warn("map objects: CMap::FreeMapObjGroup is not observed: what is kept by group (batch boxes, decals, "
                                "map lights) stays until its address is made again");
             // The buildings told to a renderer that draws them (wxl.gxbuilding): only with every free of what it is told seen.
-            if (groupFrees && g_freeMapObjDef.Attach("CMap::FreeMapObjDef", off::CMap::FreeMapObjDef, &FreeMapObjDef))
+            const bool placeFrees = g_freeMapObjDef.Attach("CMap::FreeMapObjDef", off::CMap::FreeMapObjDef, &FreeMapObjDef);
+            if (groupFrees && placeFrees)
                 building::Start();
             else
                 wxl::Log::Warn("map objects: a free of the client's is not observed: no renderer is told the buildings");
+            // The lights of their files (wxl.gxlamps): nothing is kept by group.
+            if (placeFrees)
+                building::lamps::Start();
             // MPY2 faces read at their size by every face reader; without all of them, MPY2 groups are left out.
             bind::g_features.widePolys = install::InstallWidePolys();
             // The query natives keep their faces in our arrays: past the client's 8,192.

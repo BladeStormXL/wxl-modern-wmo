@@ -21,6 +21,7 @@
 #include "bind/RootSide.hpp"
 #include "bind/SplitGroups.hpp"
 #include "building/Buildings.hpp"
+#include "building/Lamps.hpp"
 #include "draw/Retail.hpp"
 
 #include "wxl/Log.hpp"
@@ -379,5 +380,6 @@ namespace wxl_modern_wmo::native
             ScanBatches(self, root);
         bind::census::GroupMade(self, root, level);
         building::GroupMade(self, root);
+        building::lamps::GroupMade(self, root);
     }
 }

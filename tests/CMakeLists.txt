@@ -156,3 +156,9 @@ wxl_add_stock_test(wxl-modern-wmo-building-corpus SOURCES BuildingCorpus.cpp Bui
 wxl_modern_wmo_building_rules(wxl-modern-wmo-building-corpus)
 set_tests_properties(wxl-modern-wmo-building-corpus PROPERTIES LABELS corpus
                      ENVIRONMENT "WXL_CORPUS_DIR=${WXL_CORPUS_DIRS};WXL_LISTFILE=${WXL_LISTFILE}")
+# The buildings' lamps told to a renderer that lights with them (wxl.gxlamps), over made-up files read by the native loads (skipped
+# without $WXL_WOW_EXE), and over houses of a content folder (WXL_DEPLOYMENT_DIR; that part skipped without it).
+wxl_add_stock_test(wxl-modern-wmo-lamps SOURCES LampsTest.cpp ${WXL_MODERN_WMO_NATIVE} LINK WarcraftXL::sdk)
+target_include_directories(wxl-modern-wmo-lamps PRIVATE "${PROJECT_SOURCE_DIR}/src")
+wxl_modern_wmo_embed_programs(wxl-modern-wmo-lamps)
+set_tests_properties(wxl-modern-wmo-lamps PROPERTIES ENVIRONMENT "WXL_DEPLOYMENT_DIR=${WXL_DEPLOYMENT_DIR}")

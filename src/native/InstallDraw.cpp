@@ -8,6 +8,7 @@
 #include "bind/Census.hpp"
 #include "bind/Placement.hpp"
 #include "building/Buildings.hpp"
+#include "building/Lamps.hpp"
 #include "draw/DecalCache.hpp"
 #include "draw/PassTrace.hpp"
 #include "lod/Config.hpp"
@@ -44,6 +45,7 @@ namespace wxl_modern_wmo::install
             g_prepareMapObjDef(def, root);
             bind::ScaleBounds(def);
             bind::census::Placed(def, root);
+            building::lamps::PlaceReady(def, root);
         }
 
         client::CMapDoodadDef* __cdecl CreateDoodadDef(uint32_t ref, client::SMODoodadDef* placement, char* name, uint32_t key,
@@ -133,7 +135,9 @@ namespace wxl_modern_wmo::install
             g_renderMapObjDefGroups();
             building::PassEnd();
             draw::trace::PassEnd(draw::trace::Now() - start);
-            bind::census::PassEnd(*reinterpret_cast<const uint32_t*>(wxl::offsets::s_mapId), GetTickCount64());
+            const uint32_t map = *reinterpret_cast<const uint32_t*>(wxl::offsets::s_mapId);
+            if (bind::census::PassEnd(map, GetTickCount64()))
+                building::lamps::Log(map, false);
         }
     }
 

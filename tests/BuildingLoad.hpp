@@ -15,6 +15,7 @@
 #include "bind/Names.hpp"
 #include "bind/RootSide.hpp"
 #include "building/Buildings.hpp"
+#include "building/Lamps.hpp"
 #include "draw/Config.hpp"
 #include "draw/DecalCache.hpp"
 #include "draw/DiagnosticsSettings.hpp"
@@ -154,6 +155,7 @@ namespace building_load
         ~Object()
         {
             building::RootFreed(root.get());
+            building::lamps::RootFreed(root.get());
             for (auto* list : {&groups, &levels})
                 for (auto& [group, bytes] : *list)
                     if (group)
@@ -224,7 +226,7 @@ namespace building_load
             }
         }
         Placement(const Placement&) = delete;
-        ~Placement() { building::PlaceFreed(&def); }
+        ~Placement() { building::PlaceFreed(&def), building::lamps::PlaceFreed(&def); }
 
         void Put(float x, float scale)
         {

@@ -5,6 +5,7 @@
 #include "bind/Census.hpp"
 #include "bind/Names.hpp"
 #include "building/Buildings.hpp"
+#include "building/Lamps.hpp"
 #include "draw/DiagnosticsSettings.settings.hpp"
 #include "draw/DrawSettings.settings.hpp"
 #include "draw/MapLightSettings.settings.hpp"
@@ -60,10 +61,14 @@ class ModernWmo : public Extension
                                        m_minimap.Values()});
     }
 
+    // The placements are prepared, the ground and the buildings not drawn yet.
+    void OnWorldRender(void*) override { wxl_modern_wmo::building::lamps::Frame(); }
+
     void OnWorldLeave(MapId map) override
     {
         wxl_modern_wmo::bind::census::MapLeft(map);
         wxl_modern_wmo::building::MapLeft(map);
+        wxl_modern_wmo::building::lamps::Log(map, true);
     }
 };
 
